@@ -1,0 +1,136 @@
+{
+    "data":  {
+                 "items":  {
+                               "5449016a4bdc2d6f028b456f":  {
+                                                                "id":  "5449016a4bdc2d6f028b456f",
+                                                                "name":  "5449016a4bdc2d6f028b456f Name",
+                                                                "shortName":  "5449016a4bdc2d6f028b456f ShortName",
+                                                                "description":  "5449016a4bdc2d6f028b456f Description",
+                                                                "normalizedName":  "roubles",
+                                                                "iconLink":  "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Roubles",
+                                                                "buyFromTrader":  [
+
+                                                                                  ]
+                                                            },
+                               "5696686a4bdc2da3298b456a":  {
+                                                                "id":  "5696686a4bdc2da3298b456a",
+                                                                "name":  "5696686a4bdc2da3298b456a Name",
+                                                                "shortName":  "5696686a4bdc2da3298b456a ShortName",
+                                                                "description":  "5696686a4bdc2da3298b456a Description",
+                                                                "normalizedName":  "dollars",
+                                                                "iconLink":  "https://assets.tarkov.dev/5696686a4bdc2da3298b456a-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Dollars",
+                                                                "buyFromTrader":  [
+                                                                                      {
+                                                                                          "trader":  "5935c25fb3acc3127c3d8cd9",
+                                                                                          "price":  170,
+                                                                                          "priceRUB":  170,
+                                                                                          "currency":  "RUB",
+                                                                                          "currencyItem":  "5449016a4bdc2d6f028b456f",
+                                                                                          "minTraderLevel":  1,
+                                                                                          "taskUnlock":  null,
+                                                                                          "restockAmount":  5020000,
+                                                                                          "buyLimit":  null
+                                                                                      }
+                                                                                  ]
+                                                            },
+                               "58d2912286f7744e27117493":  {
+                                                                "id":  "58d2912286f7744e27117493",
+                                                                "name":  "58d2912286f7744e27117493 Name",
+                                                                "shortName":  "58d2912286f7744e27117493 ShortName",
+                                                                "description":  "58d2912286f7744e27117493 Description",
+                                                                "normalizedName":  "magpul-moe-carbine-rubber-buttpad",
+                                                                "iconLink":  "https://assets.tarkov.dev/58d2912286f7744e27117493-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Magpul_MOE_Carbine_rubber_buttpad",
+                                                                "buyFromTrader":  [
+                                                                                      {
+                                                                                          "trader":  "58330581ace78e27b8b10cee",
+                                                                                          "price":  5442,
+                                                                                          "priceRUB":  5442,
+                                                                                          "currency":  "RUB",
+                                                                                          "currencyItem":  "5449016a4bdc2d6f028b456f",
+                                                                                          "minTraderLevel":  4,
+                                                                                          "taskUnlock":  "60e71c11d54b755a3b53eb65",
+                                                                                          "restockAmount":  180000,
+                                                                                          "buyLimit":  3
+                                                                                      },
+                                                                                      {
+                                                                                          "trader":  "5935c25fb3acc3127c3d8cd9",
+                                                                                          "price":  42,
+                                                                                          "priceRUB":  7086,
+                                                                                          "currency":  "USD",
+                                                                                          "currencyItem":  "5696686a4bdc2da3298b456a",
+                                                                                          "minTraderLevel":  4,
+                                                                                          "taskUnlock":  "5b477f7686f7744d1b23c4d2",
+                                                                                          "restockAmount":  123500,
+                                                                                          "buyLimit":  5
+                                                                                      }
+                                                                                  ]
+                                                            },
+                               "5aafbde786f774389d0cbc0f":  {
+                                                                "id":  "5aafbde786f774389d0cbc0f",
+                                                                "name":  "5aafbde786f774389d0cbc0f Name",
+                                                                "shortName":  "5aafbde786f774389d0cbc0f ShortName",
+                                                                "description":  "5aafbde786f774389d0cbc0f Description",
+                                                                "normalizedName":  "ammunition-case",
+                                                                "iconLink":  "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Ammunition_case",
+                                                                "buyFromTrader":  [
+                                                                                      {
+                                                                                          "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                                          "price":  203190,
+                                                                                          "priceRUB":  203190,
+                                                                                          "currency":  "RUB",
+                                                                                          "currencyItem":  "5449016a4bdc2d6f028b456f",
+                                                                                          "minTraderLevel":  2,
+                                                                                          "taskUnlock":  "5ac345dc86f774288030817f",
+                                                                                          "restockAmount":  120000,
+                                                                                          "buyLimit":  2
+                                                                                      }
+                                                                                  ]
+                                                            },
+                               "5d235b4d86f7742e017bc88a":  {
+                                                                "id":  "5d235b4d86f7742e017bc88a",
+                                                                "name":  "5d235b4d86f7742e017bc88a Name",
+                                                                "shortName":  "5d235b4d86f7742e017bc88a ShortName",
+                                                                "description":  "5d235b4d86f7742e017bc88a Description",
+                                                                "normalizedName":  "gp-coin",
+                                                                "iconLink":  "https://assets.tarkov.dev/5d235b4d86f7742e017bc88a-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/GP_coin",
+                                                                "buyFromTrader":  [
+
+                                                                                  ]
+                                                            },
+                               "5d6fc78386f77449d825f9dc":  {
+                                                                "id":  "5d6fc78386f77449d825f9dc",
+                                                                "name":  "5d6fc78386f77449d825f9dc Name",
+                                                                "shortName":  "5d6fc78386f77449d825f9dc ShortName",
+                                                                "description":  "5d6fc78386f77449d825f9dc Description",
+                                                                "normalizedName":  "gunpowder-eagle",
+                                                                "iconLink":  "https://assets.tarkov.dev/5d6fc78386f77449d825f9dc-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunpowder_%22Eagle%22",
+                                                                "buyFromTrader":  [
+
+                                                                                  ]
+                                                            },
+                               "60391a8b3364dc22b04d0ce5":  {
+                                                                "id":  "60391a8b3364dc22b04d0ce5",
+                                                                "name":  "60391a8b3364dc22b04d0ce5 Name",
+                                                                "shortName":  "60391a8b3364dc22b04d0ce5 ShortName",
+                                                                "description":  "60391a8b3364dc22b04d0ce5 Description",
+                                                                "normalizedName":  "can-of-thermite",
+                                                                "iconLink":  "https://assets.tarkov.dev/60391a8b3364dc22b04d0ce5-icon.webp",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Can_of_thermite",
+                                                                "buyFromTrader":  [
+
+                                                                                  ]
+                                                            }
+                           }
+             },
+    "translations":  [
+                         "$.data.items.*.name",
+                         "$.data.items.*.shortName",
+                         "$.data.items.*.description"
+                     ]
+}

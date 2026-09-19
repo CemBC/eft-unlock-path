@@ -31,3 +31,85 @@ Large upstream envelopes may be reduced to the smallest valid object(s) needed b
 - record source URL and capture date in a `_meta` object or adjacent note.
 
 Production upstream DTO work should not start until these fixtures exist.
+
+## Phase 0 capture: 2026-09-20 (Europe/Istanbul)
+
+Seven reduced endpoint fixtures are present. `capture-manifest.json` is an
+adjacent provenance note, not an upstream payload: each entry records its source
+URL, capture timestamp in UTC, full-response SHA-256 and reduced-fixture SHA-256.
+The UTC date is 2026-09-19 because capture occurred after midnight in Istanbul.
+Raw responses were downloaded once into temporary storage; they are not part of
+the repository. These fixtures are offline test inputs, not a complete dataset.
+
+| Fixture | Contents |
+|---|---|
+| `tasks-base.json` | 20 tasks, including the complete prerequisite closure for retained tasks and all retained offer unlocks |
+| `tasks-en.json` | English names for those tasks |
+| `items-base.json` | 7 items: Ammunition case, MOE buttpad, their retained barter inputs and money currency items |
+| `items-en.json` | English strings for retained item display fields, plus the real case-distinct `Front_plate` / `front_plate` keys |
+| `traders-base.json` | 7 referenced traders, including complete level/reputation-level arrays |
+| `traders-en.json` | English names/descriptions for those traders |
+| `barters-base.json` | Both Ammunition case barters: quest-gated Mechanic and ungated Ref |
+
+Records retain their original envelope paths and dictionary keys. Entity fields
+are reduced as follows; each retained value is copied from the live response:
+
+- Tasks: `id`, `name`, `trader`, `wikiLink`, `minPlayerLevel`, `taskRequirements`,
+  `traderRequirements`, `factionName`, `otherRequirements`.
+- Items: `id`, `name`, `shortName`, `description`, `normalizedName`, `iconLink`,
+  `wikiLink`, `buyFromTrader`.
+- Traders: `id`, `name`, `description`, `normalizedName`, `currency`, `levels`,
+  `reputationLevels`, `imageLink`.
+- Barters: complete selected records, including all cost/reward attributes.
+- Localization: only relevant dictionary entries and translation paths are kept;
+  unrelated auxiliary collections and paths are omitted, not replaced with
+  invented empty source values.
+
+Prerequisite, requirement, money-offer, and barter arrays are retained without
+rewriting their contents. Source nulls, zeroes, fractional counts, array shapes,
+empty objects, comparator strings and ID references are preserved. The retained
+core item/task/trader references resolve within the fixture set; global-variable
+IDs remain opaque because their meaning is not established by these endpoints.
+
+Representative cases (shared fixtures avoid duplicating the same records):
+
+- Prerequisite, player level and trader loyalty: Health Care Privacy - Part 2,
+  task `5a68663e86f774501078f78a` (level 5, Therapist loyalty >= 2).
+- Reputation: Is This a Reference?, task `66d9cbb67b491f9d5304f6e6`
+  (level 25, Fence reputation >= 1).
+- Negative reputation/comparator: Compensation for Damage - Trust,
+  task `61e6e5e0f5b9633f6719ed95` (Fence reputation < -1).
+- Non-completion statuses: Chemical - Part 3 and Loyalty Buyout.
+- Direct-money and barter unlocks for one item: Ammunition case,
+  item `5aafbde786f774389d0cbc0f`; money entry under `buyFromTrader`, barter
+  `6aacf114321213603308074b5` under `barters.data`.
+- Two quest-gated money offers: MOE buttpad, item `58d2912286f7744e27117493`.
+- Other availability gates: First in Line (dialogue), Playing the Market and
+  The Courier (global variables).
+
+See `docs/DATA_SOURCES.md` for confirmed source paths and the unresolved money
+offer identity, output quantity and unsupported task-gate implications. Phase 1
+has not started.
+
+## Phase 0.5 additional-requirements investigation
+
+`phase-0.5/` contains independent fresh captures; the Phase 0 fixtures remain
+unchanged. Names describe fixture subjects, not invented upstream properties:
+both requirement types remain under the actual `otherRequirements[]` path.
+
+- `tasks-global-variable-requirements.json`: Playing the Market, The Courier,
+  Ill-Wisher, and Scout, preserving their requirement arrays and task context.
+- `tasks-dialogue-requirements.json`: First in Line, Saving the Mole, and
+  Introduction, preserving distinct condition IDs and trader references.
+- `requirements-tasks-en.json`: the seven corresponding English name entries.
+- `endpoints.json`: the complete advertised endpoint catalog at capture time.
+- `capture-manifest.json`: each fixture's source URL, UTC capture time and
+  source/fixture hashes, plus pinned URLs and hashes for research sources.
+
+Task fixtures project `id`, `name`, `trader`, `wikiLink`, `minPlayerLevel`,
+`taskRequirements`, `traderRequirements`, and `otherRequirements` without changing
+retained values. Translation paths are reduced to task names. Trader references
+can be resolved using Phase 0's `traders-base.json` / `traders-en.json` context;
+this is not a claim that both captures are an atomic upstream snapshot.
+No variable-to-task mappings or community corrections were added. See
+`docs/DATA_SOURCES.md` for evidence limits and the proposed partial-path handling.

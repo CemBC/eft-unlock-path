@@ -19,9 +19,9 @@ For PvP MVP, use `regular`.
 | Dataset | Base endpoint | Locale endpoint | Why |
 |---|---|---|---|
 | Tasks | `/regular/tasks` | `/regular/tasks_en` | prerequisite graph, min level, trader requirements, wiki metadata |
-| Items | `/regular/items` | `/regular/items_en` | search target, display metadata, item reference resolution |
+| Items | `/regular/items` | `/regular/items_en` | search target, direct-money offers, display metadata, item reference resolution |
 | Traders | `/regular/traders` | `/regular/traders_en` | trader reference resolution and display |
-| Barters / trader offers | `/regular/barters` | verify locale behavior in Phase 0 | item reward, trader, loyalty level, task unlock, required price/items |
+| Item barters | `/regular/barters` | captured `translations: []`; no locale needed for retained fields | offered item, trader, loyalty level, task unlock, required items |
 
 ## Localization model
 
@@ -43,18 +43,19 @@ Static JSON references are generally IDs rather than nested GraphQL objects.
 
 Our adapter resolves IDs into normalized relational entities.
 
-Example conceptual mapping:
+Confirmed mapping from the Phase 0 capture (2026-09-20 Europe/Istanbul):
 
 ```text
-barter.taskUnlock = "<task-id>"
-barter.trader = "<trader-id>"
-barter.rewardItems[*].item = "<item-id>"
-task.taskRequirements[*].task = "<task-id>"
+items.data.items[itemId].buyFromTrader[*].taskUnlock -> tasks.data.tasks[taskId]
+barters.data[*].offeredItem.item -> items.data.items[itemId]
+barters.data[*].taskUnlock -> tasks.data.tasks[taskId]
+barters.data[*].trader -> traders.data[traderId]
+tasks.data.tasks[taskId].taskRequirements[*].task -> tasks.data.tasks[requiredTaskId]
 ```
 
-**Important:** exact field shapes must be verified against the real fixtures captured in Phase 0.
-
-Do not create production DTOs from this conceptual example alone.
+Here `items`, `barters`, `tasks`, and `traders` label separate endpoint envelopes.
+Use the captured fixtures for exact nesting. In particular, `rewardItems` is not
+the barter field, and money offers are not rows in the captured barter dataset.
 
 ## Domain interpretation
 
@@ -134,6 +135,306 @@ At minimum include:
 - representative trader.
 
 The fixture capture task is intentionally first because upstream shape is an external contract and must not be guessed.
+
+## Phase 0 verified payloads
+
+Captured on 2026-09-20 in Europe/Istanbul (2026-09-19 22:16:54–22:17:00 UTC).
+`fixtures/capture-manifest.json` records the exact URL, UTC capture time, full
+source SHA-256, and reduced fixture SHA-256 for each of the seven responses.
+This is one capture, not evidence that fields or IDs remain stable across updates.
+
+### Envelopes and localization
+
+| Endpoint | Actual entity location | Translation shape |
+|---|---|---|
+| `/regular/tasks` | `data.tasks`, object keyed by task ID | top-level `translations`, array of JSONPath strings |
+| `/regular/items` | `data.items`, object keyed by item ID | top-level `translations`, array of JSONPath strings |
+| `/regular/traders` | `data`, object keyed by trader ID (no `data.traders`) | top-level `translations`, array of JSONPath strings |
+| `/regular/barters` | `data`, array of offer objects | top-level `translations: []` |
+| the three `_en` endpoints | `data`, dictionary of localization key to English string | no entity collection; no top-level `translations` |
+
+For example, tasks use `$.data.tasks.*.name`, items use
+`$.data.items.*.name` / `.shortName` / `.description`, and traders use
+`$.data.*.name` / `.description`. Read the string at each path as a key into the
+matching English dictionary; the `_en` response is not a localized copy of the
+base entity envelope. Keys are case-sensitive: task names use `<id> name`, item
+names use `<id> Name`, and trader names use `<id> Nickname`.
+
+The full item locale contains both `Front_plate` and `front_plate`; both are
+preserved in the reduced locale as a parser regression example. Windows
+PowerShell's default `ConvertFrom-Json` rejects those keys; capture/reduction used
+a case-sensitive .NET dictionary parser. Do not lowercase localization keys.
+
+The full task `data` also has `questItems`, `achievements`, and `prestige`.
+The full item `data` also has `itemCategories`, `handbookCategories`, `fleaMarket`,
+`armorMaterials`, `playerLevels`, `mastering`, `skills`, `specialItems`, and
+`settings`. These unrelated collections are omitted from the reduced fixtures.
+
+### Direct-money offers
+
+`data.items[itemId].buyFromTrader[]` contains:
+
+```text
+trader          string trader ID
+price           numeric amount in the offer currency
+priceRUB        numeric rouble equivalent (not the original cost)
+currency        string, e.g. RUB or USD
+currencyItem    string item ID for the currency
+minTraderLevel  numeric loyalty-level gate
+taskUnlock     string task ID or null
+restockAmount  numeric
+buyLimit       numeric
+```
+
+The parent item identifies the item being sold. There is no money-offer `id`,
+`offeredItem`, `rewardItems`, or explicit output-count field in these entries.
+Across the full capture, 2,673 money-sale entries have no `id`; 101 have a non-null
+`taskUnlock`. Do not fabricate a source ID or source quantity.
+
+### Item barter offers
+
+`data[]` entries contain `id`, `trader`, `taskUnlock`, `minTraderLevel`,
+`restockAmount`, `buyLimit`, `offeredItem`, and `requiredItems`.
+`offeredItem` is a single object with `item` (string ID), `count` (number), and
+`attributes` (object). `requiredItems[]` contains the same item/count/attributes
+shape. Preserve counts as numeric values: the retained ungated Ref offer costs
+157.68 GP coins. Empty `attributes` objects remain objects, not arrays or nulls.
+
+The full capture has 855 barter entries, 66 quest-gated. No quest-gated barter
+entry uses the captured RUB/USD/EUR currency item IDs as a required item.
+Direct-money fixtures therefore come from `/regular/items`, not `/regular/barters`.
+
+### Concrete Item -> TraderOffer -> taskUnlock -> Task examples
+
+The Ammunition case (`5aafbde786f774389d0cbc0f`) has two quest-gated options:
+
+- Money: its `buyFromTrader[0]` is Mechanic LL2, costs 203190 RUB, and references
+  task `5ac345dc86f774288030817f` (Playing the Market).
+- Barter: offer `6aacf114321213603308074b5` has that item in `offeredItem.item`,
+  is Mechanic LL1, and references task `60e71d6d7fcf9c556f325055` (The Courier).
+  Its costs are two `60391a8b3364dc22b04d0ce5` and two `5d6fc78386f77449d825f9dc`.
+
+Both task IDs resolve in `data.tasks`. A third, ungated Ref barter for the same
+item has `taskUnlock: null` and must not count as a quest-gated unlock option.
+The Magpul MOE Carbine rubber buttpad (`58d2912286f7744e27117493`) also has two
+quest-gated money offers, from Skier and Peacekeeper, with different unlock tasks.
+
+### Prerequisites and trader requirements
+
+Tasks expose `id`, `name`, `trader` (ID), `wikiLink`, `minPlayerLevel`,
+`taskRequirements[]`, `traderRequirements[]`, `factionName`, and other fields.
+The source spelling is `wikiLink`, not the public API's `wikiUrl`; item imagery
+uses `iconLink`, while trader imagery uses `imageLink`.
+
+Each prerequisite entry has `task` (ID) and `status` (array of strings); some
+also have `notes`. There is no source `requiredStatuses` field: that is our
+persistence/public mapping of source `status`. The full capture contains
+`complete`, `active`, and `failed`, including multi-valued status arrays.
+No grouping field or duplicate `(task, requiredTask)` pair was observed. Do not
+invent AND/OR grouping. All prerequisite and offer-unlock task IDs resolved in
+the captured task collection.
+
+Health Care Privacy - Part 2 (`5a68663e86f774501078f78a`) has `minPlayerLevel: 5`
+and requires task `5a68661a86f774500f48afb0` with `status: ["complete"]`.
+Its trader requirement is:
+
+```json
+{
+  "id": "6a6fd07faf1ea46db4d5ee1c",
+  "requirementType": "level",
+  "compareMethod": ">=",
+  "value": 2,
+  "trader": "54cb57776803fa99248b456e"
+}
+```
+
+Is This a Reference? (`66d9cbb67b491f9d5304f6e6`) has `minPlayerLevel: 25`
+and a `reputation >= 1` condition for Fence. Compensation for Damage - Trust
+(`61e6e5e0f5b9633f6719ed95`) demonstrates `reputation < -1`.
+Observed comparator/type combinations include level `>=` and reputation `>=`,
+`<`, `<=`. Preserve the explicit type and comparator; magnitude does not identify
+the requirement type. A captured `minPlayerLevel` of zero must not be rewritten
+to one or guessed from trader loyalty level.
+
+Trader records separately contain `levels[]` with `level`, `requiredPlayerLevel`,
+`requiredReputation`, `requiredCommerce`, and additional fields. These are trader
+tier requirements, distinct from a task's `traderRequirements[]` and an offer's
+`minTraderLevel`.
+
+### Proven discrepancies and remaining decisions before implementation
+
+- Phase 0 found that money entries supply no upstream offer ID. Phase 0.5 updates
+  `DATABASE.md` to `SourceType` plus nullable `ExternalOfferId`. A stable
+  application reconciliation policy for money sales is still undecided, and
+  barter ID stability across syncs is unverified.
+- The unified domain `TraderOffer` remains useful, but it needs two source
+  mappings. Money output quantity is not explicit. Phase 0.5 removes the need for
+  a normalized reward count: the MVP uses a singular `OfferedItemId` and does not
+  need output quantity or a `TraderOfferRewards` table.
+- A prerequisite is not always a quest that must be completed: retained examples
+  include Chemical - Part 3 (`complete` or `active`) and Loyalty Buyout (`failed`).
+  Product wording must not imply all graph edges mean completion.
+- Tasks also expose `otherRequirements[]`. The full capture has 12 `dialogue`
+  entries and 164 `globalVariable` entries. Retained examples preserve their
+  real fields (`traders[]`, or `variableId`/`compareMethod`/`value`). Both captured
+  Ammunition case unlock tasks have global-variable gates and empty
+  `taskRequirements`. A prerequisite DAG alone is therefore not a complete
+  availability model for these tasks. These seven endpoints do not establish
+  which quests, if any, satisfy each global-variable condition. No synthetic
+  prerequisite edges were added. Resolving or disclosing unsupported gates needs
+  a product decision before promising a complete unlock path.
+- No grouping evidence was found. The no-`GroupKey` MVP decision remains supported
+  by this capture. A single capture does not establish future shapes, barter ID
+  stability, or all nullability/error cases.
+
+Only fixtures and this source documentation were changed for Phase 0; the
+production schema, API, graph behavior, and UI have not been implemented or
+silently revised to accommodate these findings.
+
+## Phase 0.5: additional task availability gates
+
+Fresh `/regular/tasks`, `/regular/tasks_en`, and `/endpoints` captures are under
+`fixtures/phase-0.5/`. Their manifest records source URLs, timestamps, hashes, and
+pinned research revisions. No community overlay was applied to these fixtures.
+
+### Exact public shape and coverage
+
+The terms `globalVariableRequirements` and `dialogueRequirements` describe the
+investigation topic, **not actual fields** in the captured task JSON. Across all
+515 tasks, neither field exists. Both kinds are entries of
+`data.tasks[taskId].otherRequirements[]`: 164 `globalVariable` entries referencing
+27 distinct variable IDs, and 12 `dialogue` entries. The current global-variable
+entries all use `>=`; that observation is not a license to discard the comparator.
+
+Playing the Market (`5ac345dc86f774288030817f`) contains:
+
+```json
+{
+  "id": "6a3cf4f0a9f9fe8ad8d54dea",
+  "type": "globalVariable",
+  "variableId": "6a3c0fefbea2d2ad581c090b",
+  "compareMethod": ">=",
+  "value": 5
+}
+```
+
+First in Line (`657315ddab5a49b71f098853`) contains:
+
+```json
+{
+  "id": "68dfd6d220b777b168d7ef72",
+  "type": "dialogue",
+  "traders": ["54cb57776803fa99248b456e"]
+}
+```
+
+`id` is the condition ID, not a prerequisite task ID. `variableId` is the numeric
+condition target; `traders[]` contains trader IDs. No global-variable target or
+condition ID, and no dialogue condition ID, equals a task ID in this capture.
+That rules out a direct ID join in this dataset; it does not prove that quest
+events can never influence the underlying state.
+
+### Confirmed publisher transformation
+
+The publisher's
+[loadStartConditions implementation](https://github.com/the-hideout/tarkov-data-manager/blob/f47562028ea0c82a32185598d5af3d7f69e6ce17/src/tarkov-data-manager/jobs/update-quests.mjs#L1959)
+reads `AvailableForStart` and also merges `AutoStart` conditions. It distinguishes
+explicit `Quest` conditions, which become `taskRequirements`, from
+`GlobalVariableValue` conditions. For the latter it preserves the target as
+`variableId`, the comparison operator and threshold, unless a recognized mapping
+exists. Therefore these are start/availability conditions, not merely objective
+descriptions or quest rewards.
+
+The same source's `getGlobalVariableObjective` / `getGlobalVariableTraderDialogue`
+functions consult a
+[maintained variable catalog](https://github.com/the-hideout/tarkov-data-manager/blob/f47562028ea0c82a32185598d5af3d7f69e6ce17/src/tarkov-data-manager/data/global_variables.json).
+A recognized trader-associated variable becomes `type: "dialogue"` with the
+associated trader IDs. The public dialogue entry retains the condition ID but
+does **not** retain the original variable target, comparator or threshold. It
+does not expose a dialogue-node ID, conversation text, required response, or
+prerequisite quest. The catalog has no mapping for either Ammunition case target
+variable. Its `tasks` section does not provide usable quest mappings at this
+revision. A trader association alone cannot reconstruct the omitted condition.
+
+### Meaning and limits of community evidence
+
+`globalVariable` is a numeric-state predicate, not a task pointer or an ordinal
+in a quest chain. The community
+[availability model](https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/TASK_AVAILABILITY.md)
+and its
+[evaluator](https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/src/lib/task-unlocks.ts)
+treat numeric values and completed dialogue conditions as account-state inputs.
+Missing state stays unknown. Having a trader unlocked or completing some quest
+is not proof that its dialogue condition has been met.
+
+The community's
+[mechanics research](https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/GLOBAL_VARIABLE_MECHANICS.md)
+distinguishes scalar variables from group counters and reports that dialogue
+actions and some quest rewards can write variables. It associates the two
+Ammunition case targets with Mechanic tier pools. However, its contributor
+interpretation relies partly on a PVE client/profile reference, has unresolved
+counter mismatches, and is explicitly not a verified task-to-counter mapping.
+This investigation did not obtain that client/profile reference or validate the
+interpretation for regular mode. Do not present "complete any five Mechanic LL2
+quests" or "complete any three Mechanic LL1 quests" as confirmed rules.
+
+The overlay's
+[mapping contract](https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/GLOBAL_VARIABLES.md)
+requires complete, verified, mode/revision-specific contributors before deriving
+values from quest completions; its
+[progression-counter registry](https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/src/additions/progressionCounters.json5)
+is empty at the inspected revision. Sharing a variable ID shows that tasks read
+the same target, not that those tasks write it or depend on one another.
+
+### Real examples retained
+
+| Task | Published additional gate | Explicit task prerequisites |
+|---|---|---|
+| Playing the Market | `6a3c0fefbea2d2ad581c090b >= 5` | none |
+| The Courier | `6a3171c927ca9591bf4db1c4 >= 3` | none |
+| Ill-Wisher | `6a3c0fefbea2d2ad581c090b >= 1` | none |
+| Scout | `6a3c0fefbea2d2ad581c090b >= 3` | none |
+| First in Line | dialogue with Therapist | none |
+| Saving the Mole | dialogue with Mechanic | none |
+| Introduction | dialogue with Mechanic | none |
+
+The two Ammunition case tasks retain their Phase 0 target IDs and gates in the
+fresh capture. The four global examples demonstrate thresholds on shared state,
+not a proven Ill-Wisher -> Scout -> Playing the Market chain. The three dialogue
+examples have distinct condition IDs even when the trader is the same.
+
+### Graph implication and recommended MVP handling
+
+Ignoring these entries would materially misrepresent the completeness of an
+unlock path. The explicit quest edges may still be correct, but a node with an
+empty `taskRequirements` array is not necessarily available without other work.
+In particular, both Ammunition case paths would otherwise look like ungated root
+quests. Numeric state can reflect progression indirectly, and dialogue can be
+part of that progression, but neither payload supplies a verified predecessor
+task or accepted quest state to add as an edge.
+
+Recommendation (not an implemented API or database schema):
+
+- Build quest edges only from explicit, verified task relations. Never cast a
+  variable ID or dialogue condition ID to a task ID, or infer contributor tasks
+  from shared trader, threshold, tier, or variable ID.
+- Preserve and disclose additional gates for the target and every ancestor.
+  Show a dialogue requirement with the named trader and note that the exact
+  interaction is not supplied. Show unresolved numeric gates as additional
+  progression requirements; keep the raw ID/comparator/value for diagnostics,
+  without inventing a user-facing counter definition.
+- Mark an affected path as a partial quest-prerequisite view with additional
+  requirements. Do not claim "no prerequisites", "complete path", or current
+  player availability. This does not require accounts or progress tracking.
+- Keep additional-requirements persistence/API design deferred. The evidence
+  establishes their existence and coarse meaning, not full contributor sets,
+  dialogue choices, reset behavior, or player state. A fuller graph would need
+  verified mappings and might require conditional/count gates rather than an
+  ordinary AND-only quest DAG.
+
+The captured endpoint catalog advertises no variable-group, variable-writer,
+dialogue-tree, or per-player state dataset. No complete task-ID mapping was
+established for these examples from the inspected public data and sources.
 
 ## References
 

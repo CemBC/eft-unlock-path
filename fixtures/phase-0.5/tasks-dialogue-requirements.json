@@ -1,0 +1,75 @@
+{
+    "data":  {
+                 "tasks":  {
+                               "657315ddab5a49b71f098853":  {
+                                                                "id":  "657315ddab5a49b71f098853",
+                                                                "name":  "657315ddab5a49b71f098853 name",
+                                                                "trader":  "54cb57776803fa99248b456e",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/First_in_Line",
+                                                                "minPlayerLevel":  1,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "68dfd6d220b777b168d7ef72",
+                                                                                              "type":  "dialogue",
+                                                                                              "traders":  [
+                                                                                                              "54cb57776803fa99248b456e"
+                                                                                                          ]
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "657315e4a6af4ab4b50f3459":  {
+                                                                "id":  "657315e4a6af4ab4b50f3459",
+                                                                "name":  "657315e4a6af4ab4b50f3459 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Saving_the_Mole",
+                                                                "minPlayerLevel":  1,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "68dfd865aaf6f3c722200252",
+                                                                                              "type":  "dialogue",
+                                                                                              "traders":  [
+                                                                                                              "5a7c2eca46aef81a7ca2145d"
+                                                                                                          ]
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "5d2495a886f77425cd51e403":  {
+                                                                "id":  "5d2495a886f77425cd51e403",
+                                                                "name":  "5d2495a886f77425cd51e403 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Introduction",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "6a3d2b4f3e1b25e87035d40a",
+                                                                                              "type":  "dialogue",
+                                                                                              "traders":  [
+                                                                                                              "5a7c2eca46aef81a7ca2145d"
+                                                                                                          ]
+                                                                                          }
+                                                                                      ]
+                                                            }
+                           }
+             },
+    "translations":  [
+                         "$.data.tasks.*.name"
+                     ]
+}

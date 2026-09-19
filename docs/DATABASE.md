@@ -14,7 +14,7 @@ The public API can return nested graph DTOs.
 
 ## ID strategy
 
-For upstream-backed entities:
+For upstream-backed Items, Traders, and Tasks:
 
 - `Id`: internal `bigint` primary key
 - `TarkovId`: upstream ID string
@@ -25,6 +25,9 @@ Unique constraint:
 ```text
 (GameMode, TarkovId)
 ```
+
+TraderOffers use the source-specific identity recommendation below; money-sale
+entries have no upstream offer ID.
 
 Why keep an internal key?
 
@@ -53,7 +56,7 @@ UNIQUE(GameMode, TarkovId)
 INDEX(Name)
 ```
 
-Image field mapping must be decided from real item fixtures.
+Phase 0 confirms source `iconLink` for `IconUrl`.
 
 ### Traders
 
@@ -134,34 +137,43 @@ A sale and a barter are the same domain concept from our app's perspective.
 TraderOffers
 ------------
 Id bigint PK
-TarkovId varchar NOT NULL
+SourceType varchar NOT NULL -- MoneySale | Barter
+ExternalOfferId varchar NULL
 GameMode varchar NOT NULL
+OfferedItemId bigint FK -> Items.Id NOT NULL
 TraderId bigint FK -> Traders.Id
-TraderLevel int NOT NULL
+MinTraderLevel int NOT NULL
 TaskUnlockId bigint FK -> Tasks.Id NULL
 BuyLimit int NULL
 
-UNIQUE(GameMode, TarkovId)
+UNIQUE(GameMode, SourceType, ExternalOfferId) WHERE ExternalOfferId IS NOT NULL
+INDEX(OfferedItemId)
 INDEX(TaskUnlockId)
 INDEX(TraderId)
 ```
 
 `TaskUnlockId = NULL` means the offer is not known to be quest-gated.
 
-### TraderOfferRewards
+This is a conceptual recommendation, not a completed migration specification.
+Constrain `SourceType` to `MoneySale` or `Barter`. `ExternalOfferId` is null for
+money sales and preserves the upstream barter `id` when available. Do not invent
+an external ID for a money sale. `GameMode` remains `regular` for MVP.
 
-```text
-TraderOfferRewards
-------------------
-OfferId bigint FK -> TraderOffers.Id
-ItemId bigint FK -> Items.Id
-Count numeric NOT NULL
+Map `OfferedItemId` from the parent item of `buyFromTrader[]` for money sales,
+and from `offeredItem.item` for barters. Both sources provide `minTraderLevel`.
+Internal `Id` is the public offer selection's relational identity.
 
-PRIMARY KEY(OfferId, ItemId)
-INDEX(ItemId)
-```
+Stable reconciliation/uniqueness for money-sale rows across syncs still needs an
+explicit policy before implementation. The external-ID index does not deduplicate
+null-ID money sales. Do not treat changing price, buy limit, or array position as
+a proven stable identity. Barter ID stability across refreshes is unverified too.
 
-If source data permits the same item multiple times with distinct attributes, use a surrogate key.
+### Output relation
+
+`TraderOfferRewards` is not required for MVP. Each observed offer has one output
+item, represented directly by `OfferedItemId`; output quantity is not needed by
+this product. No synthetic money-sale output count is required. Revisit a reward
+table only if a demonstrated product/source need calls for multiple outputs.
 
 ### TraderOfferCosts
 
@@ -175,8 +187,19 @@ Count numeric NOT NULL
 PRIMARY KEY(OfferId, ItemId)
 ```
 
-Currency may be represented upstream as items.
-Do not special-case currency until fixtures confirm the best representation.
+This table remains optional if costs are useful to the product. Money costs map
+from `currencyItem` and `price`; barter costs map from `requiredItems[].item` and
+`count`. Phase 0 confirms currency item references and fractional barter counts.
+Keep count numeric; do not use `priceRUB` as the original currency amount.
+
+### Additional task requirements (deferred)
+
+No additional-requirements schema is finalized. Phase 0.5 confirms numeric-state
+and dialogue gates in `otherRequirements[]`, but not complete task-contributor
+mappings or dialogue-step semantics. See `DATA_SOURCES.md`. Preserve evidence in
+source snapshots; do not coerce variable/condition IDs into `TaskPrerequisites`
+foreign keys. Display/persistence design for additional gates needs a separate
+bounded decision before implementing that behavior.
 
 ## Synchronization metadata
 
@@ -222,8 +245,7 @@ erDiagram
     TRADERS ||--o{ TRADER_OFFERS : publishes
     TASKS ||--o{ TRADER_OFFERS : unlocks
 
-    TRADER_OFFERS ||--o{ TRADER_OFFER_REWARDS : rewards
-    ITEMS ||--o{ TRADER_OFFER_REWARDS : item
+    ITEMS ||--o{ TRADER_OFFERS : offered_item
 
     TRADER_OFFERS ||--o{ TRADER_OFFER_COSTS : costs
     ITEMS ||--o{ TRADER_OFFER_COSTS : item

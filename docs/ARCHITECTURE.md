@@ -20,8 +20,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    I[Item] --> OR[Trader Offer Reward]
-    OR --> O[Trader Offer]
+    I[Item] -->|OfferedItemId| O[Trader Offer]
     O -->|taskUnlock| T[Unlock Task]
     P1[Prerequisite Task] --> T
     P2[Prerequisite Task] --> T

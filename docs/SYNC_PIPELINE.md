@@ -34,7 +34,7 @@ flowchart TD
     K --> L[Begin DB transaction]
     L --> M[Upsert Traders/Items/Tasks]
     M --> N[Replace prerequisites and trader requirements]
-    N --> O[Upsert offers + reward/cost relations]
+    N --> O[Upsert offers with offered item + optional costs]
     O --> P[Commit]
     P --> Q[Invalidate application cache]
     Q --> R[Record successful SyncRun]
@@ -50,8 +50,11 @@ A safe relational write order:
 4. TaskPrerequisites
 5. TaskTraderRequirements
 6. TraderOffers
-7. TraderOfferRewards
-8. TraderOfferCosts
+7. TraderOfferCosts (if retained for MVP)
+
+Offers reference their singular output directly through `OfferedItemId`.
+Money-sale reconciliation must use an explicitly chosen identity policy, not an
+invented upstream ID; see `DATABASE.md`.
 
 ## Failure behavior
 

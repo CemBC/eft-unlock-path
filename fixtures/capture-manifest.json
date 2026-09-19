@@ -1,0 +1,55 @@
+{
+    "captureDateLocal":  "2026-09-20",
+    "timezone":  "Europe/Istanbul",
+    "fixtures":  [
+                     {
+                         "file":  "tasks-base.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/tasks",
+                         "capturedAtUtc":  "2026-09-19T22:16:54.9113524Z",
+                         "sourceSha256":  "64c7b63dec29ffd209d2be3b2a2df247f1f1b648899ef43906d5a9322191bd50",
+                         "fixtureSha256":  "960328f6fee190b5c4fefa16a92f40e48131ae8fef94badc3dfdb5f6c059e5eb"
+                     },
+                     {
+                         "file":  "tasks-en.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/tasks_en",
+                         "capturedAtUtc":  "2026-09-19T22:16:55.5209092Z",
+                         "sourceSha256":  "87f08a3c3e258e35f0e1b6c93921e2aa571fea3df751fe48833ae053babbf961",
+                         "fixtureSha256":  "6d31072f334459cff14e582a810292edbf42b17802efed6ca7b0b3eacabc74ad"
+                     },
+                     {
+                         "file":  "items-base.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/items",
+                         "capturedAtUtc":  "2026-09-19T22:16:58.4478184Z",
+                         "sourceSha256":  "0af9bdae2211fe2125a80b80b80856d4a5f7a8138a8c77f1a86b4ab42d69ba80",
+                         "fixtureSha256":  "8229ea36c38c7837e58e98cff1f0abcd33156979e536a8258c2a55b0032ad63e"
+                     },
+                     {
+                         "file":  "items-en.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/items_en",
+                         "capturedAtUtc":  "2026-09-19T22:16:59.3393722Z",
+                         "sourceSha256":  "1b8f01604a5c94157071c41fce829146af3ee73f69191a5eb92f805bbbaec9cb",
+                         "fixtureSha256":  "fbfc9a093d92a20a536741ffa6424e72d04283908b435047e5dc28c5ec6dda77"
+                     },
+                     {
+                         "file":  "traders-base.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/traders",
+                         "capturedAtUtc":  "2026-09-19T22:16:59.7770140Z",
+                         "sourceSha256":  "5b97f805f14d167aeaf92d87018703f277ad689106d67085b87536b4c03097bc",
+                         "fixtureSha256":  "2a2eeaea8b3e8bc1c6fe7a39009557b49682a05112b99fc5ff860c610d73325b"
+                     },
+                     {
+                         "file":  "traders-en.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/traders_en",
+                         "capturedAtUtc":  "2026-09-19T22:17:00.2225744Z",
+                         "sourceSha256":  "1d837a5d33dbde4b8860ba49488b3f885af8adbb13c5c52bcecd26637a6568c7",
+                         "fixtureSha256":  "eb53b9e0defce2dc39a8fa5ef069b43c109d3b7f91059a1ed94ad7cad1243f79"
+                     },
+                     {
+                         "file":  "barters-base.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/barters",
+                         "capturedAtUtc":  "2026-09-19T22:17:00.6908753Z",
+                         "sourceSha256":  "e6d0f64fcc6d7aa1abeee5103d00a8d5e07fe1a3e02ea19d6f724e14c588e3de",
+                         "fixtureSha256":  "7ae48071f7cb148ab94892b013beee8494d1daa596166f52ea982531ae126d5e"
+                     }
+                 ]
+}

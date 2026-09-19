@@ -1,0 +1,465 @@
+{
+    "data":  {
+                 "tasks":  {
+                               "5979f9ba86f7740f6c3fe9f2":  {
+                                                                "id":  "5979f9ba86f7740f6c3fe9f2",
+                                                                "name":  "5979f9ba86f7740f6c3fe9f2 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Chemical_-_Part_1",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "6a705e229056ca220534c604",
+                                                                                              "type":  "globalVariable",
+                                                                                              "variableId":  "6a59f3ba06c8949abad30871",
+                                                                                              "compareMethod":  "\u003e=",
+                                                                                              "value":  3
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "597a0b2986f77426d66c0633":  {
+                                                                "id":  "597a0b2986f77426d66c0633",
+                                                                "name":  "597a0b2986f77426d66c0633 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Chemical_-_Part_2",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5979f9ba86f7740f6c3fe9f2",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "597a0e5786f77426d66c0636":  {
+                                                                "id":  "597a0e5786f77426d66c0636",
+                                                                "name":  "597a0e5786f77426d66c0636 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Chemical_-_Part_3",
+                                                                "minPlayerLevel":  9,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "597a0b2986f77426d66c0633",
+                                                                                             "status":  [
+                                                                                                            "complete",
+                                                                                                            "active"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+                                                                                           {
+                                                                                               "id":  "6a706162b88b18e3bf23198a",
+                                                                                               "requirementType":  "level",
+                                                                                               "compareMethod":  "\u003e=",
+                                                                                               "value":  2,
+                                                                                               "trader":  "5c0647fdd443bc2504c2d371"
+                                                                                           }
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "597a0f5686f774273b74f676":  {
+                                                                "id":  "597a0f5686f774273b74f676",
+                                                                "name":  "597a0f5686f774273b74f676 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Chemical_-_Part_4",
+                                                                "minPlayerLevel":  9,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "597a0e5786f77426d66c0636",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "59c93e8e86f7742a406989c4":  {
+                                                                "id":  "59c93e8e86f7742a406989c4",
+                                                                "name":  "59c93e8e86f7742a406989c4 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Loyalty_Buyout",
+                                                                "minPlayerLevel":  9,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "597a0f5686f774273b74f676",
+                                                                                             "status":  [
+                                                                                                            "failed"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5a68661a86f774500f48afb0":  {
+                                                                "id":  "5a68661a86f774500f48afb0",
+                                                                "name":  "5a68661a86f774500f48afb0 name",
+                                                                "trader":  "54cb57776803fa99248b456e",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Health_Care_Privacy_-_Part_1",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5a68663e86f774501078f78a":  {
+                                                                "id":  "5a68663e86f774501078f78a",
+                                                                "name":  "5a68663e86f774501078f78a name",
+                                                                "trader":  "54cb57776803fa99248b456e",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Health_Care_Privacy_-_Part_2",
+                                                                "minPlayerLevel":  5,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5a68661a86f774500f48afb0",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+                                                                                           {
+                                                                                               "id":  "6a6fd07faf1ea46db4d5ee1c",
+                                                                                               "requirementType":  "level",
+                                                                                               "compareMethod":  "\u003e=",
+                                                                                               "value":  2,
+                                                                                               "trader":  "54cb57776803fa99248b456e"
+                                                                                           }
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5ac242ab86f77412464f68b4":  {
+                                                                "id":  "5ac242ab86f77412464f68b4",
+                                                                "name":  "5ac242ab86f77412464f68b4 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_3",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5ac244c486f77413e12cf945",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5ac244c486f77413e12cf945":  {
+                                                                "id":  "5ac244c486f77413e12cf945",
+                                                                "name":  "5ac244c486f77413e12cf945 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_2",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "639872fe8871e1272b10ccf6",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5ac345dc86f774288030817f":  {
+                                                                "id":  "5ac345dc86f774288030817f",
+                                                                "name":  "5ac345dc86f774288030817f name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Playing_the_Market",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "6a3cf4f0a9f9fe8ad8d54dea",
+                                                                                              "type":  "globalVariable",
+                                                                                              "variableId":  "6a3c0fefbea2d2ad581c090b",
+                                                                                              "compareMethod":  "\u003e=",
+                                                                                              "value":  5
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "5b47749f86f7746c5d6a5fd4":  {
+                                                                "id":  "5b47749f86f7746c5d6a5fd4",
+                                                                "name":  "5b47749f86f7746c5d6a5fd4 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_4",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5ac242ab86f77412464f68b4",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5b477b6f86f7747290681823":  {
+                                                                "id":  "5b477b6f86f7747290681823",
+                                                                "name":  "5b477b6f86f7747290681823 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_5",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5b47749f86f7746c5d6a5fd4",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "5b477f7686f7744d1b23c4d2":  {
+                                                                "id":  "5b477f7686f7744d1b23c4d2",
+                                                                "name":  "5b477f7686f7744d1b23c4d2 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_7",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "639873003693c63d86328f25",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "60e71c11d54b755a3b53eb65":  {
+                                                                "id":  "60e71c11d54b755a3b53eb65",
+                                                                "name":  "60e71c11d54b755a3b53eb65 name",
+                                                                "trader":  "58330581ace78e27b8b10cee",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Night_Sweep",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "6a5abd447c0cd5dbc9fcd692",
+                                                                                              "type":  "globalVariable",
+                                                                                              "variableId":  "6a5a1192efde11cc7105b18f",
+                                                                                              "compareMethod":  "\u003e=",
+                                                                                              "value":  1
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "60e71d6d7fcf9c556f325055":  {
+                                                                "id":  "60e71d6d7fcf9c556f325055",
+                                                                "name":  "60e71d6d7fcf9c556f325055 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/The_Courier",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "6a3c061d1cf21218265e4589",
+                                                                                              "type":  "globalVariable",
+                                                                                              "variableId":  "6a3171c927ca9591bf4db1c4",
+                                                                                              "compareMethod":  "\u003e=",
+                                                                                              "value":  3
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "61e6e5e0f5b9633f6719ed95":  {
+                                                                "id":  "61e6e5e0f5b9633f6719ed95",
+                                                                "name":  "61e6e5e0f5b9633f6719ed95 name",
+                                                                "trader":  "579dc571d53a0658a154fbec",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Compensation_for_Damage_-_Trust",
+                                                                "minPlayerLevel":  0,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+                                                                                           {
+                                                                                               "id":  "59a9280b86f77477925e27cb",
+                                                                                               "requirementType":  "reputation",
+                                                                                               "compareMethod":  "\u003c",
+                                                                                               "value":  -1,
+                                                                                               "trader":  "579dc571d53a0658a154fbec"
+                                                                                           }
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "639872fe8871e1272b10ccf6":  {
+                                                                "id":  "639872fe8871e1272b10ccf6",
+                                                                "name":  "639872fe8871e1272b10ccf6 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_1",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+                                                                                           {
+                                                                                               "id":  "6a58bc15c0fe3ef5eea5de5e",
+                                                                                               "requirementType":  "level",
+                                                                                               "compareMethod":  "\u003e=",
+                                                                                               "value":  4,
+                                                                                               "trader":  "5a7c2eca46aef81a7ca2145d"
+                                                                                           }
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "639873003693c63d86328f25":  {
+                                                                "id":  "639873003693c63d86328f25",
+                                                                "name":  "639873003693c63d86328f25 name",
+                                                                "trader":  "5a7c2eca46aef81a7ca2145d",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Gunsmith_Master_-_Part_6",
+                                                                "minPlayerLevel":  40,
+                                                                "taskRequirements":  [
+                                                                                         {
+                                                                                             "task":  "5b477b6f86f7747290681823",
+                                                                                             "status":  [
+                                                                                                            "complete"
+                                                                                                        ]
+                                                                                         }
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            },
+                               "657315ddab5a49b71f098853":  {
+                                                                "id":  "657315ddab5a49b71f098853",
+                                                                "name":  "657315ddab5a49b71f098853 name",
+                                                                "trader":  "54cb57776803fa99248b456e",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/First_in_Line",
+                                                                "minPlayerLevel":  1,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+                                                                                          {
+                                                                                              "id":  "68dfd6d220b777b168d7ef72",
+                                                                                              "type":  "dialogue",
+                                                                                              "traders":  [
+                                                                                                              "54cb57776803fa99248b456e"
+                                                                                                          ]
+                                                                                          }
+                                                                                      ]
+                                                            },
+                               "66d9cbb67b491f9d5304f6e6":  {
+                                                                "id":  "66d9cbb67b491f9d5304f6e6",
+                                                                "name":  "66d9cbb67b491f9d5304f6e6 name",
+                                                                "trader":  "579dc571d53a0658a154fbec",
+                                                                "wikiLink":  "https://escapefromtarkov.fandom.com/wiki/Is_This_a_Reference%3F",
+                                                                "minPlayerLevel":  25,
+                                                                "taskRequirements":  [
+
+                                                                                     ],
+                                                                "traderRequirements":  [
+                                                                                           {
+                                                                                               "id":  "66dace4d03b34844877a50fc",
+                                                                                               "requirementType":  "reputation",
+                                                                                               "compareMethod":  "\u003e=",
+                                                                                               "value":  1,
+                                                                                               "trader":  "579dc571d53a0658a154fbec"
+                                                                                           }
+                                                                                       ],
+                                                                "factionName":  "Any",
+                                                                "otherRequirements":  [
+
+                                                                                      ]
+                                                            }
+                           }
+             },
+    "translations":  [
+                         "$.data.tasks.*.name"
+                     ]
+}

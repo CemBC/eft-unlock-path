@@ -1,0 +1,77 @@
+{
+    "purpose":  "Phase 0.5 requirement investigation; raw source projections, no inferred task edges",
+    "fixtures":  [
+                     {
+                         "file":  "tasks-global-variable-requirements.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/tasks",
+                         "capturedAtUtc":  "2026-09-19T22:29:03.0561855Z",
+                         "sourceSha256":  "64c7b63dec29ffd209d2be3b2a2df247f1f1b648899ef43906d5a9322191bd50",
+                         "fixtureSha256":  "85d7d48702ea1b663691c2487d5dcbe587f84f1c9fb3bf31221f364a99533f71"
+                     },
+                     {
+                         "file":  "tasks-dialogue-requirements.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/tasks",
+                         "capturedAtUtc":  "2026-09-19T22:29:03.0561855Z",
+                         "sourceSha256":  "64c7b63dec29ffd209d2be3b2a2df247f1f1b648899ef43906d5a9322191bd50",
+                         "fixtureSha256":  "605aaa7cc6783b3ef58c9f0e33210e0beab3775721354e1ae4644bd475f4e123"
+                     },
+                     {
+                         "file":  "requirements-tasks-en.json",
+                         "sourceUrl":  "https://json.tarkov.dev/regular/tasks_en",
+                         "capturedAtUtc":  "2026-09-19T22:29:03.5074502Z",
+                         "sourceSha256":  "119fe3b53db744a0aca3cd7c1257168f0c787090e2590cec9ff3ba360c54a956",
+                         "fixtureSha256":  "0b335bdd7413233adbc04c56a40c71912a5517f6713e292703522d8df6000ca9"
+                     },
+                     {
+                         "file":  "endpoints.json",
+                         "sourceUrl":  "https://json.tarkov.dev/endpoints",
+                         "capturedAtUtc":  "2026-09-19T22:29:03.9143448Z",
+                         "sourceSha256":  "7d2dca943bbbc15c2bf7978f07c29d3a4cafdb290681d8caac6361c2e16b6719",
+                         "fixtureSha256":  "7612c8b493ed0d61fcaa03e4972ba37e9ddf171a48df0465f0757a644c90072f"
+                     }
+                 ],
+    "researchSources":  [
+                            {
+                                "url":  "https://github.com/the-hideout/tarkov-data-manager/blob/f47562028ea0c82a32185598d5af3d7f69e6ce17/src/tarkov-data-manager/jobs/update-quests.mjs",
+                                "revision":  "f47562028ea0c82a32185598d5af3d7f69e6ce17",
+                                "retrievedAtUtc":  "2026-09-19T22:34:15.4484178Z",
+                                "sha256":  "d52f96185066afb098f2fa79b8aafc262269742f708aff16fda9a11b050e1885"
+                            },
+                            {
+                                "url":  "https://github.com/the-hideout/tarkov-data-manager/blob/f47562028ea0c82a32185598d5af3d7f69e6ce17/src/tarkov-data-manager/data/global_variables.json",
+                                "revision":  "f47562028ea0c82a32185598d5af3d7f69e6ce17",
+                                "retrievedAtUtc":  "2026-09-19T22:34:15.8195203Z",
+                                "sha256":  "9abf2f023708ad4b36293855fb89410a8c3043dc831b67ea850080658bc0a6ec"
+                            },
+                            {
+                                "url":  "https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/GLOBAL_VARIABLES.md",
+                                "revision":  "3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e",
+                                "retrievedAtUtc":  "2026-09-19T22:29:36.6968158Z",
+                                "sha256":  "cf9965fa0a9eba0d9853509a477288dc7774fae18de628ac5c00c3f65def4e6f"
+                            },
+                            {
+                                "url":  "https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/GLOBAL_VARIABLE_MECHANICS.md",
+                                "revision":  "3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e",
+                                "retrievedAtUtc":  "2026-09-19T22:29:37.1652661Z",
+                                "sha256":  "6a6523b906f7c4154cdbee2fc0bc4ec33d05f7d4b21f0aad3b5e07dd0e420a52"
+                            },
+                            {
+                                "url":  "https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/docs/TASK_AVAILABILITY.md",
+                                "revision":  "3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e",
+                                "retrievedAtUtc":  "2026-09-19T22:29:37.6551308Z",
+                                "sha256":  "bbf61cbdd86817d0b0071ff7e1a110a300ce2a2e82385ee9f2925e51071ec6a3"
+                            },
+                            {
+                                "url":  "https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/src/lib/task-unlocks.ts",
+                                "revision":  "3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e",
+                                "retrievedAtUtc":  "2026-09-19T22:31:39.5212706Z",
+                                "sha256":  "d800ff54d014db96717124b9ab48db272b4535700f6617ed74188070be687fb2"
+                            },
+                            {
+                                "url":  "https://github.com/tarkovtracker-org/tarkov-data-overlay/blob/3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e/src/additions/progressionCounters.json5",
+                                "revision":  "3ac16c5c12a2cbec5dd5ac0ad5da6b1a5265107e",
+                                "retrievedAtUtc":  "2026-09-19T22:31:39.9277211Z",
+                                "sha256":  "81d09472936b5c6c94921206bc8e2c00d4e6a6f673e503bb8294198a06f3d9b4"
+                            }
+                        ]
+}
