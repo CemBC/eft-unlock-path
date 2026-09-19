@@ -72,3 +72,50 @@ We are **not** using "item is rewarded by a quest" as the main unlock relationsh
 6. Continue milestone by milestone.
 
 Do not ask Codex to implement the whole project in one task.
+
+## Local development
+
+Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is not required until
+Phase 2; the backend currently exposes only its liveness endpoint.
+
+Start the backend from the repository root:
+
+```powershell
+dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj
+```
+
+The backend listens at `http://localhost:5080`; check liveness at
+`http://localhost:5080/health/live`.
+
+Install and start the frontend in a second terminal:
+
+```powershell
+Set-Location frontend
+npm install
+npm run dev
+```
+
+The frontend listens at `http://localhost:5173`.
+
+## Verification and production build
+
+From the repository root, run the backend checks:
+
+```powershell
+dotnet restore backend/EftUnlock.slnx
+dotnet build backend/EftUnlock.slnx
+dotnet test backend/EftUnlock.slnx
+```
+
+Run the frontend checks:
+
+```powershell
+Set-Location frontend
+npm install
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+The frontend production output is written to `frontend/dist/`.
