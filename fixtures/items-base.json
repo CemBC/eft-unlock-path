@@ -1,0 +1,128 @@
+{
+  "data": {
+    "items": {
+      "5449016a4bdc2d6f028b456f": {
+        "id": "5449016a4bdc2d6f028b456f",
+        "name": "5449016a4bdc2d6f028b456f Name",
+        "shortName": "5449016a4bdc2d6f028b456f ShortName",
+        "description": "5449016a4bdc2d6f028b456f Description",
+        "normalizedName": "Synthetic 001",
+        "iconLink": "https://example.invalid/synthetic/1c7eb7857c74",
+        "wikiLink": "https://example.invalid/synthetic/eba52935de51",
+        "buyFromTrader": []
+      },
+      "5696686a4bdc2da3298b456a": {
+        "id": "5696686a4bdc2da3298b456a",
+        "name": "5696686a4bdc2da3298b456a Name",
+        "shortName": "5696686a4bdc2da3298b456a ShortName",
+        "description": "5696686a4bdc2da3298b456a Description",
+        "normalizedName": "Synthetic 002",
+        "iconLink": "https://example.invalid/synthetic/6bbc6c70a2fa",
+        "wikiLink": "https://example.invalid/synthetic/333c2dfcca15",
+        "buyFromTrader": [
+          {
+            "trader": "5935c25fb3acc3127c3d8cd9",
+            "price": 170,
+            "priceRUB": 170,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 1,
+            "taskUnlock": null,
+            "restockAmount": 5020000,
+            "buyLimit": null
+          }
+        ]
+      },
+      "58d2912286f7744e27117493": {
+        "id": "58d2912286f7744e27117493",
+        "name": "58d2912286f7744e27117493 Name",
+        "shortName": "58d2912286f7744e27117493 ShortName",
+        "description": "58d2912286f7744e27117493 Description",
+        "normalizedName": "Synthetic 003",
+        "iconLink": "https://example.invalid/synthetic/03966f18ba36",
+        "wikiLink": "https://example.invalid/synthetic/9b70e27a8224",
+        "buyFromTrader": [
+          {
+            "trader": "58330581ace78e27b8b10cee",
+            "price": 5442,
+            "priceRUB": 5442,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 4,
+            "taskUnlock": "60e71c11d54b755a3b53eb65",
+            "restockAmount": 180000,
+            "buyLimit": 3
+          },
+          {
+            "trader": "5935c25fb3acc3127c3d8cd9",
+            "price": 42,
+            "priceRUB": 7086,
+            "currency": "USD",
+            "currencyItem": "5696686a4bdc2da3298b456a",
+            "minTraderLevel": 4,
+            "taskUnlock": "5b477f7686f7744d1b23c4d2",
+            "restockAmount": 123500,
+            "buyLimit": 5
+          }
+        ]
+      },
+      "5aafbde786f774389d0cbc0f": {
+        "id": "5aafbde786f774389d0cbc0f",
+        "name": "5aafbde786f774389d0cbc0f Name",
+        "shortName": "5aafbde786f774389d0cbc0f ShortName",
+        "description": "5aafbde786f774389d0cbc0f Description",
+        "normalizedName": "Synthetic 004",
+        "iconLink": "https://example.invalid/synthetic/1e8fb803ba64",
+        "wikiLink": "https://example.invalid/synthetic/f04081fb9ca3",
+        "buyFromTrader": [
+          {
+            "trader": "5a7c2eca46aef81a7ca2145d",
+            "price": 203190,
+            "priceRUB": 203190,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 2,
+            "taskUnlock": "5ac345dc86f774288030817f",
+            "restockAmount": 120000,
+            "buyLimit": 2
+          }
+        ]
+      },
+      "5d235b4d86f7742e017bc88a": {
+        "id": "5d235b4d86f7742e017bc88a",
+        "name": "5d235b4d86f7742e017bc88a Name",
+        "shortName": "5d235b4d86f7742e017bc88a ShortName",
+        "description": "5d235b4d86f7742e017bc88a Description",
+        "normalizedName": "Synthetic 005",
+        "iconLink": "https://example.invalid/synthetic/ae59b9f0b35c",
+        "wikiLink": "https://example.invalid/synthetic/55035c0a82b4",
+        "buyFromTrader": []
+      },
+      "5d6fc78386f77449d825f9dc": {
+        "id": "5d6fc78386f77449d825f9dc",
+        "name": "5d6fc78386f77449d825f9dc Name",
+        "shortName": "5d6fc78386f77449d825f9dc ShortName",
+        "description": "5d6fc78386f77449d825f9dc Description",
+        "normalizedName": "Synthetic 006",
+        "iconLink": "https://example.invalid/synthetic/6bfa8058cb24",
+        "wikiLink": "https://example.invalid/synthetic/8ac9bae8d811",
+        "buyFromTrader": []
+      },
+      "60391a8b3364dc22b04d0ce5": {
+        "id": "60391a8b3364dc22b04d0ce5",
+        "name": "60391a8b3364dc22b04d0ce5 Name",
+        "shortName": "60391a8b3364dc22b04d0ce5 ShortName",
+        "description": "60391a8b3364dc22b04d0ce5 Description",
+        "normalizedName": "Synthetic 007",
+        "iconLink": "https://example.invalid/synthetic/3988b574d4e5",
+        "wikiLink": "https://example.invalid/synthetic/300900a94bb0",
+        "buyFromTrader": []
+      }
+    }
+  },
+  "translations": [
+    "$.data.items.*.name",
+    "$.data.items.*.shortName",
+    "$.data.items.*.description"
+  ]
+}

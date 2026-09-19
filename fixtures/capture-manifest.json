@@ -1,0 +1,55 @@
+{
+  "captureDateLocal": "2026-01-01",
+  "timezone": "Europe/Istanbul",
+  "fixtures": [
+    {
+      "file": "tasks-base.json",
+      "sourceUrl": "https://example.invalid/synthetic/55bea2f908b4",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "a1bbb25a14a6dd180d1405d24c0b435a2a5c22f1734f4a7f78aa55edb751862c",
+      "fixtureSha256": "a1bbb25a14a6dd180d1405d24c0b435a2a5c22f1734f4a7f78aa55edb751862c"
+    },
+    {
+      "file": "tasks-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/1f734810b56c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "599a37cd805cf96b40815867e598104cce4626022fa780df4ed0149db353ae09",
+      "fixtureSha256": "599a37cd805cf96b40815867e598104cce4626022fa780df4ed0149db353ae09"
+    },
+    {
+      "file": "items-base.json",
+      "sourceUrl": "https://example.invalid/synthetic/bf6749f8ff9c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "0ff07fabfffe604cd3b29c1d7711836e110430f16edb6d53971e63b66b964766",
+      "fixtureSha256": "0ff07fabfffe604cd3b29c1d7711836e110430f16edb6d53971e63b66b964766"
+    },
+    {
+      "file": "items-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/d53f4a34748b",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "851d8151b3000b4361da1d735a7e9f55f1885338f7a55d36917781c82d24103b",
+      "fixtureSha256": "851d8151b3000b4361da1d735a7e9f55f1885338f7a55d36917781c82d24103b"
+    },
+    {
+      "file": "traders-base.json",
+      "sourceUrl": "https://example.invalid/synthetic/b090560cb915",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "2bc74b75b147876d4ee05722721bfcfe361a46228d271e08527b01b18b59ac67",
+      "fixtureSha256": "2bc74b75b147876d4ee05722721bfcfe361a46228d271e08527b01b18b59ac67"
+    },
+    {
+      "file": "traders-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/c4f31aa83eed",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "b7236626bcefda643dadd7a3a8d62c756afd59aafdc3d42cccdf6013fd0aa368",
+      "fixtureSha256": "b7236626bcefda643dadd7a3a8d62c756afd59aafdc3d42cccdf6013fd0aa368"
+    },
+    {
+      "file": "barters-base.json",
+      "sourceUrl": "https://example.invalid/synthetic/7f7bdfeb16d7",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "c5480c3b2cdbaa90e4450f7defe76a4e63c8e40c503fb4742949773b6ca4cb17",
+      "fixtureSha256": "c5480c3b2cdbaa90e4450f7defe76a4e63c8e40c503fb4742949773b6ca4cb17"
+    }
+  ]
+}

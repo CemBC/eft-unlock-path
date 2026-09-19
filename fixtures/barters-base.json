@@ -1,0 +1,50 @@
+{
+  "data": [
+    {
+      "id": "6aacf0b6321213603307d89b5",
+      "trader": "6617beeaa9cfa777ca915b7c",
+      "taskUnlock": null,
+      "requiredItems": [
+        {
+          "item": "5d235b4d86f7742e017bc88a",
+          "count": 157.68,
+          "attributes": {}
+        }
+      ],
+      "restockAmount": 105000,
+      "buyLimit": 1,
+      "minTraderLevel": 2,
+      "offeredItem": {
+        "item": "5aafbde786f774389d0cbc0f",
+        "count": 1,
+        "attributes": {}
+      }
+    },
+    {
+      "id": "6aacf114321213603308074b5",
+      "trader": "5a7c2eca46aef81a7ca2145d",
+      "taskUnlock": "60e71d6d7fcf9c556f325055",
+      "requiredItems": [
+        {
+          "item": "60391a8b3364dc22b04d0ce5",
+          "count": 2,
+          "attributes": {}
+        },
+        {
+          "item": "5d6fc78386f77449d825f9dc",
+          "count": 2,
+          "attributes": {}
+        }
+      ],
+      "restockAmount": 122000,
+      "buyLimit": 1,
+      "minTraderLevel": 1,
+      "offeredItem": {
+        "item": "5aafbde786f774389d0cbc0f",
+        "count": 1,
+        "attributes": {}
+      }
+    }
+  ],
+  "translations": []
+}

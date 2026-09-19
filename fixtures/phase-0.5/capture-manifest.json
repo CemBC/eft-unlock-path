@@ -1,0 +1,36 @@
+{
+  "purpose": "Synthetic deterministic fixtures for parser, mapping, and persistence regression tests.",
+  "fixtures": [
+    {
+      "file": "tasks-global-variable-requirements.json",
+      "sourceUrl": "https://example.invalid/synthetic/ab17663af8d9",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "918ba11af42a4d30fce1cd8477032941df790c98dcf8a6aa2e3b9f34ae4f07fe",
+      "fixtureSha256": "918ba11af42a4d30fce1cd8477032941df790c98dcf8a6aa2e3b9f34ae4f07fe"
+    },
+    {
+      "file": "tasks-dialogue-requirements.json",
+      "sourceUrl": "https://example.invalid/synthetic/b76a53c92963",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "5654d7706cfbb505d3183df2132fef834c1a665913539cafb46aa2312a5a1c65",
+      "fixtureSha256": "5654d7706cfbb505d3183df2132fef834c1a665913539cafb46aa2312a5a1c65"
+    },
+    {
+      "file": "requirements-tasks-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/829f7b1b7512",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "1c14a52d8f6abab73536a5349654de2a7cf9d10997b44083e131d69f09a19a47",
+      "fixtureSha256": "1c14a52d8f6abab73536a5349654de2a7cf9d10997b44083e131d69f09a19a47"
+    },
+    {
+      "file": "endpoints.json",
+      "sourceUrl": "https://example.invalid/synthetic/5851ac936ead",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "c2c97945f8f28f9eb333b932f2377d3b480f61da9367092aec6bdf9654b7f6d9",
+      "fixtureSha256": "c2c97945f8f28f9eb333b932f2377d3b480f61da9367092aec6bdf9654b7f6d9"
+    }
+  ],
+  "researchSources": [
+    "https://example.invalid/synthetic-fixture-specification"
+  ]
+}

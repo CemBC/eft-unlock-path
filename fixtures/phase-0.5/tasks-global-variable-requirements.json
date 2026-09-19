@@ -1,0 +1,81 @@
+{
+  "data": {
+    "tasks": {
+      "5ac345dc86f774288030817f": {
+        "id": "5ac345dc86f774288030817f",
+        "name": "5ac345dc86f774288030817f name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/1ed2261950b5",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3cf4f0a9f9fe8ad8d54dea",
+            "type": "globalVariable",
+            "variableId": "6a3c0fefbea2d2ad581c090b",
+            "compareMethod": ">=",
+            "value": 5
+          }
+        ]
+      },
+      "60e71d6d7fcf9c556f325055": {
+        "id": "60e71d6d7fcf9c556f325055",
+        "name": "60e71d6d7fcf9c556f325055 name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/22406263051e",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3c061d1cf21218265e4589",
+            "type": "globalVariable",
+            "variableId": "6a3171c927ca9591bf4db1c4",
+            "compareMethod": ">=",
+            "value": 3
+          }
+        ]
+      },
+      "5ac3467986f7741d6224abc2": {
+        "id": "5ac3467986f7741d6224abc2",
+        "name": "5ac3467986f7741d6224abc2 name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/7ee0b8ac47a2",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3cf083568a94e7beae41b1",
+            "type": "globalVariable",
+            "variableId": "6a3c0fefbea2d2ad581c090b",
+            "compareMethod": ">=",
+            "value": 1
+          }
+        ]
+      },
+      "5ac3477486f7741d651d6885": {
+        "id": "5ac3477486f7741d651d6885",
+        "name": "5ac3477486f7741d651d6885 name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/addeb2b61a54",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3cf42d43e4e379cb85e4f9",
+            "type": "globalVariable",
+            "variableId": "6a3c0fefbea2d2ad581c090b",
+            "compareMethod": ">=",
+            "value": 3
+          }
+        ]
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name"
+  ]
+}
