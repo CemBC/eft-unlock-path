@@ -1,0 +1,166 @@
+# UI / UX Specification
+
+## Core screen
+
+The MVP may be one main application screen:
+
+1. item search,
+2. unlock-option selection,
+3. quest dependency graph,
+4. quest detail side panel.
+
+Do not create many unrelated pages.
+
+## Item search
+
+Search result should show:
+
+- item image,
+- full item name,
+- short name if useful,
+- quest-gated trader unlock count (`questGatedUnlockCount` from item search).
+
+Selecting an item loads its quest-gated unlock options.
+
+## Multiple unlock options
+
+If an item has more than one quest-gated offer, show a compact choice:
+
+```text
+Peacekeeper LL4 — unlocked by Quest X
+Mechanic LL3 — unlocked by Quest Y
+```
+
+The graph corresponds to one selected unlock option.
+
+## Graph
+
+Preferred library:
+
+- `@xyflow/react`
+
+Graph direction:
+
+```text
+prerequisites -> unlock quest -> target item
+```
+
+A bottom-to-top visual flow is acceptable if it reads naturally.
+
+### Quest node
+
+Quest card should remain compact.
+
+Suggested visible fields:
+
+```text
+Quest Name
+Trader
+Lv 25   • Trader Req
+```
+
+Do not print every reputation condition on the graph node.
+
+### Target item node
+
+The item is not a quest and should look visually different.
+
+Suggested:
+
+- item icon,
+- item name,
+- label such as `TARGET ITEM`.
+
+### Unlock task
+
+The final quest before the item should be visually marked as the unlock task.
+
+## Requirement detail panel
+
+Player-level and trader requirements should be visible in a right-side detail panel rather than forcing a complex graph axis in MVP.
+
+### Interaction
+
+Desktop:
+
+- hover quest node -> temporary preview,
+- click quest node -> pin/select detail.
+
+Mobile/touch:
+
+- click/tap -> select detail.
+
+Clicking empty graph space may clear the pinned selection.
+
+### Panel content
+
+```text
+Quest name
+Trader
+
+Requirements
+- Player level >= N
+- Peacekeeper reputation >= 0.30
+- Peacekeeper loyalty level >= 2
+
+Prerequisite quests
+- Quest A
+- Quest B
+
+Wiki
+- Open external wiki page
+```
+
+If a quest has no trader requirement, say so cleanly rather than showing an empty block.
+
+## Player-level visualization
+
+Future enhancement:
+
+- horizontal player-level bands.
+
+MVP decision:
+
+- show minimum player level as node badge + detail panel,
+- do not constrain graph layout to player-level bands yet.
+
+Reason:
+
+dependency topology is more important than player-level sorting, and same-level quests can still depend on each other.
+
+## Graph layout
+
+Backend sends graph topology and optional layout hints.
+Frontend owns pixel positions.
+`dependencyDepth` uses the longest prerequisite-path distance from the target
+(target = 0, shared ancestors take the maximum), supporting stable DAG layering.
+
+Layout must:
+
+- minimize edge crossing where practical,
+- keep the target unlock quest easy to identify,
+- preserve shared prerequisites,
+- fit view after load,
+- support pan/zoom.
+
+A later enhancement may add a dedicated DAG layout library if React Flow manual layout becomes insufficient.
+
+## Visual style
+
+Aim for:
+
+- dark Tarkov-adjacent utility aesthetic,
+- high contrast,
+- minimal ornament,
+- clear functional states.
+
+Do not copy Tarkov.dev UI.
+Do not use copyrighted game UI assets beyond permitted item imagery/data sources.
+
+## Accessibility
+
+- text labels for all icons,
+- not color-only meaning,
+- click alternative to hover,
+- keyboard-accessible search,
+- visible focus states.

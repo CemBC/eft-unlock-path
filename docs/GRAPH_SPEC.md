@@ -1,0 +1,188 @@
+# Quest Graph Specification
+
+## Model
+
+Quest prerequisites are represented as a directed graph.
+
+Direction:
+
+```text
+prerequisite -> dependent quest
+```
+
+Example:
+
+```text
+A -> B
+A -> C
+B -> D
+C -> D
+```
+
+Target quest: `D`
+
+## Why this is not a linked list
+
+A quest may require multiple earlier quests.
+Multiple branches may share an ancestor.
+
+Therefore the data structure is a DAG in normal game data.
+
+The implementation must detect cycles caused by bad source data, produce an
+internal diagnostic/log, and stop traversing the offending cycle edge.
+A visited set alone cannot distinguish a cycle from a shared ancestor.
+
+## Graph construction
+
+Input:
+
+- target unlock task ID.
+
+Output:
+
+- nodes,
+- edges,
+- graph metadata.
+
+Pseudo-code:
+
+```text
+BuildGraph(target):
+    state = map(default = Unvisited)
+    nodes = map()
+    edges = set()
+
+    visit(task):
+        if state[task.id] == Visited:
+            return
+
+        state[task.id] = Visiting
+        nodes.add(task)
+
+        for req in prerequisites(task):
+            if state[req.requiredTaskId] == Visiting:
+                logInternalCycleDiagnostic(task.id, req.requiredTaskId)
+                continue
+            edges.add(req.requiredTaskId -> task.id)
+            visit(req.requiredTask)
+
+        state[task.id] = Visited
+
+    visit(target)
+    computeLongestPathDepths(target, nodes, edges)
+    return nodes + edges
+```
+
+An equivalent recursion-stack approach is acceptable. Encountering a `Visiting`
+node identifies a cycle: log it internally and omit that edge from the returned
+graph. Encountering a `Visited` node is normal shared-ancestor reuse: retain the
+edge without traversing that node again. Process prerequisites in stable order
+so cycle-edge omission is deterministic. Public requests must never recurse
+infinitely; depth calculation operates on the retained acyclic graph.
+
+## Required invariants
+
+- Target quest always appears.
+- Every emitted edge references emitted nodes.
+- Shared ancestors are emitted once.
+- Identical edges are emitted once.
+- Actual cycle detection produces an internal diagnostic/log and skips cycle edges.
+- Traversal is deterministic enough for stable tests.
+
+## Node metadata
+
+Each quest graph node should expose:
+
+```text
+id
+name
+trader
+minPlayerLevel
+traderRequirements[]
+wikiUrl
+dependencyDepth
+isUnlockTask
+```
+
+Optional:
+
+```text
+faction
+topologicalRank
+```
+
+## Edge metadata
+
+Each edge should expose:
+
+```text
+fromTaskId
+toTaskId
+requiredStatuses[]
+```
+
+MVP edges have no `groupKey`. Add grouping only if Phase 0 fixtures prove it is
+required; do not invent AND/OR semantics.
+
+## Dependency depth
+
+`dependencyDepth` is the **longest prerequisite-path distance from the target
+quest**, following prerequisite references backward from the target:
+
+- target task: depth `0`,
+- a direct prerequisite has depth `1` unless it is also reachable through a longer path,
+- shared ancestors use the maximum distance across all paths from the target.
+
+For example, if D requires A and B, and B requires A, depths are D = 0, B = 1,
+A = 2. The direct D-to-A reference must not leave A at depth 1.
+
+Compute depths after graph construction, processing dependents before their
+prerequisites in reverse topological order. For each retained edge
+`prerequisite -> dependent`, update the prerequisite depth with
+`max(currentDepth, dependentDepth + 1)`. Do not freeze depth at the first visit.
+This supports stable DAG layering even when shared ancestors have paths of
+different lengths.
+
+Frontend may reverse/transform this for visual layout.
+
+## Topological ordering
+
+Backend may calculate a topological rank for stable layout hints.
+
+The frontend should not assume player minimum level alone is a valid dependency order.
+
+Two dependent quests can have the same minimum player level.
+
+## Multiple unlock options
+
+One item may have more than one quest-gated offer.
+
+Graph generation is performed per selected offer / unlock task.
+
+Do not merge unrelated unlock quests into one graph unless the user explicitly chooses a comparison view later.
+
+## Example test
+
+Given:
+
+```text
+D requires B and C
+B requires A
+C requires A
+```
+
+Expected:
+
+Nodes:
+- A
+- B
+- C
+- D
+
+Edges:
+- A -> B
+- A -> C
+- B -> D
+- C -> D
+
+A appears exactly once.

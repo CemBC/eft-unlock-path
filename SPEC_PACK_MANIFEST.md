@@ -1,0 +1,22 @@
+# Spec Pack Manifest
+
+- `AGENTS.md`
+- `CODEX_PROMPTS.md`
+- `README.md`
+- `TASKS.md`
+- `backend/AGENTS.md`
+- `docs/ACCEPTANCE_CRITERIA.md`
+- `docs/API_CONTRACTS.md`
+- `docs/ARCHITECTURE.md`
+- `docs/CODEX_WORKFLOW.md`
+- `docs/DATABASE.md`
+- `docs/DATA_SOURCES.md`
+- `docs/DECISIONS.md`
+- `docs/GRAPH_SPEC.md`
+- `docs/PRODUCT.md`
+- `docs/SECURITY_AND_CONFIG.md`
+- `docs/SYNC_PIPELINE.md`
+- `docs/TESTING.md`
+- `docs/UI_SPEC.md`
+- `fixtures/README.md`
+- `frontend/AGENTS.md`
