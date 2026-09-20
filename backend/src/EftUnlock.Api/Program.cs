@@ -4,8 +4,16 @@ using Microsoft.EntityFrameworkCore;
 using EftUnlock.Api;
 using EftUnlock.Infrastructure.Queries;
 using Microsoft.AspNetCore.HttpOverrides;
+using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
+var platformPort = builder.Configuration["PORT"];
+if (!string.IsNullOrWhiteSpace(platformPort))
+{
+    if (!int.TryParse(platformPort, NumberStyles.None, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
+        throw new InvalidOperationException("PORT must be a valid TCP port number.");
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
 ProductionConfiguration.ConfigureForwarding(builder);
