@@ -32,6 +32,10 @@ public sealed class TarkovJsonClientTests
             await client.GetTradersEnglishAsync(), await client.GetBartersAsync());
         Assert.Equal(7, paths.Distinct().Count());
         Assert.Empty(ImportMapper.Map(sources).Diagnostics);
+        Assert.NotNull(sources.Items.Capture);
+        Assert.Equal("https://fixture.invalid/mirror/regular/items", sources.Items.Capture.Endpoint);
+        Assert.Equal(System.Text.Encoding.UTF8.GetString(UpstreamFixtures.Read("items-base.json")), sources.Items.Capture.Payload);
+        Assert.InRange(sources.Items.Capture.FetchedAt, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow);
     }
 
     [Theory]

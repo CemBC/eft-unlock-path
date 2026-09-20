@@ -97,7 +97,11 @@ public sealed record OfferedItemSource
 }
 
 // Mode is endpoint provenance supplied by the client, never an invented JSON field.
-public sealed record SourceDocument<T>(string GameMode, SourceEnvelope<T> Envelope);
+public sealed record SourceCapture(string Endpoint, string Payload, DateTimeOffset FetchedAt);
+public sealed record SourceDocument<T>(string GameMode, SourceEnvelope<T> Envelope)
+{
+    public SourceCapture? Capture { get; init; }
+}
 
 public sealed record ImportSources(
     SourceDocument<TasksSource> Tasks,

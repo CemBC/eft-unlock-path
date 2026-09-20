@@ -8,6 +8,8 @@ builder.Services.AddOptions<TarkovJsonOptions>()
     .Validate(options => options.IsValid(), "Invalid TarkovJson configuration.")
     .ValidateOnStart();
 builder.Services.AddHttpClient<TarkovJsonClient>();
+builder.Services.AddOptions<EftUnlock.Infrastructure.Sync.SyncOptions>();
+builder.Services.AddScoped<EftUnlock.Infrastructure.Sync.SyncService>();
 builder.Services.AddDbContext<UnlockDbContext>(options =>
 {
     var connection = builder.Configuration.GetConnectionString("Postgres");
