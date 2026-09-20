@@ -1,0 +1,217 @@
+using System.Net;
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using EftUnlock.Infrastructure.Persistence;
+using EftUnlock.Infrastructure.Queries;
+using EftUnlock.Infrastructure.Sync;
+using EftUnlock.Infrastructure.Upstream;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Xunit;
+
+namespace EftUnlock.Api.Tests;
+
+public sealed class ItemEndpointTests
+{
+    [LocalPostgresFact]
+    public async Task SearchMatchesNamesOrdersBoundsAndCountsPersistedOptions()
+    {
+        await using var database = await QueryDatabase.Create();
+        await database.Import();
+        await using (var db = database.Context())
+        {
+            db.Items.AddRange(new Item { TarkovId = "sort-z", Name = "zeta needle", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sort-a", Name = "Alpha needle", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sort-b", Name = "alpha needle", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "literal", Name = "100%_literal", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "other-mode", Name = "Ammunition case", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow });
+            for (var i = 0; i < 55; i++) db.Items.Add(new Item { TarkovId = $"bounded-{i}", Name = $"bounded {i:D2}", UpdatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        using var outage = new OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        var exact = await Search(http, "Ammunition case");
+        var ammo = Assert.Single(exact.Items);
+        Assert.Equal("5aafbde786f774389d0cbc0f", ammo.TarkovId);
+        Assert.Equal(2, ammo.QuestGatedUnlockCount);
+        Assert.Equal(ammo, Assert.Single((await Search(http, "aMMuNiTiON")).Items));
+        Assert.Equal(ammo, Assert.Single((await Search(http, "  Ammunition case  ")).Items));
+        var sorted = await Search(http, "needle");
+        Assert.Equal(new[] { "Alpha needle", "alpha needle", "zeta needle" }, sorted.Items.Select(x => x.Name));
+        Assert.All(sorted.Items, x => Assert.Equal(0, x.QuestGatedUnlockCount));
+        Assert.Equal(sorted.Items, (await Search(http, "needle")).Items);
+        Assert.Single((await Search(http, "%_")).Items);
+        Assert.Empty((await Search(http, "not-an-existing-item")).Items);
+        Assert.Equal(20, (await Search(http, "bounded")).Items.Count);
+        Assert.Equal(50, (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=bounded&limit=50"))!.Items.Count);
+        Assert.Equal("Alpha needle", Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=needle&limit=1"))!.Items).Name);
+        foreach (var url in new[] { "/api/items", "/api/items?search=%20", "/api/items?search=a&limit=0", "/api/items?search=a&limit=51", "/api/items?search=a&limit=oops", "/api/items?search=" + new string('x', 101) })
+            await Problem(http, url, HttpStatusCode.BadRequest);
+        Assert.Equal(0, outage.Calls);
+    }
+
+    [LocalPostgresFact]
+    public async Task OptionsDiscloseGatesAndRemainReadableDuringUpstreamOutage()
+    {
+        await using var database = await QueryDatabase.Create();
+        await database.Import(); // includes duplicate source sale + barter, then repeats the import
+        using var outage = new OutageHandler();
+        var commands = new QueryCommands();
+        await using var app = database.App(outage, commands);
+        using var http = app.CreateClient();
+        using (var scope = app.Services.CreateScope())
+            Assert.Equal("Failed", (await scope.ServiceProvider.GetRequiredService<SyncService>().RunAsync()).Status);
+        var upstreamCalls = outage.Calls;
+        Assert.True(upstreamCalls > 0);
+        var ammo = Assert.Single((await Search(http, "Ammunition case")).Items);
+        var url = $"/api/items/{ammo.Id}/unlock-options";
+        commands.Sql.Clear();
+        var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url))!;
+        Assert.Equal(5, commands.Sql.Count); // readiness, item, offers, globals, dialogues with traders
+        Assert.DoesNotContain(commands.Sql, x => x.Contains("TaskPrerequisites", StringComparison.Ordinal));
+        Assert.Equal(ammo.Id, options.Item.Id);
+        Assert.Equal(ammo.TarkovId, options.Item.TarkovId);
+        Assert.Equal(ammo.QuestGatedUnlockCount, options.UnlockOptions.Count);
+        Assert.Equal(2, options.UnlockOptions.Select(x => x.OfferId).Distinct().Count());
+        var money = Assert.Single(options.UnlockOptions, x => x.SourceType == "MoneySale");
+        Assert.Null(money.ExternalOfferId);
+        Assert.Equal("5449016a4bdc2d6f028b456f", money.CurrencyItem!.TarkovId);
+        Assert.Equal("Mechanic", money.Trader.Name);
+        Assert.Equal(2, money.LoyaltyLevel);
+        Assert.Equal("5ac345dc86f774288030817f", money.UnlockTask.TarkovId);
+        var gates = money.UnlockTask.AdditionalRequirements;
+        Assert.True(gates.HasAdditionalGates);
+        var global = Assert.Single(gates.GlobalVariableRequirements);
+        Assert.Equal("6a3cf4f0a9f9fe8ad8d54dea", global.SourceConditionId);
+        Assert.Equal("6a3c0fefbea2d2ad581c090b", global.VariableId);
+        Assert.Equal(">=", global.CompareMethod);
+        Assert.Equal(5m, global.Value);
+        var dialogue = Assert.Single(gates.DialogueRequirements);
+        Assert.Equal("68dfd6d220b777b168d7ef72", dialogue.SourceConditionId);
+        Assert.Equal("Therapist", Assert.Single(dialogue.Traders).Name);
+        var barter = Assert.Single(options.UnlockOptions, x => x.SourceType == "Barter");
+        Assert.Equal("6aacf114321213603308074b5", barter.ExternalOfferId);
+        Assert.Null(barter.CurrencyItem);
+        Assert.Equal(1, barter.LoyaltyLevel);
+        Assert.True(barter.UnlockTask.AdditionalRequirements.HasAdditionalGates);
+        Assert.Empty(barter.UnlockTask.AdditionalRequirements.DialogueRequirements);
+        Assert.Equal(new[] { barter.OfferId, money.OfferId }, options.UnlockOptions.Select(x => x.OfferId));
+        Assert.Equal(await http.GetStringAsync(url), await http.GetStringAsync(url));
+        var json = JsonNode.Parse(await http.GetStringAsync(url))!;
+        Assert.Null(json["graph"]);
+        Assert.Null(json["unlockOptions"]![0]!["unlockTask"]!["dependencyDepth"]);
+        var all = await Search(http, "Roubles");
+        var currency = Assert.Single(all.Items);
+        Assert.Equal(0, currency.QuestGatedUnlockCount);
+        Assert.Empty((await http.GetFromJsonAsync<UnlockOptionsResponse>($"/api/items/{currency.Id}/unlock-options"))!.UnlockOptions);
+        await Problem(http, "/api/items/9223372036854775807/unlock-options", HttpStatusCode.NotFound);
+        await Problem(http, "/api/items/not-a-number/unlock-options", HttpStatusCode.BadRequest);
+        await Problem(http, "/api/items/0/unlock-options", HttpStatusCode.BadRequest);
+        Assert.Equal(upstreamCalls, outage.Calls);
+    }
+
+    [LocalPostgresFact]
+    public async Task EmptyDatabaseReturnsNotInitializedWithoutUpstreamFetch()
+    {
+        await using var database = await QueryDatabase.Create();
+        using var outage = new OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        await Problem(http, "/api/items?search=case", HttpStatusCode.ServiceUnavailable);
+        await Problem(http, "/api/items/1/unlock-options", HttpStatusCode.ServiceUnavailable);
+        Assert.Equal(0, outage.Calls);
+    }
+
+    private static async Task<ItemSearchResponse> Search(HttpClient http, string search) =>
+        (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=" + Uri.EscapeDataString(search)))!;
+    private static async Task Problem(HttpClient http, string path, HttpStatusCode status)
+    {
+        using var response = await http.GetAsync(path);
+        Assert.Equal(status, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal((int)status, JsonNode.Parse(await response.Content.ReadAsStringAsync())!["status"]!.GetValue<int>());
+    }
+
+    private sealed class OutageHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        { Calls++; throw new HttpRequestException("Simulated upstream outage"); }
+    }
+
+    private sealed class QueryCommands : DbCommandInterceptor
+    {
+        public List<string> Sql { get; } = [];
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        { Sql.Add(command.CommandText); return ValueTask.FromResult(result); }
+    }
+
+    private sealed class FixtureHandler : HttpMessageHandler
+    {
+        private readonly Dictionary<string, JsonNode> json = new[] { ("tasks", "tasks-base.json"), ("tasks_en", "tasks-en.json"), ("items", "items-base.json"), ("items_en", "items-en.json"), ("traders", "traders-base.json"), ("traders_en", "traders-en.json"), ("barters", "barters-base.json") }
+            .ToDictionary(x => x.Item1, x => JsonNode.Parse(UpstreamFixtures.Read(x.Item2))!);
+        public FixtureHandler()
+        {
+            var sales = json["items"]["data"]!["items"]!["5aafbde786f774389d0cbc0f"]!["buyFromTrader"]!.AsArray();
+            sales.Add(sales[0]!.DeepClone());
+            var barters = json["barters"]["data"]!.AsArray();
+            barters.Add(barters.First(x => x!["taskUnlock"] != null)!.DeepClone());
+            // Synthetic test association using a captured dialogue fact; never a production fixture rewrite.
+            var tasks = json["tasks"]["data"]!["tasks"]!;
+            var dialogue = tasks["657315ddab5a49b71f098853"]!["otherRequirements"]![0]!.DeepClone();
+            tasks["5ac345dc86f774288030817f"]!["otherRequirements"]!.AsArray().Add(dialogue);
+        }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json[request.RequestUri!.Segments.Last()].ToJsonString()) });
+    }
+
+    private sealed class QueryDatabase(string admin, string name, string connection) : IAsyncDisposable
+    {
+        public static async Task<QueryDatabase> Create()
+        {
+            var config = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("EFT_SYNC_TEST_POSTGRES"));
+            if (config.Host is not ("localhost" or "127.0.0.1" or "::1")) throw new InvalidOperationException("Only local PostgreSQL test databases are allowed.");
+            var admin = config.ConnectionString;
+            var name = "eft_sync_test_" + Guid.NewGuid().ToString("N");
+            await using var db = new NpgsqlConnection(admin); await db.OpenAsync();
+            await using var command = new NpgsqlCommand($"CREATE DATABASE {name}", db); await command.ExecuteNonQueryAsync();
+            config.Database = name;
+            var result = new QueryDatabase(admin, name, config.ConnectionString);
+            try { await using var context = result.Context(); await context.Database.MigrateAsync(); return result; }
+            catch { await result.DisposeAsync(); throw; }
+        }
+        public UnlockDbContext Context() => new(new DbContextOptionsBuilder<UnlockDbContext>().UseNpgsql(connection).Options);
+        public WebApplicationFactory<Program> App(OutageHandler outage, QueryCommands? commands = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = connection }));
+            builder.ConfigureServices(services => services.AddHttpClient<TarkovJsonClient>().ConfigurePrimaryHttpMessageHandler(() => outage));
+            if (commands is not null) builder.ConfigureServices(services => services.AddDbContext<UnlockDbContext>(options => options.AddInterceptors(commands)));
+        });
+        public async Task Import()
+        {
+            using var handler = new FixtureHandler(); using var http = new HttpClient(handler);
+            var client = new TarkovJsonClient(http, Options.Create(new TarkovJsonOptions()), NullLogger<TarkovJsonClient>.Instance);
+            for (var i = 0; i < 2; i++)
+            {
+                await using var db = Context();
+                var result = await new SyncService(db, client, Options.Create(new SyncOptions { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1 }), NullLogger<SyncService>.Instance).RunAsync();
+                Assert.Equal(i == 0 ? "Succeeded" : "Unchanged", result.Status);
+            }
+        }
+        public async ValueTask DisposeAsync()
+        {
+            await using var db = new NpgsqlConnection(admin); await db.OpenAsync();
+            await using var command = new NpgsqlCommand($"DROP DATABASE {name} WITH (FORCE)", db); await command.ExecuteNonQueryAsync();
+        }
+    }
+}

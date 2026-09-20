@@ -1,6 +1,8 @@
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
+using EftUnlock.Api;
+using EftUnlock.Infrastructure.Queries;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOptions<TarkovJsonOptions>()
@@ -18,11 +20,13 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
     options.UseNpgsql(connection);
 });
 builder.Services.AddHealthChecks();
+builder.Services.AddScoped<ItemQueryService>();
 
 var app = builder.Build();
 
 // Process liveness only; database/data readiness belongs to later milestones.
 app.MapHealthChecks("/health/live");
+app.MapItemEndpoints();
 
 app.Run();
 
