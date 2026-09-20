@@ -1,0 +1,109 @@
+namespace EftUnlock.Infrastructure.Upstream;
+
+// Only fields used by the import are projected. Unknown upstream fields are ignored.
+public sealed record SourceEnvelope<T>
+{
+    public required T Data { get; init; }
+    public string[]? Translations { get; init; }
+}
+
+public sealed record TasksSource
+{
+    public required Dictionary<string, TaskSource?> Tasks { get; init; }
+}
+
+public sealed record ItemsSource
+{
+    public required Dictionary<string, ItemSource?> Items { get; init; }
+}
+
+public sealed record TaskSource
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required string? Trader { get; init; }
+    public int? MinPlayerLevel { get; init; }
+    public string? FactionName { get; init; }
+    public string? WikiLink { get; init; }
+    public required PrerequisiteSource?[] TaskRequirements { get; init; }
+    public required TraderRequirementSource?[] TraderRequirements { get; init; }
+    public required OtherRequirementSource?[] OtherRequirements { get; init; }
+}
+
+public sealed record PrerequisiteSource
+{
+    public required string Task { get; init; }
+    public required string[] Status { get; init; }
+}
+
+public sealed record TraderRequirementSource
+{
+    public string? Id { get; init; }
+    public required string Trader { get; init; }
+    public required string RequirementType { get; init; }
+    public required string CompareMethod { get; init; }
+    public required decimal Value { get; init; }
+}
+
+// The discriminator is validated by the mapper, including unknown types.
+public sealed record OtherRequirementSource
+{
+    public required string Id { get; init; }
+    public required string Type { get; init; }
+    public string? VariableId { get; init; }
+    public string? CompareMethod { get; init; }
+    public decimal? Value { get; init; }
+    public string[]? Traders { get; init; }
+}
+
+public sealed record ItemSource
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? ShortName { get; init; }
+    public string? IconLink { get; init; }
+    public required MoneySaleSource?[] BuyFromTrader { get; init; }
+}
+
+public sealed record MoneySaleSource
+{
+    public required string Trader { get; init; }
+    public required int MinTraderLevel { get; init; }
+    public required string? TaskUnlock { get; init; }
+    public required string CurrencyItem { get; init; }
+    public int? BuyLimit { get; init; }
+}
+
+public sealed record TraderSource
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? ImageLink { get; init; }
+}
+
+public sealed record BarterSource
+{
+    public required string Id { get; init; }
+    public required OfferedItemSource OfferedItem { get; init; }
+    public required string Trader { get; init; }
+    public required int MinTraderLevel { get; init; }
+    public required string? TaskUnlock { get; init; }
+    public int? BuyLimit { get; init; }
+}
+
+public sealed record OfferedItemSource
+{
+    public required string Item { get; init; }
+}
+
+// Mode is endpoint provenance supplied by the client, never an invented JSON field.
+public sealed record SourceDocument<T>(string GameMode, SourceEnvelope<T> Envelope);
+
+public sealed record ImportSources(
+    SourceDocument<TasksSource> Tasks,
+    SourceDocument<Dictionary<string, string?>> TasksEnglish,
+    SourceDocument<ItemsSource> Items,
+    SourceDocument<Dictionary<string, string?>> ItemsEnglish,
+    SourceDocument<Dictionary<string, TraderSource?>> Traders,
+    SourceDocument<Dictionary<string, string?>> TradersEnglish,
+    SourceDocument<BarterSource?[]> Barters);
