@@ -184,3 +184,15 @@ and Phase 4 fixture imports. It verifies MoneySale/Barter selection, unknown or
 ambiguous selections, ancestor gates and trader metadata, eight batched reads,
 cycle logging/safe responses, and upstream-independent HTTP requests.
 Run the full suite with `EFT_SYNC_TEST_POSTGRES` configured as described above.
+
+## Phase 7 contract verification
+
+`ApiContractTests` generates OpenAPI 3.1 from the running test host, verifies routes,
+response schemas, required/nullable fields, numeric types, source-type values,
+parameters, status codes, and all local schema references. The generated document
+is saved as `openapi-v1.json` in the test output directory for inspection.
+Offline tests also verify sanitized errors in both Development and Production,
+process liveness without persistence, and CORS allowlisting/default denial.
+The PostgreSQL contract test verifies error codes, both offer identifier round trips,
+explicit null JSON, additional-gate separation, cycle-count serialization, and
+upstream-independent reads. It uses the existing disposable local database harness.

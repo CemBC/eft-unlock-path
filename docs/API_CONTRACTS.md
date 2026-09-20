@@ -3,7 +3,14 @@
 These contracts are our application API.
 They are intentionally independent from the upstream Tarkov API shape.
 
-Exact URLs can change during implementation, but behavior should remain stable.
+The implemented public routes below are described by the generated OpenAPI v1
+document at `GET /openapi/v1.json` (OpenAPI 3.1). Generation does not access the
+database or upstream HTTP. No persistence entities are response models.
+
+JSON uses camelCase and explicit nulls. All DTO properties are present, including
+nullable fields and empty arrays. Numeric values are JSON numbers; internal IDs
+are positive decimal strings. `sourceType` is exactly `MoneySale` or `Barter`.
+No timestamps are currently exposed by the implemented routes.
 
 ## GET /api/items
 
@@ -44,6 +51,10 @@ not wildcard syntax. `limit` defaults to 20 and must be an integer from 1 to 50.
 Invalid input returns 400 Problem Details. Results sort by lowercase name using
 PostgreSQL C collation, then original name with C collation, then internal ID.
 No matches return 200 with `items: []`. Items with zero unlocks remain searchable.
+
+Repeated `search` or `limit` parameters are invalid. Repeated `offerId` parameters
+on unlock-path are also invalid. Optional offer selection behavior is unchanged:
+omitting offerId is valid only when exactly one option exists.
 
 `questGatedUnlockCount` is the number of distinct offers for this item with a known
 task unlock, matching the choices returned by `unlock-options`. It is zero when
@@ -251,7 +262,11 @@ Useful for directly searching/inspecting a quest later.
 
 MVP implementation is optional unless needed by the frontend.
 
+This route remains unimplemented; use item unlock-path for the MVP.
+
 ## GET /api/data/status
+
+Planned for later data-readiness work; not exposed in Phase 7.
 
 Response:
 
@@ -266,6 +281,8 @@ Response:
 
 ## POST /api/admin/sync
 
+Deferred to Phase 10; not exposed in Phase 7.
+
 Protected endpoint.
 
 Internal/admin protection is required in production even though MVP has no
@@ -277,11 +294,55 @@ Do not expose an unauthenticated destructive/admin endpoint in production.
 
 ## Errors
 
-Use consistent Problem Details (`application/problem+json`) where practical.
+All handled errors use `application/problem+json` with these required fields:
 
-Examples:
+```json
+{
+  "type": "about:blank",
+  "title": "Invalid offer ID",
+  "status": 400,
+  "code": "invalid_offer_id"
+}
+```
 
-- 400 invalid request / ambiguous required selection
-- 404 item/task/offer not found
-- 409 sync already running
-- 503 local data not initialized
+`code` is the machine-readable extension; clients should not parse title text.
+Errors never include stack traces, SQL, connection strings, upstream payloads,
+or internal exception messages. Unexpected failures are sanitized in Development
+and Production alike. There is no end-user authentication.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `invalid_search` | Missing, blank, oversized or repeated search |
+| 400 | `invalid_limit` | Invalid, out-of-range or repeated limit |
+| 400 | `invalid_item_id` | Malformed, nonpositive or overflowing item ID |
+| 400 | `invalid_offer_id` | Malformed, nonpositive, overflowing or repeated offer ID |
+| 400 | `offer_selection_required` | Multiple options and no offerId |
+| 400 | `invalid_request` | Framework-rejected malformed request |
+| 404 | `item_not_found` | Item absent from regular-mode data |
+| 404 | `unlock_option_not_found` | Option absent or not associated with the selected item |
+| 404 | `route_not_found` | No matching route |
+| 405 | `method_not_allowed` | Unsupported HTTP method |
+| 500 | `internal_error` | Unexpected server failure; no internal detail returned |
+| 503 | `data_not_initialized` | No regular-mode items have been imported |
+
+Other bodyless framework errors use the same shape with `request_failed`.
+Caller-aborted requests do not receive a fabricated error body.
+
+## GET /health/live
+
+Returns 200 `text/plain` with `Healthy`. This is process liveness only, independent
+of PostgreSQL and json.tarkov.dev. No new readiness probe is introduced in Phase 7;
+database/data readiness and last-successful-sync health belong to Phase 10.
+
+## CORS
+
+`Cors:AllowedOrigins` lists explicit HTTP(S) origins. It defaults to an empty list
+(no cross-origin access). Configured origins may make GET requests; credentials
+are never enabled. Wildcards, credentials embedded in URLs, paths, query strings,
+and fragments are rejected. Same-origin requests do not require CORS permission.
+
+Internal offer IDs remain the documented public identifiers. This is acceptable
+for the public catalog: they uniquely resolve persisted options and contain no
+secret. IDs survive while their reconciliation keys survive, and are not promised
+to persist across database replacement or removal. Barter external IDs remain
+metadata; both source types round-trip via Phase 5 offerId to Phase 6 offer.id.

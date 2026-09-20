@@ -77,7 +77,8 @@ Do not ask Codex to implement the whole project in one task.
 
 Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is needed for database
 operations; build, model tests, migration generation, and liveness work offline.
-The backend currently exposes only its liveness endpoint.
+The backend exposes item search, unlock options, prerequisite graphs, process
+liveness, and the generated OpenAPI document. Public reads use the local database.
 
 Start the backend from the repository root:
 
@@ -87,6 +88,20 @@ dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj
 
 The backend listens at `http://localhost:5080`; check liveness at
 `http://localhost:5080/health/live`.
+
+OpenAPI is available at `http://localhost:5080/openapi/v1.json` in all environments,
+without a database connection. This is the generated JSON document; no Swagger UI
+is bundled. Import it into an OpenAPI-compatible client to explore the API.
+See `docs/API_CONTRACTS.md` for parameters, response fields, and error codes.
+
+To allow the future local frontend, configure its origin before starting:
+
+```powershell
+$env:Cors__AllowedOrigins__0 = 'http://localhost:5173'
+```
+
+Cross-origin access defaults to disabled. Only configured origins and GET requests
+are permitted; credentials and wildcard origins are not enabled.
 
 Configure PostgreSQL in the shell before using persistence (replace placeholders
 with your local credentials; do not commit them):
@@ -120,8 +135,9 @@ dotnet ef database update --project backend/src/EftUnlock.Infrastructure
 ```
 
 Never point this development command at production. Model tests inspect Npgsql
-metadata and migration SQL without a live database; database execution and
-transactional sync tests belong to later integration work.
+metadata and migration SQL offline. Integration tests use `EFT_SYNC_TEST_POSTGRES`
+for a local test role, creating and dropping only unique disposable databases.
+See `docs/TESTING.md`; never supply production credentials.
 
 The Phase 3 upstream client is registered but not invoked by startup or public
 requests. `TarkovJson` in appsettings (or `TarkovJson__*` environment variables)
@@ -130,7 +146,15 @@ The pure mapper produces external-ID import records and diagnostics; any mapping
 error withholds the import candidate. Missing English translations retain the
 source text with a warning. See `docs/DATA_SOURCES.md` for the exact policy.
 Fixture and fake-HTTP tests require neither a live upstream nor PostgreSQL.
-Database synchronization is deferred to Phase 4.
+The transactional sync service is implemented and explicitly invocable through
+DI; scheduling and a protected admin endpoint remain deferred to Phase 10.
+
+Contract tests generate and inspect OpenAPI, writing a copy to
+`backend/tests/EftUnlock.Api.Tests/bin/Debug/net10.0/openapi-v1.json`:
+
+```powershell
+dotnet test backend/EftUnlock.slnx --filter FullyQualifiedName~ApiContractTests
+```
 
 Install and start the frontend in a second terminal:
 
