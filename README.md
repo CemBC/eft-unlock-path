@@ -164,7 +164,7 @@ npm install
 npm run dev
 ```
 
-The frontend listens at `http://localhost:5173`.
+The frontend listens at `http://localhost:5173`. Copy `frontend/.env.example` to `frontend/.env.local` to configure `VITE_API_BASE_URL`. Leave it empty for same-origin requests; when Vite runs separately from the API, set it to `http://localhost:5080`. The API origin must also be allowed with `Cors__AllowedOrigins__0` as shown above. The browser uses only the local backend API.
 
 ## Verification and production build
 
