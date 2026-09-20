@@ -2,6 +2,11 @@
 
 This document prepares a deployment; it does not authorize or perform one.
 
+For the placeholder-only Google Cloud staging architecture and future command
+sequence, see [GCP_STAGING_DEPLOYMENT.md](GCP_STAGING_DEPLOYMENT.md). The GCP
+design disables the per-instance scheduler on Cloud Run and uses Cloud Scheduler
+as the single daily trigger.
+
 ## Configuration
 
 Use the hosting platform's environment/secret store. ASP.NET Core does not load

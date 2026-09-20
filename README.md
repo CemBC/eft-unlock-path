@@ -207,3 +207,10 @@ Use `frontend/.env.production.example` as the safe production frontend template.
 secret. Full environment variables, proxy/CORS settings, build commands, and the
 production-readiness checklist are documented in
 [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md).
+
+Placeholder-only preparation for a future Google Cloud staging environment is
+documented in
+[`docs/GCP_STAGING_DEPLOYMENT.md`](docs/GCP_STAGING_DEPLOYMENT.md). It covers the
+Cloud Run container, Cloud SQL socket connectivity, Secret Manager inventory,
+Firebase Hosting, explicit migrations, first sync, Cloud Scheduler, cost notes,
+and the Phase B checklist. No cloud access or deployment is part of this setup.
