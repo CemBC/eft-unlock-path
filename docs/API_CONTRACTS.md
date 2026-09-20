@@ -9,10 +9,14 @@ Exact URLs can change during implementation, but behavior should remain stable.
 
 Search target items.
 
+Phase 5 implements this route and `unlock-options` below. Other routes in this
+document remain planned. Public reads use only the local regular-mode database.
+All internal IDs are positive decimal strings; `tarkovId` is the upstream ID.
+
 Query:
 
 ```text
-?search=m80
+?search=m80&limit=20
 ```
 
 Response:
@@ -34,6 +38,13 @@ Response:
 
 The endpoint may eventually filter to only items with quest-gated trader offers.
 
+`search` is required, trimmed, and must contain 1–100 characters. Matching is a
+case-insensitive literal substring of the item name; `%`, `_`, and backslash are
+not wildcard syntax. `limit` defaults to 20 and must be an integer from 1 to 50.
+Invalid input returns 400 Problem Details. Results sort by lowercase name using
+PostgreSQL C collation, then original name with C collation, then internal ID.
+No matches return 200 with `items: []`. Items with zero unlocks remain searchable.
+
 `questGatedUnlockCount` is the number of distinct offers for this item with a known
 task unlock, matching the choices returned by `unlock-options`. It is zero when
 there are no supported quest-gated offers; quest reward items do not contribute.
@@ -46,28 +57,87 @@ Returns trader offers for the item that have a known task unlock.
 {
   "item": {
     "id": "...",
-    "name": "..."
+    "tarkovId": "...",
+    "name": "...",
+    "shortName": null,
+    "iconUrl": null
   },
   "unlockOptions": [
     {
       "offerId": "...",
+      "sourceType": "MoneySale",
+      "externalOfferId": null,
       "trader": {
         "id": "...",
+        "tarkovId": "...",
         "name": "Peacekeeper"
       },
       "loyaltyLevel": 4,
       "buyLimit": 120,
-      "offerKind": "money-or-barter",
+      "currencyItem": {
+        "id": "...",
+        "tarkovId": "...",
+        "name": "Dollars",
+        "shortName": "USD",
+        "iconUrl": null
+      },
       "unlockTask": {
         "id": "...",
-        "name": "Example Task"
+        "tarkovId": "...",
+        "name": "Example Task",
+        "minPlayerLevel": 25,
+        "wikiUrl": null,
+        "additionalRequirements": {
+          "hasAdditionalGates": true,
+          "globalVariableRequirements": [
+            {
+              "sourceConditionId": "condition-id",
+              "variableId": "opaque-variable-id",
+              "compareMethod": ">=",
+              "value": 5
+            }
+          ],
+          "dialogueRequirements": [
+            {
+              "sourceConditionId": "dialogue-condition-id",
+              "traders": [
+                { "id": "...", "tarkovId": "...", "name": "Therapist" }
+              ]
+            }
+          ]
+        }
       }
     }
   ]
 }
 ```
 
-`offerKind` should only become more specific after real fixtures support a reliable distinction.
+Phase 5 replaces the historical `offerKind` placeholder with `sourceType`, whose
+values are exactly `MoneySale` and `Barter`, as established by Phases 2–4.
+`offerId` is the internal persisted option ID for later graph selection. Money
+options retain the six-field identity in DATABASE.md; no upstream money-offer ID
+is invented. `externalOfferId` is null for money sales and the upstream ID for
+barters. `currencyItem` is an item summary for money sales and null for barters.
+`loyaltyLevel` exposes MinTraderLevel; nullable `buyLimit` remains metadata.
+One row is returned per persisted option, including distinct barter IDs. Surviving
+keys retain offer IDs, but removed IDs have no permanent bookmark guarantee.
+
+Options sort by trader name (C collation), trader ID, loyalty level, source type
+(persisted string order), and offer ID. Additional conditions sort by condition ID
+(C collation); dialogue traders sort by name (C collation) and internal ID.
+
+`additionalRequirements` discloses only the selected unlock task's additional
+availability gates. Arrays are always present, including empty arrays. Empty
+dialogue trader lists do not remove their condition. Variable IDs, comparators,
+and decimal values are copied without interpretation. Dialogue trader references
+do not describe an exact interaction or AND/OR semantics. These conditions are
+not prerequisite edges. `hasAdditionalGates: false` does not establish player
+availability or the absence of gates on ancestors. No complete path or prerequisite
+graph is returned; ancestor disclosure accompanies later graph work.
+
+Known items with no options return 200 with `unlockOptions: []`; unknown regular
+items return 404. Malformed/nonpositive item IDs return 400. Both routes return
+503 if there are no local regular-mode items yet. Errors use Problem Details.
 
 ## GET /api/items/{itemId}/unlock-path
 

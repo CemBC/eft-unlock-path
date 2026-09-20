@@ -159,3 +159,16 @@ connection. No SQLite/in-memory provider substitutes for PostgreSQL behavior.
 Without the variable the test is explicitly skipped. Offline candidate/hash tests
 remain active. A trigger rejects snapshot insertion after domain changes to prove
 transaction rollback; fresh contexts compare all domain rows including IDs.
+
+## Phase 5 public query tests
+
+`ItemEndpointTests` uses the same `EFT_SYNC_TEST_POSTGRES` local-only convention.
+Each test creates, migrates, and drops its own `eft_sync_test_<guid>` database.
+Run it with `dotnet test backend/EftUnlock.slnx --filter FullyQualifiedName~ItemEndpointTests`.
+Tests exercise HTTP through WebApplicationFactory, importing captured fixtures
+with explicit synthetic duplicate/gate variations through the Phase 4 service.
+They cover literal case-insensitive search, ordering, bounds, counts, zero/multiple
+options, source identities, additional gates, errors, and reads after an upstream
+outage. A command interceptor verifies a fixed five read commands for populated
+unlock options (readiness, item, offers, global gates, dialogue gates/traders),
+with no prerequisite-table query. No test relies on live upstream HTTP.
