@@ -71,4 +71,38 @@ describe('toFlowGraph', () => {
     expect(prereqs.map(({ id }) => id)).toEqual(['3', '9'])
     expect(prereqs[0]?.position.y).not.toBe(prereqs[1]?.position.y)
   })
+
+  it('reduces crossed branches and is invariant to input node/edge order without mutating input', () => {
+    const response = graph([task('100', 0, true), task('10', 1), task('20', 1), task('1', 2), task('2', 2)], [
+      { fromTaskId: '10', toTaskId: '100', requiredStatuses: ['complete'] },
+      { fromTaskId: '20', toTaskId: '100', requiredStatuses: ['complete'] },
+      { fromTaskId: '1', toTaskId: '20', requiredStatuses: ['active'] },
+      { fromTaskId: '2', toTaskId: '10', requiredStatuses: ['failed'] },
+    ])
+    const original = structuredClone(response)
+    const nodes = toFlowGraph(response).nodes
+    const y = (id: string) => nodes.find((node) => node.id === id)!.position.y
+    expect((y('1') - y('2')) * (y('20') - y('10'))).toBeGreaterThan(0)
+    const shuffled = { ...response, graph: { ...response.graph, nodes: [...response.graph.nodes].reverse(), edges: [...response.graph.edges].reverse() } }
+    expect(toFlowGraph(shuffled).nodes).toEqual(nodes)
+    expect(toFlowGraph(response).nodes).toEqual(nodes)
+    expect(response).toEqual(original)
+  })
+
+  it('keeps wide layers and bounded long-title cards separated while preserving supplied depths', () => {
+    const tasks = Array.from({ length: 40 }, (_, index) => ({ ...task(String(index + 1), 3), name: 'A long quest name '.repeat(20) }))
+    const response = graph([...tasks, task('100', 0, true)], tasks.map(({ id }) => ({ fromTaskId: id, toTaskId: '100', requiredStatuses: ['complete'] })))
+    const nodes = toFlowGraph(response).nodes
+    expect(new Set(nodes.map(({ id }) => id)).size).toBe(41)
+    const layer = nodes.filter(({ data }) => data.task.dependencyDepth === 3)
+    for (let index = 1; index < layer.length; index++) expect(layer[index]!.position.y - layer[index - 1]!.position.y).toBeGreaterThan(180)
+    expect(nodes.find(({ id }) => id === '100')!.position.x - layer[0]!.position.x).toBe(1200)
+  })
+
+  it('centers a single unlock quest without adding nodes or edges', () => {
+    const flow = toFlowGraph(graph([task('1', 0, true)], []))
+    expect(flow.nodes).toHaveLength(1)
+    expect(flow.nodes[0]!.position).toEqual({ x: 0, y: 0 })
+    expect(flow.edges).toEqual([])
+  })
 })
