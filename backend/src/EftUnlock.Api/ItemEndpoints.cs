@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using EftUnlock.Infrastructure.Queries;
 
 namespace EftUnlock.Api;
@@ -7,41 +7,56 @@ public static class ItemEndpoints
 {
     public static void MapItemEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/items/{itemId}/unlock-path", async (string itemId, string? offerId, ItemQueryService items, GraphQueryService graphs, CancellationToken ct) =>
+        Document(app.MapGet("/api/items/{itemId}/unlock-path", async (string itemId, string? offerId, HttpRequest request, ItemQueryService items, GraphQueryService graphs, CancellationToken ct) =>
         {
+            if (request.Query["offerId"].Count > 1) return ApiErrors.Problem(400, "invalid_offer_id", "Supply one offerId");
+            if (!TryId(itemId, out var id)) return InvalidItem();
             long selectedOffer = 0;
-            if (!long.TryParse(itemId, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0 ||
-                (offerId is not null && (!long.TryParse(offerId, NumberStyles.None, CultureInfo.InvariantCulture, out selectedOffer) || selectedOffer <= 0)))
-                return Results.Problem(statusCode: 400, title: "Invalid item or offer ID", detail: "Use the positive decimal IDs returned by search and unlock-options.");
+            if (offerId is not null && !TryId(offerId, out selectedOffer)) return ApiErrors.Problem(400, "invalid_offer_id", "Invalid offer ID");
             if (!await items.IsReadyAsync(ct)) return NotReady();
             var result = await graphs.GetAsync(id, offerId is null ? null : selectedOffer, ct);
             return result.Status switch
             {
                 GraphQueryStatus.Found => Results.Ok(result.Response),
-                GraphQueryStatus.ItemNotFound => Results.Problem(statusCode: 404, title: "Item not found"),
-                GraphQueryStatus.OfferNotFound => Results.Problem(statusCode: 404, title: "Unlock option not found for this item"),
-                _ => Results.Problem(statusCode: 400, title: "Select an unlock option", detail: "This item has multiple options; supply offerId.")
+                GraphQueryStatus.ItemNotFound => ApiErrors.Problem(404, "item_not_found", "Item not found"),
+                GraphQueryStatus.OfferNotFound => ApiErrors.Problem(404, "unlock_option_not_found", "Unlock option not found for this item"),
+                _ => ApiErrors.Problem(400, "offer_selection_required", "Select an unlock option using offerId")
             };
-        });
-        app.MapGet("/api/items", async (string? search, string? limit, ItemQueryService queries, CancellationToken ct) =>
+        }).WithName("GetUnlockPath").WithSummary("Get the prerequisite DAG for one quest-gated option")
+            .WithDescription("Uses persisted option IDs. Omit offerId only when the item has one option. Additional gates remain metadata; cycles are skipped and counted, never interpreted as requirements.")
+            .Produces<UnlockPathResponse>(), true);
+
+        Document(app.MapGet("/api/items", async (string? search, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
+            if (request.Query["search"].Count > 1 || string.IsNullOrWhiteSpace(search) || search.Trim().Length > ItemQueryService.MaximumSearchLength)
+                return ApiErrors.Problem(400, "invalid_search", "Search must contain 1-100 characters after trimming");
             var count = ItemQueryService.DefaultLimit;
-            if (string.IsNullOrWhiteSpace(search) || search.Trim().Length > ItemQueryService.MaximumSearchLength ||
-                (limit is not null && !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out count)) ||
-                count is < 1 or > ItemQueryService.MaximumLimit)
-                return Results.Problem(statusCode: 400, title: "Invalid search", detail: "Provide search (1–100 characters after trimming) and an optional limit from 1 to 50.");
+            if (request.Query["limit"].Count > 1 || (limit is not null && !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out count)) || count is < 1 or > ItemQueryService.MaximumLimit)
+                return ApiErrors.Problem(400, "invalid_limit", "Limit must be an integer from 1 to 50");
             if (!await queries.IsReadyAsync(ct)) return NotReady();
             return Results.Ok(await queries.SearchAsync(search, count, ct));
-        });
-        app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, ItemQueryService queries, CancellationToken ct) =>
+        }).WithName("SearchItems").WithSummary("Search regular-mode item names")
+            .WithDescription("Case-insensitive literal substring search in local data. Stable ordering; includes zero-unlock items. questGatedUnlockCount matches distinct persisted options.")
+            .Produces<ItemSearchResponse>(), false);
+
+        Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, ItemQueryService queries, CancellationToken ct) =>
         {
-            if (!long.TryParse(itemId, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
-                return Results.Problem(statusCode: 400, title: "Invalid item ID", detail: "Use the positive decimal item ID returned by search.");
+            if (!TryId(itemId, out var id)) return InvalidItem();
             if (!await queries.IsReadyAsync(ct)) return NotReady();
             var result = await queries.GetUnlockOptionsAsync(id, ct);
-            return result is null ? Results.Problem(statusCode: 404, title: "Item not found") : Results.Ok(result);
-        });
+            return result is null ? ApiErrors.Problem(404, "item_not_found", "Item not found") : Results.Ok(result);
+        }).WithName("GetUnlockOptions").WithSummary("List quest-gated trader options for an item")
+            .WithDescription("Known items without options return an empty array. MoneySale has no external offer ID; Barter retains it. offerId resolves uniquely through unlock-path.")
+            .Produces<UnlockOptionsResponse>(), true);
     }
 
-    private static IResult NotReady() => Results.Problem(statusCode: 503, title: "Local data not initialized");
+    private static void Document(RouteHandlerBuilder endpoint, bool notFound)
+    {
+        endpoint.WithTags("Items").Produces<PublicApiProblem>(400, "application/problem+json")
+            .Produces<PublicApiProblem>(500, "application/problem+json").Produces<PublicApiProblem>(503, "application/problem+json");
+        if (notFound) endpoint.Produces<PublicApiProblem>(404, "application/problem+json");
+    }
+    private static bool TryId(string value, out long id) => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+    private static IResult InvalidItem() => ApiErrors.Problem(400, "invalid_item_id", "Invalid item ID");
+    private static IResult NotReady() => ApiErrors.Problem(503, "data_not_initialized", "Local data not initialized");
 }

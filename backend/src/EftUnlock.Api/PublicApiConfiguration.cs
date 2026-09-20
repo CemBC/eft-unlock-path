@@ -1,0 +1,71 @@
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using Microsoft.OpenApi;
+
+namespace EftUnlock.Api;
+
+public static class PublicApiConfiguration
+{
+    public static void AddPublicApi(this WebApplicationBuilder builder)
+    {
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+            options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
+            options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
+        builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+        {
+            var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            if (origins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
+                uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || origin.Contains('*')))
+                throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP(S) origins without credentials, paths, queries, or wildcards.");
+            if (origins.Length > 0) policy.WithOrigins(origins.Select(x => x.TrimEnd('/')).ToArray());
+            policy.WithMethods("GET").WithHeaders("Accept"); // No credential support.
+        }));
+        builder.Services.AddOpenApi("v1", options =>
+        {
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info = new() { Title = "EFT Unlock Path", Version = "v1", Description = "Local regular-mode item and quest-gated trader unlock API. Additional gates are not prerequisite edges." };
+                return Task.CompletedTask;
+            });
+            options.AddSchemaTransformer((schema, context, _) =>
+            {
+                // All response properties are emitted, including explicit nulls and computed flags.
+                if (context.JsonTypeInfo.Type.Namespace == "EftUnlock.Infrastructure.Queries" || context.JsonTypeInfo.Type == typeof(PublicApiProblem))
+                    if (schema.Properties is not null) schema.Required = schema.Properties.Keys.ToHashSet();
+                if (context.JsonPropertyInfo?.Name == "sourceType")
+                    schema.Enum = [JsonValue.Create("MoneySale"), JsonValue.Create("Barter")];
+                if (context.JsonPropertyInfo?.Name is "id" or "offerId" or "fromTaskId" or "toTaskId")
+                { schema.Pattern = "^[1-9][0-9]*$"; schema.Description = "Positive decimal string of the persisted internal ID (Int64)."; }
+                return Task.CompletedTask;
+            });
+            options.AddOperationTransformer((operation, _, _) =>
+            {
+                foreach (var parameter in operation.Parameters ?? [])
+                {
+                    if (parameter is not OpenApiParameter mutable) continue;
+                    switch (parameter.Name)
+                    {
+                        case "search":
+                            mutable.Required = true;
+                            mutable.Description = "Literal name substring; required and 1-100 characters after trimming. Percent and underscore are literal.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String, MinLength = 1 };
+                            break;
+                        case "limit":
+                            mutable.Description = "Maximum results, 1-50; default 20. Positive decimal integer.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
+                            break;
+                        case "itemId": case "offerId":
+                            mutable.Description = parameter.Name == "offerId" ? "Persisted option ID from unlock-options. Required only when multiple options exist." : "Persisted positive item ID returned by search.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String, Pattern = "^0*[1-9][0-9]*$", Description = "Positive Int64 decimal string; zero and overflow are rejected." };
+                            break;
+                    }
+                }
+                return Task.CompletedTask;
+            });
+        });
+    }
+}

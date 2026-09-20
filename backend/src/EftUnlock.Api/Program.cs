@@ -5,6 +5,7 @@ using EftUnlock.Api;
 using EftUnlock.Infrastructure.Queries;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddPublicApi();
 builder.Services.AddOptions<TarkovJsonOptions>()
     .Bind(builder.Configuration.GetSection("TarkovJson"))
     .Validate(options => options.IsValid(), "Invalid TarkovJson configuration.")
@@ -19,14 +20,18 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
         throw new InvalidOperationException("Configure ConnectionStrings:Postgres before using persistence.");
     options.UseNpgsql(connection);
 });
-builder.Services.AddHealthChecks();
 builder.Services.AddScoped<ItemQueryService>();
 builder.Services.AddScoped<GraphQueryService>();
 
 var app = builder.Build();
+app.UsePublicErrors();
+app.UseCors();
+app.MapOpenApi();
 
 // Process liveness only; database/data readiness belongs to later milestones.
-app.MapHealthChecks("/health/live");
+app.MapGet("/health/live", () => Results.Text("Healthy", "text/plain"))
+    .WithName("Liveness").WithTags("Health").WithSummary("Process liveness; no database or upstream dependency")
+    .Produces<string>(200, "text/plain");
 app.MapItemEndpoints();
 
 app.Run();
