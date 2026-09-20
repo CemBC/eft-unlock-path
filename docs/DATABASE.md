@@ -131,7 +131,9 @@ Expected requirement types include:
 
 ### TraderOffers
 
-A sale and a barter are the same domain concept from our app's perspective.
+Phase 1.5 decision: persist only quest-gated unlock options. A money sale and a
+barter share this table; ungated entries remain in raw snapshots and do not
+contribute to unlock counts. This is a current unlock catalog, not offer history.
 
 ```text
 TraderOffers
@@ -139,67 +141,141 @@ TraderOffers
 Id bigint PK
 SourceType varchar NOT NULL -- MoneySale | Barter
 ExternalOfferId varchar NULL
-GameMode varchar NOT NULL
+GameMode varchar NOT NULL -- regular for MVP
 OfferedItemId bigint FK -> Items.Id NOT NULL
-TraderId bigint FK -> Traders.Id
+TraderId bigint FK -> Traders.Id NOT NULL
 MinTraderLevel int NOT NULL
-TaskUnlockId bigint FK -> Tasks.Id NULL
+TaskUnlockId bigint FK -> Tasks.Id NOT NULL
+CurrencyItemId bigint FK -> Items.Id NULL
 BuyLimit int NULL
 
-UNIQUE(GameMode, SourceType, ExternalOfferId) WHERE ExternalOfferId IS NOT NULL
+UNIQUE(GameMode, OfferedItemId, TraderId, MinTraderLevel, TaskUnlockId, CurrencyItemId)
+    WHERE SourceType = 'MoneySale'
+UNIQUE(GameMode, ExternalOfferId) WHERE SourceType = 'Barter'
 INDEX(OfferedItemId)
 INDEX(TaskUnlockId)
 INDEX(TraderId)
+INDEX(CurrencyItemId)
 ```
 
-`TaskUnlockId = NULL` means the offer is not known to be quest-gated.
+Enforce a CHECK with exactly two valid cases:
 
-This is a conceptual recommendation, not a completed migration specification.
-Constrain `SourceType` to `MoneySale` or `Barter`. `ExternalOfferId` is null for
-money sales and preserves the upstream barter `id` when available. Do not invent
-an external ID for a money sale. `GameMode` remains `regular` for MVP.
+- MoneySale: ExternalOfferId IS NULL and CurrencyItemId IS NOT NULL.
+- Barter: ExternalOfferId IS NOT NULL and CurrencyItemId IS NULL.
 
-Map `OfferedItemId` from the parent item of `buyFromTrader[]` for money sales,
-and from `offeredItem.item` for barters. Both sources provide `minTraderLevel`.
-Internal `Id` is the public offer selection's relational identity.
+All referenced entities must belong to the offer's GameMode; validate this during
+mapping. MVP supports only regular data. Preserve external IDs on referenced
+Items, Traders and Tasks, using their internal PKs in these indexes and joins.
 
-Stable reconciliation/uniqueness for money-sale rows across syncs still needs an
-explicit policy before implementation. The external-ID index does not deduplicate
-null-ID money sales. Do not treat changing price, buy limit, or array position as
-a proven stable identity. Barter ID stability across refreshes is unverified too.
+Map OfferedItemId from the parent item of buyFromTrader[] or the barter's
+offeredItem.item. CurrencyItemId maps from currencyItem, not the currency label.
+ExternalOfferId preserves the barter id; never fabricate an upstream money ID.
+BuyLimit remains nullable mutable metadata because the existing API examples
+include it. No price, priceRUB, restock, cost rows, or output quantity is needed
+for resolving an unlock path. Raw snapshots preserve those upstream facts.
 
-### Output relation
+#### Identity and reconciliation
 
-`TraderOfferRewards` is not required for MVP. Each observed offer has one output
-item, represented directly by `OfferedItemId`; output quantity is not needed by
-this product. No synthetic money-sale output count is required. Revisit a reward
-table only if a demonstrated product/source need calls for multiple outputs.
+Use the six-field money key above as an **application unlock-option key**, not a
+claim of a stable upstream transaction identity. The retained Phase 0 sample has
+three quest-gated money rows and three distinct keys (zero collisions); see
+DATA_SOURCES.md for exact coverage and rows. Price, buyLimit, restock amount,
+array position, and a hash of the entire offer are excluded from identity.
 
-### TraderOfferCosts
+Within an incoming snapshot, group money rows by that key. Repeated entries
+represent one unlock option for this product, even if commerce values differ.
+Keep BuyLimit only if all grouped values agree (including null); otherwise store
+null and log the conflicting source rows. Do not arbitrarily choose a first,
+minimum, maximum, or summed limit. Preserve every original row in the snapshot.
+Log all duplicate-key groups so future evidence can challenge this policy.
+
+Upsert money options by this key and barters by (GameMode, ExternalOfferId),
+retaining internal Id for keys that survive. Barter source IDs distinguish
+recipes without normalizing costs; do not collapse different barter IDs merely
+because they unlock the same item through the same task. Duplicate barter IDs
+with identical retained fields can deduplicate; conflicting retained fields fail
+validation. Cross-refresh barter-ID stability is unproven and is not required:
+a changed ID is a new row and the absent old ID is removed.
+
+Delete options absent from the complete validated snapshot for the synchronized
+mode inside the same transaction. A changed money key likewise removes the old
+option and creates a new one; do not guess continuity. Repeated snapshots produce
+no duplicates. Public offerId is the internal Id, stable while its key survives,
+not a permanent bookmark guarantee. A removed selection returns not found and
+requires refreshing unlock options. Invalidate caches after commit.
+
+#### Deliberate MVP simplification
+
+Do not create TraderOfferRewards or TraderOfferCosts in Phase 2. One offered item
+FK is sufficient. CurrencyItemId exists only to distinguish money options; there
+is no commerce subsystem, price history, synthetic source ID, or source-row
+mapping table. Revisit costs/quantities only for an explicit product need. The
+raw barter fixture's fractional costs must remain intact in snapshots.
+
+### Additional task requirements
+
+Store the two confirmed types in separate typed tables plus a dialogue/trader
+join. This avoids a generic JSON payload, nullable union fields, or invented
+variable-definition entities. GameMode is inherited from TaskId; a condition ID
+is unique within its task and type, not assumed globally unique.
 
 ```text
-TraderOfferCosts
-----------------
-OfferId bigint FK -> TraderOffers.Id
-ItemId bigint FK -> Items.Id
-Count numeric NOT NULL
+TaskGlobalVariableRequirements
+------------------------------
+Id bigint PK
+TaskId bigint FK -> Tasks.Id NOT NULL
+SourceConditionId varchar NOT NULL
+VariableId varchar NOT NULL
+CompareMethod varchar NOT NULL
+Value numeric NOT NULL
 
-PRIMARY KEY(OfferId, ItemId)
+UNIQUE(TaskId, SourceConditionId)
+
+TaskDialogueRequirements
+------------------------
+Id bigint PK
+TaskId bigint FK -> Tasks.Id NOT NULL
+SourceConditionId varchar NOT NULL
+
+UNIQUE(TaskId, SourceConditionId)
+
+TaskDialogueRequirementTraders
+------------------------------
+DialogueRequirementId bigint FK -> TaskDialogueRequirements.Id NOT NULL
+TraderId bigint FK -> Traders.Id NOT NULL
+
+PRIMARY KEY(DialogueRequirementId, TraderId)
+INDEX(TraderId)
 ```
 
-This table remains optional if costs are useful to the product. Money costs map
-from `currencyItem` and `price`; barter costs map from `requiredItems[].item` and
-`count`. Phase 0 confirms currency item references and fractional barter counts.
-Keep count numeric; do not use `priceRUB` as the original currency amount.
+SourceConditionId maps verbatim from otherRequirements[].id. VariableId is an
+opaque upstream string, **not** a Tasks FK. Preserve the comparator literally
+and value as numeric, without rounding to an integer or interpreting its meaning.
+Do not constrain comparators to the observed >= alone. Each dialogue row retains
+its condition even if its traders array is empty; its join rows retain distinct
+trader references, not task ownership or inferred dialogue steps. Source order
+and duplicate trader occurrences remain in snapshots, without invented logical
+meaning. Multiple traders do not establish AND/OR semantics.
 
-### Additional task requirements (deferred)
+Replace these requirement sets for synchronized tasks transactionally, including
+removal of disappeared conditions/trader links. Cascade task deletion to its
+owned additional requirements and dialogue deletion to its join rows. Trader
+FKs restrict deletion until referencing rows are removed. Unique indexes also
+serve TaskId lookups. Validate trader mode against the owning task's mode.
 
-No additional-requirements schema is finalized. Phase 0.5 confirms numeric-state
-and dialogue gates in `otherRequirements[]`, but not complete task-contributor
-mappings or dialogue-step semantics. See `DATA_SOURCES.md`. Preserve evidence in
-source snapshots; do not coerce variable/condition IDs into `TaskPrerequisites`
-foreign keys. Display/persistence design for additional gates needs a separate
-bounded decision before implementing that behavior.
+Reject malformed known requirements, unresolved trader references, and duplicate
+condition IDs with conflicting facts; identical duplicates may deduplicate.
+An unrecognized otherRequirements type fails candidate validation rather than
+silently publishing an apparently complete path. Capture its evidence for a
+bounded schema decision; retain the last-known-good operational dataset.
+
+These tables never feed TaskPrerequisites. Display gates separately for the
+unlock task and every ancestor, with a partial-path indication when present.
+Global variables remain unresolved numeric conditions; dialogue names the
+referenced traders and states that the exact interaction is unspecified. Do not
+infer contributor quests, counter names, dialogue choices, completion, or player
+availability. API/UI shape updates are a later implementation prerequisite,
+not a reason to defer preserving these known facts in Phase 2.
 
 ## Synchronization metadata
 
@@ -247,8 +323,11 @@ erDiagram
 
     ITEMS ||--o{ TRADER_OFFERS : offered_item
 
-    TRADER_OFFERS ||--o{ TRADER_OFFER_COSTS : costs
-    ITEMS ||--o{ TRADER_OFFER_COSTS : item
+    ITEMS o|--o{ TRADER_OFFERS : money_currency
+    TASKS ||--o{ TASK_GLOBAL_VARIABLE_REQUIREMENTS : has
+    TASKS ||--o{ TASK_DIALOGUE_REQUIREMENTS : has
+    TASK_DIALOGUE_REQUIREMENTS ||--o{ TASK_DIALOGUE_REQUIREMENT_TRADERS : references
+    TRADERS ||--o{ TASK_DIALOGUE_REQUIREMENT_TRADERS : referenced
 ```
 
 ## Delete/update strategy
@@ -260,8 +339,8 @@ Recommended approach:
 1. parse and validate complete incoming data,
 2. begin transaction,
 3. upsert parent entities,
-4. replace relation sets for the synchronized mode,
-5. verify FK resolution,
+4. replace requirement sets and reconcile offers by the keys above,
+5. delete stale dependents before stale parents and verify FK resolution,
 6. commit.
 
 Do not truncate production tables before successfully validating new input.

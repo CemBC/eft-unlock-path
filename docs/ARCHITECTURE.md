@@ -85,6 +85,41 @@ The app serves DB data even if upstream is unavailable.
 
 A sync is an ingestion operation, not a dependency of the request path.
 
+### 6. Unlock-option catalog, not a commerce ledger (Phase 1.5)
+
+Persist only quest-gated TraderOffers. Money-sale identity is the application
+key (GameMode, OfferedItem, Trader, MinTraderLevel, TaskUnlock, CurrencyItem).
+Same-key source rows become one unlock option; mutable commerce values do not
+create new identities. Barters retain their source ID as the reconciliation key
+within a mode. Upsert surviving keys and transactionally remove absent ones;
+internal offer IDs are stable only while their keys survive. See DATABASE.md
+for collision handling and constraints, and DATA_SOURCES.md for sample limits.
+
+One offered-item FK suffices. Omit operational costs, reward rows, prices and
+quantities; raw snapshots retain commerce details. Keep nullable BuyLimit as
+metadata for the existing public examples. Counts and unlock choices use the
+same persisted option set. No histories or synthetic upstream identifiers are
+required to answer the product's question.
+
+### 7. Additional availability gates are separate facts (Phase 1.5)
+
+Persist global-variable conditions and dialogue conditions in typed relational
+tables, with a dialogue/trader join. Their condition IDs are source identifiers;
+variable IDs remain opaque. No semantic variable registry or inferred quest
+relationship belongs in the MVP.
+
+Only TaskPrerequisites supplies quest DAG edges. Load additional conditions for
+the target and each ancestor as separate availability metadata. The eventual
+API/detail panel must disclose their presence and mark the path as partial with
+additional gates, even if the quest DAG has no edges. Do not claim player
+availability, name unknown counters, or invent dialogue steps.
+
+The existing API_CONTRACTS.md examples do not yet expose these conditions; their
+extension and matching UI wording are required before those features ship.
+This decision finalizes persistence, not API implementation. No remaining
+Phase 1.5 data-model blocker prevents Phase 2; full-dataset uniqueness and unknown
+gate meanings are handled by the explicit reconciliation and disclosure policies.
+
 ## Suggested backend structure
 
 ```text

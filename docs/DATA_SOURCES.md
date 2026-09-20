@@ -265,8 +265,8 @@ tier requirements, distinct from a task's `traderRequirements[]` and an offer's
 
 - Phase 0 found that money entries supply no upstream offer ID. Phase 0.5 updates
   `DATABASE.md` to `SourceType` plus nullable `ExternalOfferId`. A stable
-  application reconciliation policy for money sales is still undecided, and
-  barter ID stability across syncs is unverified.
+  application reconciliation policy is now selected in Phase 1.5 below;
+  barter ID stability across syncs remains unverified but is not required.
 - The unified domain `TraderOffer` remains useful, but it needs two source
   mappings. Money output quantity is not explicit. Phase 0.5 removes the need for
   a normalized reward count: the MVP uses a singular `OfferedItemId` and does not
@@ -281,8 +281,8 @@ tier requirements, distinct from a task's `traderRequirements[]` and an offer's
   `taskRequirements`. A prerequisite DAG alone is therefore not a complete
   availability model for these tasks. These seven endpoints do not establish
   which quests, if any, satisfy each global-variable condition. No synthetic
-  prerequisite edges were added. Resolving or disclosing unsupported gates needs
-  a product decision before promising a complete unlock path.
+  prerequisite edges were added. Phase 1.5 selects separate persistence and
+  disclosure of these gates; their underlying meanings remain unresolved.
 - No grouping evidence was found. The no-`GroupKey` MVP decision remains supported
   by this capture. A single capture does not establish future shapes, barter ID
   stability, or all nullability/error cases.
@@ -426,15 +426,58 @@ Recommendation (not an implemented API or database schema):
 - Mark an affected path as a partial quest-prerequisite view with additional
   requirements. Do not claim "no prerequisites", "complete path", or current
   player availability. This does not require accounts or progress tracking.
-- Keep additional-requirements persistence/API design deferred. The evidence
-  establishes their existence and coarse meaning, not full contributor sets,
-  dialogue choices, reset behavior, or player state. A fuller graph would need
-  verified mappings and might require conditional/count gates rather than an
-  ordinary AND-only quest DAG.
+- Phase 1.5 finalizes typed relational persistence in DATABASE.md. API/UI
+  implementation must disclose these gates separately. Contributor sets, dialogue
+  choices, reset behavior, and player state remain unknown; preserving facts
+  does not require resolving those meanings.
 
 The captured endpoint catalog advertises no variable-group, variable-writer,
 dialogue-tree, or per-player state dataset. No complete task-ID mapping was
 established for these examples from the inspected public data and sources.
+
+## Phase 1.5: offer identity analysis and persistence decision
+
+Analysis uses all checked-in Phase 0 and Phase 0.5 JSON fixtures. Only
+fixtures/items-base.json contains money-sale rows: seven items, four money-sale
+entries total, three with non-null taskUnlock. Phase 0.5 adds requirement and
+endpoint evidence, not another offer capture. Grouping the three gated rows by
+(GameMode, parent item ID, trader, minTraderLevel, taskUnlock, currencyItem)
+produces **three distinct keys and zero collision groups / duplicate rows**.
+
+All rows have GameMode regular:
+
+| Offered item ID | Trader ID | LL | Unlock task ID | Currency item ID |
+|---|---|---|---|---|
+| 58d2912286f7744e27117493 | 58330581ace78e27b8b10cee | 4 | 60e71c11d54b755a3b53eb65 | 5449016a4bdc2d6f028b456f |
+| 58d2912286f7744e27117493 | 5935c25fb3acc3127c3d8cd9 | 4 | 5b477f7686f7744d1b23c4d2 | 5696686a4bdc2da3298b456a |
+| 5aafbde786f774389d0cbc0f | 5a7c2eca46aef81a7ca2145d | 2 | 5ac345dc86f774288030817f | 5449016a4bdc2d6f028b456f |
+
+Reproduce by iterating data.items entries, retaining buyFromTrader entries with
+non-null taskUnlock, constructing the ordered tuple above using the parent item
+ID, and reporting tuple groups with count > 1. Use IDs, not localized names;
+exclude price, priceRUB, buyLimit, restockAmount, and array index.
+
+**Coverage limit:** the previously reported 2,673 total / 101 quest-gated money
+rows describe the original full capture, which is not checked in. Its manifest
+hash alone cannot establish key uniqueness. This pass does not claim to have
+retested those 101 rows, nor prove stability across time. The retained fixtures
+support the key as an MVP unlock-option identity, not a universal upstream key.
+
+Decision: upsert money options by this tuple, coalescing future same-key rows
+into one unlock choice. Keep a common buyLimit or null on disagreement and log
+duplicates. Preserve raw rows in snapshots. Upsert barters by mode plus source
+id. Reconcile removals only against a complete validated snapshot transactionally.
+No mutable commerce value is part of identity. DATABASE.md specifies constraints
+and stale-selection behavior. No additional full capture is needed to make this
+product decision because collision handling is explicit, but full-data grouping
+and duplicate diagnostics are required during future sync validation.
+
+Phase 1.5 also selects TaskGlobalVariableRequirements (condition ID, task FK,
+opaque variable ID, comparator, numeric value), TaskDialogueRequirements
+(condition ID, task FK), and its FK-backed trader join. Conditions are scoped to
+their task/type. No variable catalog, inferred quest edges, or player state is
+introduced. Existing API examples omit these gates; extend the contract before
+API/UI implementation. This is not a Phase 2 persistence blocker.
 
 ## References
 

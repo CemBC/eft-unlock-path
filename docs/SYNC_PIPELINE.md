@@ -33,8 +33,8 @@ flowchart TD
     J --> K[Validate references]
     K --> L[Begin DB transaction]
     L --> M[Upsert Traders/Items/Tasks]
-    M --> N[Replace prerequisites and trader requirements]
-    N --> O[Upsert offers with offered item + optional costs]
+    M --> N[Replace task requirement sets]
+    N --> O[Reconcile quest-gated unlock offers]
     O --> P[Commit]
     P --> Q[Invalidate application cache]
     Q --> R[Record successful SyncRun]
@@ -49,12 +49,55 @@ A safe relational write order:
 3. Tasks
 4. TaskPrerequisites
 5. TaskTraderRequirements
-6. TraderOffers
-7. TraderOfferCosts (if retained for MVP)
+6. TaskGlobalVariableRequirements and TaskDialogueRequirements
+7. TaskDialogueRequirementTraders
+8. TraderOffers (quest-gated only)
 
 Offers reference their singular output directly through `OfferedItemId`.
-Money-sale reconciliation must use an explicitly chosen identity policy, not an
-invented upstream ID; see `DATABASE.md`.
+Money-sale reconciliation uses the Phase 1.5 key in DATABASE.md. No offer costs
+or rewards tables are included in MVP.
+
+## Phase 1.5 reconciliation policy
+
+Validate the complete regular-mode candidate before touching operational data.
+Reduced repository fixtures are test inputs, never authoritative replacement
+snapshots. Reject missing required datasets/fields and unresolved references;
+an incomplete fetch must not be interpreted as a valid empty dataset.
+
+- Resolve entities by (GameMode, TarkovId), preserving existing internal IDs.
+- Select only offers with a non-null taskUnlock; resolve item, trader, currency
+  (money only), and task references within the same mode.
+- Group money entries by (GameMode, OfferedItem, Trader, MinTraderLevel,
+  TaskUnlock, CurrencyItem). Repeated keys yield one unlock option. Log duplicate
+  groups, including source values. Retain BuyLimit if all values agree; otherwise
+  use null. Never add price, buyLimit, restock, or array position to identity.
+- Upsert those groups by the natural key; upsert barters by (GameMode, source id).
+  Identical retained barter duplicates may collapse; conflicting retained fields
+  for one barter ID fail validation. Do not merge different barter IDs.
+- In one transaction, replace prerequisite/trader/additional requirement sets,
+  upsert offers retaining IDs for surviving keys, and remove absent offers.
+  Delete stale relation rows before deleting absent parent entities; FK checks
+  must pass before commit. Serialize sync writers (manual and scheduled) so
+  candidates cannot interleave reconciliation.
+- A removed or changed key has no historical identity guarantee. A stale offerId
+  is not found; the client must refresh options. Cache invalidation follows commit.
+
+For otherRequirements, copy id to SourceConditionId and retain exactly the
+known type's fields described in DATABASE.md. Global-variable IDs remain opaque;
+resolve dialogue trader IDs to Traders, never to Tasks. Preserve all conditions
+for every imported task, including ancestors. Empty arrays remove old conditions.
+Replace dialogue link rows with their owning conditions; no source array order
+is used as identity. Conflicting duplicate condition IDs, malformed known
+conditions, unknown types, or unresolved traders fail validation and retain the
+previous operational dataset. Raw evidence can be retained separately for
+investigation without publishing a partial candidate. Do not infer gate meaning
+or add these conditions to prerequisite traversal.
+
+Future fixture-based mapping/sync verification must cover repeated snapshots,
+price/limit changes without ID churn, same-key money collisions with equal and
+conflicting limits, key changes/removals, barter-ID changes, gate round-tripping,
+empty gate sets, unknown types, FK failures, and transaction rollback. These are
+implementation acceptance cases, not tests implemented by this decision pass.
 
 ## Failure behavior
 
