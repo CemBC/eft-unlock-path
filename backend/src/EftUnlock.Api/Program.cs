@@ -3,8 +3,12 @@ using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
 using EftUnlock.Api;
 using EftUnlock.Infrastructure.Queries;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole();
+ProductionConfiguration.ConfigureForwarding(builder);
 builder.AddPublicApi();
 builder.Services.AddOptions<TarkovJsonOptions>()
     .Bind(builder.Configuration.GetSection("TarkovJson"))
@@ -12,26 +16,48 @@ builder.Services.AddOptions<TarkovJsonOptions>()
     .ValidateOnStart();
 builder.Services.AddHttpClient<TarkovJsonClient>();
 builder.Services.AddOptions<EftUnlock.Infrastructure.Sync.SyncOptions>();
+builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSection("Database"))
+    .Validate(x => x.IsValid(), "Invalid Database configuration.").ValidateOnStart();
+builder.Services.AddOptions<SyncScheduleOptions>().Bind(builder.Configuration.GetSection("SyncSchedule"))
+    .Validate(x => x.IsValid(), "Invalid SyncSchedule configuration.").ValidateOnStart();
+builder.Services.AddOptions<AdminSyncOptions>().Bind(builder.Configuration.GetSection("AdminSync"));
 builder.Services.AddScoped<EftUnlock.Infrastructure.Sync.SyncService>();
+builder.Services.AddSingleton<ISyncExecutionCoordinator, SyncExecutionCoordinator>();
+builder.Services.AddHostedService<ScheduledSyncService>();
 builder.Services.AddDbContext<UnlockDbContext>(options =>
 {
     var connection = builder.Configuration.GetConnectionString("Postgres");
     if (string.IsNullOrWhiteSpace(connection))
         throw new InvalidOperationException("Configure ConnectionStrings:Postgres before using persistence.");
-    options.UseNpgsql(connection);
+    var database = builder.Configuration.GetSection("Database").Get<DatabaseOptions>() ?? new();
+    options.UseNpgsql(connection, postgres => postgres.CommandTimeout(database.CommandTimeoutSeconds));
 });
 builder.Services.AddScoped<ItemQueryService>();
 builder.Services.AddScoped<GraphQueryService>();
 
 var app = builder.Build();
+ProductionConfiguration.Validate(app);
+app.Logger.LogInformation("Starting EFT Unlock Path in {Environment}; scheduled sync {ScheduledSyncEnabled}", app.Environment.EnvironmentName,
+    app.Configuration.GetValue<bool>("SyncSchedule:Enabled"));
+if (app.Configuration.GetValue<bool>("Proxy:Enabled")) app.UseForwardedHeaders();
 app.UsePublicErrors();
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.Headers.XFrameOptions = "DENY";
+        return Task.CompletedTask;
+    });
+    await next();
+});
+if (app.Environment.IsProduction()) app.UseHsts();
+if (app.Configuration.GetValue<bool>("Proxy:RedirectHttps")) app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseCors();
 app.MapOpenApi();
-
-// Process liveness only; database/data readiness belongs to later milestones.
-app.MapGet("/health/live", () => Results.Text("Healthy", "text/plain"))
-    .WithName("Liveness").WithTags("Health").WithSummary("Process liveness; no database or upstream dependency")
-    .Produces<string>(200, "text/plain");
+app.MapOperationalEndpoints();
 app.MapItemEndpoints();
 
 app.Run();

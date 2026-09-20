@@ -24,8 +24,8 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/items", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live" }, paths.Select(x => x.Key).Order());
-        foreach (var path in paths)
+        Assert.Equal(new[] { "/api/admin/sync", "/api/items", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {
             var operation = path.Value!["get"]!;
             Assert.NotNull(operation["operationId"]);
@@ -34,6 +34,10 @@ public sealed class ApiContractTests
                 foreach (var status in new[] { "400", "500", "503" })
                     Assert.NotNull(operation["responses"]![status]!["content"]!["application/problem+json"]!["schema"]);
         }
+        Assert.NotNull(paths["/api/admin/sync"]!["post"]!["responses"]!["401"]);
+        Assert.Contains(paths["/api/admin/sync"]!["post"]!["parameters"]!.AsArray(), x =>
+            x!["name"]!.GetValue<string>() == "X-Admin-Token" && x["in"]!.GetValue<string>() == "header");
+        Assert.NotNull(paths["/health/ready"]!["get"]!["responses"]!["503"]);
         var search = paths["/api/items"]!["get"]!["parameters"]!.AsArray();
         Assert.True(search.Single(x => x!["name"]!.GetValue<string>() == "search")!["required"]!.GetValue<bool>());
         Assert.Equal(50, search.Single(x => x!["name"]!.GetValue<string>() == "limit")!["schema"]!["maximum"]!.GetValue<int>());
@@ -61,6 +65,15 @@ public sealed class ApiContractTests
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(environment);
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Postgres"] = "Host=localhost;Database=unused;Username=unused;Password=unused",
+                ["AllowedHosts"] = "localhost",
+                ["AdminSync:Enabled"] = "true",
+                ["AdminSync:Token"] = "test-token-with-at-least-32-characters",
+                ["SyncSchedule:Enabled"] = "false",
+                ["Proxy:RedirectHttps"] = "false"
+            }));
             builder.ConfigureServices(services => services.AddScoped<UnlockDbContext>(_ => throw new InvalidOperationException("Password=secret; SELECT * FROM private; stack-trace; raw-upstream-payload")));
         });
         using var http = app.CreateClient();
@@ -108,6 +121,9 @@ public sealed class ApiContractTests
         using var outage = new ItemEndpointTests.OutageHandler();
         await using var app = database.App(outage);
         using var http = app.CreateClient();
+        var readiness = await http.GetFromJsonAsync<ReadinessResponse>("/health/ready");
+        Assert.NotNull(readiness); Assert.True(readiness.DatabaseAvailable); Assert.True(readiness.DataReady); Assert.NotNull(readiness.LastSuccessfulSyncAt);
+        Assert.Equal(0, outage.Calls);
         var item = Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Ammunition"))!.Items);
         var url = $"/api/items/{item.Id}";
         var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url + "/unlock-options"))!;

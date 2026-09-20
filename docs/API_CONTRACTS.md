@@ -346,3 +346,44 @@ for the public catalog: they uniquely resolve persisted options and contain no
 secret. IDs survive while their reconciliation keys survive, and are not promised
 to persist across database replacement or removal. Barter external IDs remain
 metadata; both source types round-trip via Phase 5 offerId to Phase 6 offer.id.
+## Operational endpoints
+
+### `GET /health/live`
+
+Returns plain-text `Healthy` when the process can serve requests. It deliberately
+does not contact PostgreSQL or `json.tarkov.dev`.
+
+### `GET /health/ready`
+
+Checks PostgreSQL connectivity and confirms that regular-mode data from at least
+one successful or unchanged sync is present. It never checks the upstream API.
+Returns `200` when ready and `503` otherwise:
+
+```json
+{
+  "status": "Healthy",
+  "databaseAvailable": true,
+  "dataReady": true,
+  "lastSuccessfulSyncAt": "2026-09-21T12:00:00Z"
+}
+```
+
+`lastSuccessfulSyncAt` is nullable for a migrated database with no successful
+sync. Public item endpoints continue to return the existing sanitized
+`data_not_initialized` problem until data is available.
+
+### `POST /api/admin/sync`
+
+Triggers the existing transactional synchronization pipeline. This is an
+operator endpoint, separate from the public product API. Send the configured
+secret in `X-Admin-Token`. A successful run returns its persisted sync-run ID and
+`Succeeded` or `Unchanged`. Responses use the normal problem shape for:
+
+- `401 admin_unauthorized`
+- `404 admin_sync_disabled`
+- `409 sync_already_running`
+- `429 rate_limit_exceeded`
+- `503 sync_failed`
+
+The response never contains the configured token, raw upstream payloads, SQL,
+connection details, or internal exception text.

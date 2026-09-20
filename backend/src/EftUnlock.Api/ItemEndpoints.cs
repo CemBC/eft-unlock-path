@@ -24,7 +24,7 @@ public static class ItemEndpoints
             };
         }).WithName("GetUnlockPath").WithSummary("Get the prerequisite DAG for one quest-gated option")
             .WithDescription("Uses persisted option IDs. Omit offerId only when the item has one option. Additional gates remain metadata; cycles are skipped and counted, never interpreted as requirements.")
-            .Produces<UnlockPathResponse>(), true);
+            .Produces<UnlockPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
 
         Document(app.MapGet("/api/items", async (string? search, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
@@ -37,7 +37,7 @@ public static class ItemEndpoints
             return Results.Ok(await queries.SearchAsync(search, count, ct));
         }).WithName("SearchItems").WithSummary("Search regular-mode item names")
             .WithDescription("Case-insensitive literal substring search in local data. Stable ordering; includes zero-unlock items. questGatedUnlockCount matches distinct persisted options.")
-            .Produces<ItemSearchResponse>(), false);
+            .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
 
         Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, ItemQueryService queries, CancellationToken ct) =>
         {
@@ -47,13 +47,13 @@ public static class ItemEndpoints
             return result is null ? ApiErrors.Problem(404, "item_not_found", "Item not found") : Results.Ok(result);
         }).WithName("GetUnlockOptions").WithSummary("List quest-gated trader options for an item")
             .WithDescription("Known items without options return an empty array. MoneySale has no external offer ID; Barter retains it. offerId resolves uniquely through unlock-path.")
-            .Produces<UnlockOptionsResponse>(), true);
+            .Produces<UnlockOptionsResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
     }
 
     private static void Document(RouteHandlerBuilder endpoint, bool notFound)
     {
         endpoint.WithTags("Items").Produces<PublicApiProblem>(400, "application/problem+json")
-            .Produces<PublicApiProblem>(500, "application/problem+json").Produces<PublicApiProblem>(503, "application/problem+json");
+            .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(500, "application/problem+json").Produces<PublicApiProblem>(503, "application/problem+json");
         if (notFound) endpoint.Produces<PublicApiProblem>(404, "application/problem+json");
     }
     private static bool TryId(string value, out long id) => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;

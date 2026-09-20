@@ -146,8 +146,11 @@ The pure mapper produces external-ID import records and diagnostics; any mapping
 error withholds the import candidate. Missing English translations retain the
 source text with a warning. See `docs/DATA_SOURCES.md` for the exact policy.
 Fixture and fake-HTTP tests require neither a live upstream nor PostgreSQL.
-The transactional sync service is implemented and explicitly invocable through
-DI; scheduling and a protected admin endpoint remain deferred to Phase 10.
+The transactional sync service runs on a configuration-driven 24-hour production
+schedule and through the protected `POST /api/admin/sync` operator endpoint.
+Neither startup nor public reads wait for upstream availability. See
+[`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) for deployment
+configuration, migrations, initial synchronization, probes, and rollback.
 
 Contract tests generate and inspect OpenAPI, writing a copy to
 `backend/tests/EftUnlock.Api.Tests/bin/Debug/net10.0/openapi-v1.json`:
@@ -188,3 +191,19 @@ npm run build
 ```
 
 The frontend production output is written to `frontend/dist/`.
+
+## Production deployment preparation
+
+Production startup requires a PostgreSQL connection string, explicit allowed
+host names, and an enabled admin sync token of at least 32 characters. The API
+does not migrate the database automatically. Apply reviewed migrations as a
+separate deployment step, then let the non-blocking scheduler perform the first
+sync or trigger it with the protected operator endpoint. `GET /health/live` is
+process-only; `GET /health/ready` verifies PostgreSQL and the presence of a
+successful local dataset without contacting the Tarkov API.
+
+Use `frontend/.env.production.example` as the safe production frontend template.
+`VITE_API_BASE_URL` is public build-time configuration and must never contain a
+secret. Full environment variables, proxy/CORS settings, build commands, and the
+production-readiness checklist are documented in
+[`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md).
