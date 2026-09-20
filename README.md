@@ -75,8 +75,9 @@ Do not ask Codex to implement the whole project in one task.
 
 ## Local development
 
-Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is not required until
-Phase 2; the backend currently exposes only its liveness endpoint.
+Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is needed for database
+operations; build, model tests, migration generation, and liveness work offline.
+The backend currently exposes only its liveness endpoint.
 
 Start the backend from the repository root:
 
@@ -86,6 +87,41 @@ dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj
 
 The backend listens at `http://localhost:5080`; check liveness at
 `http://localhost:5080/health/live`.
+
+Configure PostgreSQL in the shell before using persistence (replace placeholders
+with your local credentials; do not commit them):
+
+```powershell
+$env:ConnectionStrings__Postgres = 'Host=localhost;Port=5432;Database=eft_unlock;Username=YOUR_LOCAL_USER;Password=YOUR_LOCAL_PASSWORD'
+```
+
+`backend/.env.example` documents this setting; `.env` files are not loaded
+automatically. The API reads `ConnectionStrings:Postgres` from ASP.NET Core
+configuration and registers a scoped `UnlockDbContext`. Missing configuration
+fails when persistence is resolved, while process liveness remains independent.
+Startup does not connect, migrate, or synchronize data.
+
+Restore the pinned EF tool and inspect the initial migration from the root:
+
+```powershell
+dotnet tool restore
+dotnet ef migrations list --no-connect --project backend/src/EftUnlock.Infrastructure
+dotnet ef migrations script --project backend/src/EftUnlock.Infrastructure
+dotnet ef migrations has-pending-model-changes --project backend/src/EftUnlock.Infrastructure
+```
+
+The design-time factory uses `ConnectionStrings__Postgres` when set, otherwise
+a credential-free localhost placeholder for offline schema generation. It does
+not read API appsettings. After reviewing the SQL, apply to your local development
+database explicitly:
+
+```powershell
+dotnet ef database update --project backend/src/EftUnlock.Infrastructure
+```
+
+Never point this development command at production. Model tests inspect Npgsql
+metadata and migration SQL without a live database; database execution and
+transactional sync tests belong to later integration work.
 
 Install and start the frontend in a second terminal:
 
