@@ -8,6 +8,9 @@ export type QuestFlowNodeData = {
   hasTraderRequirements: boolean
   minPlayerLevel: number | null
   traderName: string | null
+  onSelect?: (taskId: string) => void
+  onHover?: (taskId: string | null) => void
+  onFocus?: (taskId: string | null) => void
 }
 
 export type QuestFlowEdgeData = { requiredStatuses: string[] }
@@ -20,7 +23,7 @@ function compareTaskIds(left: string, right: string): number {
     const b = BigInt(right)
     return a < b ? -1 : a > b ? 1 : 0
   } catch {
-    return left.localeCompare(right)
+    return left < right ? -1 : left > right ? 1 : 0
   }
 }
 
@@ -38,16 +41,45 @@ export function toFlowGraph(response: UnlockPathResponse): { nodes: QuestFlowNod
     tasksByDepth.set(task.dependencyDepth, layer)
   }
 
+  const layers = [...tasksByDepth.entries()].sort(([a], [b]) => a - b)
+  for (const [, tasks] of layers) tasks.sort((a, b) => compareTaskIds(a.id, b.id))
+
+  // Only direct returned edges inform visual ordering, including edges that skip
+  // layers. No traversal or depth calculation takes place here.
+  const prerequisites = new Map<string, string[]>()
+  const dependents = new Map<string, string[]>()
+  for (const edge of response.graph.edges) {
+    prerequisites.set(edge.toTaskId, [...(prerequisites.get(edge.toTaskId) ?? []), edge.fromTaskId])
+    dependents.set(edge.fromTaskId, [...(dependents.get(edge.fromTaskId) ?? []), edge.toTaskId])
+  }
+  const ranks = new Map<string, number>()
+  const updateRanks = (tasks: QuestGraphNode[]) => tasks.forEach((task, index) => ranks.set(task.id, index - (tasks.length - 1) / 2))
+  for (const [, tasks] of layers) updateRanks(tasks)
+  const sweep = (orderedLayers: typeof layers, neighbors: Map<string, string[]>) => {
+    for (const [, tasks] of orderedLayers) {
+      const previous = new Map(tasks.map((task, index) => [task.id, index]))
+      const centers = new Map(tasks.map((task) => {
+        const positions = (neighbors.get(task.id) ?? []).flatMap((id) => ranks.has(id) ? [ranks.get(id)!] : [])
+        return [task.id, positions.length ? positions.reduce((sum, rank) => sum + rank, 0) / positions.length : ranks.get(task.id)!]
+      }))
+      tasks.sort((a, b) => centers.get(a.id)! - centers.get(b.id)! || previous.get(a.id)! - previous.get(b.id)!)
+      updateRanks(tasks)
+    }
+  }
+  for (let pass = 0; pass < 4; pass++) {
+    sweep(layers, dependents)
+    sweep([...layers].reverse(), prerequisites)
+  }
+
   const maxDepth = Math.max(0, ...tasksByDepth.keys())
   const nodes: QuestFlowNode[] = []
-  for (const [depth, tasks] of [...tasksByDepth.entries()].sort(([a], [b]) => a - b)) {
-    tasks.sort((a, b) => compareTaskIds(a.id, b.id))
-    const layerHeight = tasks.length * 170
+  for (const [depth, tasks] of layers) {
     tasks.forEach((task, index) => {
       nodes.push({
         id: task.id,
         type: 'quest',
-        position: { x: (maxDepth - depth) * 340, y: index * 170 - layerHeight / 2 },
+        // Matches the bounded card dimensions in styles.css: 280 x 180 px.
+        position: { x: (maxDepth - depth) * 400, y: (index - (tasks.length - 1) / 2) * 230 },
         data: {
           task,
           label: task.name,
