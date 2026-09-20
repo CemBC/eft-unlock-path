@@ -14,10 +14,10 @@ export function QuestDetails({ task, graph, onClose }: { task: QuestGraphNode | 
   const wikiUrl = safeWikiUrl(task?.wikiUrl ?? null)
 
   return (
-    <aside className="quest-details" aria-label="Quest details">
-      {!task ? <p className="quiet">Select a quest to view its requirements.</p> : <>
+    <aside className="quest-details" aria-label="Quest details" aria-live="polite">
+      {!task ? <><h3 id="quest-details-heading">Quest details</h3><p className="quiet">Select a quest to view its requirements.</p></> : <>
         <div className="detail-heading">
-          <div><p className="eyebrow">Selected quest</p><h3>{task.name}</h3></div>
+          <div><p className="eyebrow">Selected quest</p><h3 id="quest-details-heading">{task.name}</h3></div>
           <button type="button" className="secondary-button" onClick={onClose} aria-label="Close quest details">Close</button>
         </div>
         {task.isUnlockTask && <p className="eyebrow">Unlock quest</p>}

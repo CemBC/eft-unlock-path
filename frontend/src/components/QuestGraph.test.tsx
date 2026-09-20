@@ -43,7 +43,7 @@ describe('QuestGraph', () => {
     expect(screen.getByText('No prerequisite edges remain in this graph after cycle handling.')).toBeDefined()
     expect(screen.getByText(/Additional availability gates exist/)).toBeDefined()
     expect(screen.getByText(/backend omitted 1 cycle-causing edge/)).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Final quest, unlock task' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     expect(screen.getByText('Selected quest')).toBeDefined()
     expect(screen.getByRole('heading', { name: 'Final quest' })).toBeDefined()
   })
@@ -71,7 +71,7 @@ const detailedResponse: UnlockPathResponse = {
 describe('quest detail interactions', () => {
   it('shows exact trader requirements, statuses, opaque global values, dialogue references, and wiki', () => {
     render(<QuestGraph result={detailedResponse} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Final quest, unlock task' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     const panel = within(screen.getByRole('complementary', { name: 'Quest details' }))
     expect(panel.getByText(/Mechanic: reputation/).textContent).toContain('>= 0.3')
     expect(panel.getByText('Earlier quest')).toBeDefined()
@@ -90,13 +90,13 @@ describe('quest detail interactions', () => {
 
   it('updates and highlights selection, retains it on ordinary rerenders, and clears on background click', () => {
     const { rerender } = render(<QuestGraph result={detailedResponse} />)
-    const final = screen.getByRole('button', { name: 'Final quest, unlock task' })
+    const final = screen.getByRole('button', { name: /^Final quest, unlock task/ })
     fireEvent.click(final)
     expect(final.getAttribute('aria-pressed')).toBe('true')
     expect(final.className).toContain('unlock-task')
     rerender(<QuestGraph result={{ ...detailedResponse }} />)
     expect(screen.getByRole('heading', { name: 'Final quest' })).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'Earlier quest' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Earlier quest/ }))
     expect(screen.getByRole('heading', { name: 'Earlier quest' })).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Final quest' })).toBeNull()
     expect(final.getAttribute('aria-pressed')).toBe('false')
@@ -107,7 +107,7 @@ describe('quest detail interactions', () => {
 
   it.each(['item', 'offer'] as const)('clears a selected quest when the %s changes, even if task IDs are shared', (field) => {
     const { rerender } = render(<QuestGraph result={detailedResponse} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Final quest, unlock task' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     rerender(<QuestGraph result={{ ...detailedResponse, [field]: { ...detailedResponse[field], id: '99' } }} />)
     expect(screen.queryByRole('heading', { name: 'Final quest' })).toBeNull()
     expect(screen.getByText('Select a quest to view its requirements.')).toBeDefined()
@@ -115,8 +115,8 @@ describe('quest detail interactions', () => {
 
   it('previews hover and keyboard focus without replacing the clicked quest details', () => {
     render(<QuestGraph result={detailedResponse} />)
-    const final = screen.getByRole('button', { name: 'Final quest, unlock task' })
-    const earlier = screen.getByRole('button', { name: 'Earlier quest' })
+    const final = screen.getByRole('button', { name: /^Final quest, unlock task/ })
+    const earlier = screen.getByRole('button', { name: /^Earlier quest/ })
     const preview = screen.getByRole('status', { name: 'Quest preview' })
     fireEvent.click(final)
     fireEvent.mouseEnter(earlier)
@@ -135,14 +135,14 @@ describe('quest detail interactions', () => {
 
   it('does not turn non-web wiki URLs into executable links', () => {
     render(<QuestGraph result={{ ...detailedResponse, graph: { ...detailedResponse.graph, nodes: detailedResponse.graph.nodes.map((node) => ({ ...node, wikiUrl: 'javascript:alert(1)' })) } }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Final quest, unlock task' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('previews another hovered quest while the clicked quest retains focus and pinned details', () => {
     render(<QuestGraph result={detailedResponse} />)
-    const final = screen.getByRole('button', { name: 'Final quest, unlock task' })
-    const earlier = screen.getByRole('button', { name: 'Earlier quest' })
+    const final = screen.getByRole('button', { name: /^Final quest, unlock task/ })
+    const earlier = screen.getByRole('button', { name: /^Earlier quest/ })
     const preview = screen.getByRole('status', { name: 'Quest preview' })
     fireEvent.focus(final)
     fireEvent.click(final)
@@ -151,5 +151,14 @@ describe('quest detail interactions', () => {
     expect(screen.getByRole('heading', { name: 'Final quest' })).toBeDefined()
     fireEvent.mouseLeave(earlier)
     expect(preview.textContent).toContain('Final quest')
+  })
+
+  it.each(['Enter', ' '])('selects a focused graph node with %s', (key) => {
+    render(<QuestGraph result={detailedResponse} />)
+    const earlier = screen.getByRole('button', { name: /^Earlier quest/ })
+    earlier.focus()
+    fireEvent.keyDown(earlier, { key })
+    expect(earlier.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Earlier quest' })).toBeDefined()
   })
 })
