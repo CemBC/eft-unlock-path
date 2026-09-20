@@ -171,3 +171,47 @@ Log:
 - failure reason.
 
 Expose the time of the last successful sync in a health/status endpoint.
+
+## Phase 4 implementation
+
+`Infrastructure/Sync/SyncService` is a scoped, explicitly invoked service. It is
+registered in DI but has no startup, scheduled, HTTP, or public request trigger.
+It fetches all seven datasets using TarkovJsonClient, calls ImportMapper, rejects
+invalid candidates, and coalesces duplicate money keys before persistence.
+
+A PostgreSQL session advisory lock (741904031) serializes writers across processes
+from before fetch until completion. Use a dedicated scoped DbContext for a run.
+The Running SyncRun is saved first. All domain reconciliation, raw snapshots, and
+successful terminal metadata commit in one EF transaction. On error, transaction
+disposal rolls back, the change tracker is cleared, and failure metadata is saved
+outside that transaction with a separate five-second cancellation budget. Caller
+cancellation is recorded where possible and propagated. If the DB itself is
+unavailable, failure metadata cannot be guaranteed. No exception bodies or
+connection strings are persisted; diagnostics store codes/counts.
+
+The client capture wrapper retains the full response JSON, source URL and UTC
+fetch time without expanding the upstream DTO projection. Each successful run,
+including no-change runs, stores seven SourceSnapshots. Snapshot hashes use JSON
+with recursively sorted object properties; array order and numeric spelling are
+preserved. A versioned hash of endpoint/hash pairs is stored in SyncRuns. A match
+against the latest Succeeded/Unchanged run skips all domain reconciliation and
+records Unchanged. Mapping and safety validation still run before that check.
+Raw source changes can trigger reconciliation even if retained domain facts do
+not change. Snapshot retention and application cache invalidation are deferred;
+there is no application data cache yet.
+
+Completeness safety floors require at least 100 items, 100 tasks and five traders,
+nonempty English dictionaries, and a nonempty barter source collection. Required
+fields and references remain the Phase 3 parser/mapper's responsibility. These
+floors reject the checked-in reduced fixtures and empty payloads; they cannot
+prove that a syntactically valid upstream dataset has not been partially reduced.
+There is no authoritative upstream total-count/atomic-revision manifest in the
+captured contract. Tests explicitly lower the floors for offline fixtures; never
+use those fixture settings for production replacement imports.
+
+Surviving entity/offer/requirement keys retain internal IDs. Requirements reconcile
+by task pair, task/condition ID, or the trader requirement policy in DATABASE.md.
+Dialogue joins reconcile by condition/trader PK. Missing relations and offers are
+deleted before missing tasks, then missing items/traders, all in the transaction.
+Only regular-mode rows are reconciled. Empty requirement and gated-offer sets are
+valid removals when the complete source passes validation.

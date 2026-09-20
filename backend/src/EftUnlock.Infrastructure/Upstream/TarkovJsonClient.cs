@@ -82,7 +82,11 @@ public sealed class TarkovJsonClient
                     deadline.Token.ThrowIfCancellationRequested();
                     var payload = SourceJson.Parse<T>(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length)), endpoint);
                     deadline.Token.ThrowIfCancellationRequested();
-                    return new("regular", payload);
+                    return new("regular", payload)
+                    {
+                        Capture = new(new Uri(http.BaseAddress!, endpoint).AbsoluteUri,
+                            System.Text.Encoding.UTF8.GetString(bytes.GetBuffer(), 0, checked((int)bytes.Length)), DateTimeOffset.UtcNow)
+                    };
                 }
                 catch (HttpRequestException exception)
                 {

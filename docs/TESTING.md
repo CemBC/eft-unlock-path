@@ -141,3 +141,21 @@ The task is done when:
 - build/test commands run,
 - docs are updated if behavior changed,
 - remaining limitations are stated.
+
+## Phase 4 PostgreSQL lifecycle test
+
+Set `EFT_SYNC_TEST_POSTGRES` in the test process environment to a **local test-role**
+connection string with CREATE DATABASE permission, then run:
+
+```powershell
+dotnet test backend/EftUnlock.slnx --filter FullyQualifiedName~SyncPersistenceTests
+```
+
+The test accepts only localhost, 127.0.0.1 or ::1, creates a unique
+`eft_sync_test_<guid>` database, applies the real EF migration, and drops only that
+database on disposal. It never migrates or deletes the database supplied in the
+connection string. Do not provide production credentials or a forwarded production
+connection. No SQLite/in-memory provider substitutes for PostgreSQL behavior.
+Without the variable the test is explicitly skipped. Offline candidate/hash tests
+remain active. A trigger rejects snapshot insertion after domain changes to prove
+transaction rollback; fresh contexts compare all domain rows including IDs.

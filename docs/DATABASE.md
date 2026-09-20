@@ -344,3 +344,14 @@ Recommended approach:
 6. commit.
 
 Do not truncate production tables before successfully validating new input.
+
+### Phase 4 trader-requirement reconciliation key
+
+The Phase 2 table deliberately has no unique constraint for trader requirements.
+For synchronization, use `(TaskId, SourceRequirementId)` when the source ID is
+non-null. Mutable trader/type/comparator/value facts update on that identity.
+For a null source ID, use `(TaskId, TraderId, RequirementType, CompareMethod, Value)`;
+there is no evidence for continuity when one of those facts changes. Collapse
+identical candidate duplicates and reject conflicting facts under the same
+non-null source ID. Remove absent keys transactionally. This is an application
+reconciliation policy and does not change the Phase 2 schema.
