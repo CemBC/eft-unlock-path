@@ -1,0 +1,18 @@
+import type { ApiClientError } from './client'
+
+const messages: Record<string, string> = {
+  backend_unavailable: 'The backend is unavailable. Check that the local API is running and try again.',
+  data_not_initialized: 'Game data has not been imported yet. Try again after the first data sync.',
+  item_not_found: 'This item is no longer available in the local data.',
+  unlock_option_not_found: 'This unlock option is no longer available. Reload the trader options and choose again.',
+  offer_selection_required: 'Choose a trader unlock option before loading the quest path.',
+  invalid_response: 'The backend returned an unexpected response. Try again.',
+  invalid_search: 'Enter an item name between 1 and 100 characters.',
+  invalid_item_id: 'The selected item identifier is invalid.',
+  invalid_offer_id: 'The selected unlock option identifier is invalid.',
+  internal_error: 'The backend could not complete the request. Try again.',
+}
+
+export function errorMessage(error: ApiClientError): string {
+  return messages[error.code] ?? 'The request could not be completed. Try again.'
+}

@@ -55,6 +55,18 @@ describe('typed API client', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not json', { status: 200 })))
     await expect(searchItems('case')).rejects.toMatchObject({ code: 'invalid_response', status: 200 })
   })
+
+  it('rejects valid JSON whose shape does not match the endpoint contract', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ items: [{ id: 'missing-fields' }] })))
+    await expect(searchItems('case')).rejects.toMatchObject({ code: 'invalid_response', status: 200 })
+  })
+
+  it('uses a safe fallback for malformed and non-JSON Problem Details', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ title: { private: 'detail' }, code: 42 }), { status: 500 })))
+    await expect(searchItems('case')).rejects.toMatchObject({ code: 'request_failed', status: 500, title: 'Request failed (500)' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>proxy failure</html>', { status: 502 })))
+    await expect(searchItems('case')).rejects.toMatchObject({ code: 'request_failed', status: 502, title: 'Request failed (502)' })
+  })
 })
 
 

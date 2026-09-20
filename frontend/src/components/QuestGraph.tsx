@@ -38,10 +38,11 @@ function QuestGraphView({ result }: { result: UnlockPathResponse }) {
       </div>
       <div className="graph-workspace">
       <div className="graph-column">
+      <p className="sr-only" id="graph-help">Use Tab to focus quest nodes. Press Enter or Space to select a quest and show its details.</p>
       <div className="quest-preview" role="status" aria-label="Quest preview">
         {previewTask ? <><strong>{previewTask.name}</strong><span>{previewTask.trader?.name ?? 'Trader not listed'}</span><span>{previewTask.minPlayerLevel === null ? 'Minimum level not listed' : `Player Lv ${previewTask.minPlayerLevel}`}</span>{previewTask.hasTraderRequirements && <span>Trader requirements</span>}</> : <span className="quiet">Hover or focus a quest for a preview. Select it to view all requirements.</span>}
       </div>
-      <div className="graph-viewport" role="region" aria-label="Interactive quest graph">
+      <div className="graph-viewport" role="region" aria-label="Interactive quest graph" aria-describedby="graph-help">
         <ReactFlow
           nodes={nodes}
           edges={edges}
