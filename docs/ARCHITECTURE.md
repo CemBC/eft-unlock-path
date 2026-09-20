@@ -114,9 +114,9 @@ API/detail panel must disclose their presence and mark the path as partial with
 additional gates, even if the quest DAG has no edges. Do not claim player
 availability, name unknown counters, or invent dialogue steps.
 
-The existing API_CONTRACTS.md examples do not yet expose these conditions; their
-extension and matching UI wording are required before those features ship.
-This decision finalizes persistence, not API implementation. No remaining
+Phase 5 exposes these conditions for unlock options; Phase 6 exposes them for
+every reachable graph task, with partial-graph metadata in API_CONTRACTS.md.
+Matching UI wording remains required when the frontend is implemented. No remaining
 Phase 1.5 data-model blocker prevents Phase 2; full-dataset uniqueness and unknown
 gate meanings are handled by the explicit reconciliation and disclosure policies.
 

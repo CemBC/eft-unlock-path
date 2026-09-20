@@ -9,8 +9,8 @@ Exact URLs can change during implementation, but behavior should remain stable.
 
 Search target items.
 
-Phase 5 implements this route and `unlock-options` below. Other routes in this
-document remain planned. Public reads use only the local regular-mode database.
+Phase 5 implements this route and `unlock-options`; Phase 6 implements
+`unlock-path`. Other routes remain planned. Public reads use only the local regular-mode database.
 All internal IDs are positive decimal strings; `tarkovId` is the upstream ID.
 
 Query:
@@ -141,7 +141,12 @@ items return 404. Malformed/nonpositive item IDs return 400. Both routes return
 
 ## GET /api/items/{itemId}/unlock-path
 
-May accept an `offerId` when multiple quest-gated offers exist.
+Implemented in Phase 6. `offerId` is the positive decimal internal option ID
+returned by Phase 5, for either source type. It must belong to this regular-mode
+item. When omitted, a sole option is selected; multiple options return 400.
+An unknown item, absent option, option belonging to another item, or item with no
+options returns 404. Malformed/nonpositive IDs return 400. An uninitialized local
+dataset returns 503. Errors use Problem Details. Cycles alone do not fail a request.
 
 Example:
 
@@ -211,6 +216,34 @@ Response:
 `dependencyDepth` is the longest prerequisite-path distance from the target
 quest (target = 0); shared ancestors take the maximum across all paths, as defined
 in `GRAPH_SPEC.md`. MVP edges have no requirement grouping field.
+
+Phase 6 extends the illustrative response above as follows:
+
+- `item` is the full Phase 5 ItemSummary (`id`, `tarkovId`, `name`, `shortName`, `iconUrl`).
+- `offer.id` equals the selected Phase 5 `offerId`; offer context also includes
+  `sourceType`, nullable `externalOfferId`, and `currencyItem` with the same meaning
+  as in unlock-options. A barter has its upstream ID; a money sale does not.
+- `unlockTask` uses the Phase 5 UnlockTaskSummary, including `tarkovId`,
+  `minPlayerLevel`, `wikiUrl`, and `additionalRequirements` for the target.
+- Every graph node includes `tarkovId`, `hasTraderRequirements`, and
+  `additionalRequirements` using the Phase 5 gate shape. This includes ancestors.
+  Trader requirements also include nullable `sourceRequirementId`. Every trader
+  summary includes its internal `id`, `tarkovId`, and name; task owner may be null.
+- `graph.metadata` contains `hasAdditionalGates`, `isPartial`, and
+  `skippedCycleEdgeCount`. Additional gates anywhere in the reachable graph make
+  `hasAdditionalGates` and `isPartial` true. A skipped cycle also makes `isPartial`
+  true. False is not a claim of player availability or a generic quest guide.
+
+Only explicit TaskPrerequisites form edges, directed prerequisite -> dependent.
+Status arrays are preserved in source order, including `active` and `failed`;
+they are not rewritten to completion requirements. Trader requirements and opaque
+variable/dialogue gates are metadata, never edges or inferred quest relationships.
+
+Nodes sort by dependencyDepth descending, then numeric internal task ID. Edges
+sort by numeric fromTaskId, then numeric toTaskId. Traversal visits prerequisites
+by numeric task ID so cycle-edge selection is deterministic. Trader requirements
+sort by internal requirement ID; additional gates and dialogue traders retain the
+Phase 5 ordering. No visual positions or player progress state are returned.
 
 ## GET /api/tasks/{taskId}/graph
 

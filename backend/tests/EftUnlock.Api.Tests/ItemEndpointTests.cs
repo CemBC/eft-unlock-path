@@ -141,14 +141,14 @@ public sealed class ItemEndpointTests
         Assert.Equal((int)status, JsonNode.Parse(await response.Content.ReadAsStringAsync())!["status"]!.GetValue<int>());
     }
 
-    private sealed class OutageHandler : HttpMessageHandler
+    internal sealed class OutageHandler : HttpMessageHandler
     {
         public int Calls { get; private set; }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         { Calls++; throw new HttpRequestException("Simulated upstream outage"); }
     }
 
-    private sealed class QueryCommands : DbCommandInterceptor
+    internal sealed class QueryCommands : DbCommandInterceptor
     {
         public List<string> Sql { get; } = [];
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
@@ -175,7 +175,7 @@ public sealed class ItemEndpointTests
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json[request.RequestUri!.Segments.Last()].ToJsonString()) });
     }
 
-    private sealed class QueryDatabase(string admin, string name, string connection) : IAsyncDisposable
+    internal sealed class QueryDatabase(string admin, string name, string connection) : IAsyncDisposable
     {
         public static async Task<QueryDatabase> Create()
         {

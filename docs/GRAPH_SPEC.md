@@ -186,3 +186,26 @@ Edges:
 - C -> D
 
 A appears exactly once.
+
+## Phase 6 implementation
+
+`PrerequisiteGraphBuilder` is a pure in-memory engine. An explicit DFS stack and
+Unvisited/Visiting/Visited states avoid runtime call-stack limits. Back edges to
+Visiting tasks produce diagnostics and are skipped; edges to Visited tasks remain,
+allowing shared ancestors. Reverse DFS finish order propagates maximum distances
+through the retained DAG. Depth is not assigned permanently on first discovery.
+Status arrays are copied unchanged. Sorting is described in API_CONTRACTS.md.
+
+`GraphQueryService` resolves one item/offer and loads the regular prerequisite
+adjacency in one query. The MVP catalog is small; memory is proportional to its
+edge count, without arbitrary path truncation. Only reachable task IDs are used
+for batched task, trader-requirement, global-variable and dialogue/trader reads.
+A populated HTTP request uses eight read queries including readiness, independent
+of graph depth. A repeatable-read transaction keeps graph/context/metadata on one
+committed dataset. All reads are no-tracking and cancellable; traversal observes
+cancellation too. No upstream HTTP or recursive DB queries are involved.
+
+Cycle diagnostics are logged internally with task/offer IDs. The public response
+includes the skipped-edge count and marks the graph partial when cycles were
+removed or any reachable task has additional gates. No global variable meanings,
+dialogue actions, quest grouping, or user availability are inferred.

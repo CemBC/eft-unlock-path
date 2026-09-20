@@ -172,3 +172,15 @@ options, source identities, additional gates, errors, and reads after an upstrea
 outage. A command interceptor verifies a fixed five read commands for populated
 unlock options (readiness, item, offers, global gates, dialogue gates/traders),
 with no prerequisite-table query. No test relies on live upstream HTTP.
+
+## Phase 6 graph tests
+
+`PrerequisiteGraphBuilderTests` covers roots, chains, the diamond DAG, unequal
+shared-ancestor depths (including propagation beyond the shared ancestor), status
+preservation, cycles/self-cycles, deterministic output, cancellation, and a
+20,000-node malformed cyclic chain without recursive call-stack use.
+`GraphEndpointTests` uses the existing local-only disposable PostgreSQL harness
+and Phase 4 fixture imports. It verifies MoneySale/Barter selection, unknown or
+ambiguous selections, ancestor gates and trader metadata, eight batched reads,
+cycle logging/safe responses, and upstream-independent HTTP requests.
+Run the full suite with `EFT_SYNC_TEST_POSTGRES` configured as described above.
