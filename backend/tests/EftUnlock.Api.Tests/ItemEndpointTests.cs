@@ -126,6 +126,8 @@ public sealed class ItemEndpointTests
         using var outage = new OutageHandler();
         await using var app = database.App(outage);
         using var http = app.CreateClient();
+        using var readiness = await http.GetAsync("/health/ready");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, readiness.StatusCode);
         await Problem(http, "/api/items?search=case", HttpStatusCode.ServiceUnavailable);
         await Problem(http, "/api/items/1/unlock-options", HttpStatusCode.ServiceUnavailable);
         Assert.Equal(0, outage.Calls);

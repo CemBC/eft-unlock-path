@@ -2,11 +2,15 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
+using System.Threading.RateLimiting;
 
 namespace EftUnlock.Api;
 
 public static class PublicApiConfiguration
 {
+    public const string PublicRateLimitPolicy = "public-reads";
+    public const string AdminRateLimitPolicy = "admin-sync";
+
     public static void AddPublicApi(this WebApplicationBuilder builder)
     {
         builder.Services.ConfigureHttpJsonOptions(options =>
@@ -14,6 +18,24 @@ public static class PublicApiConfiguration
             options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
             options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.Never;
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+        });
+        builder.Services.AddOptions<ApiRateLimitOptions>().Bind(builder.Configuration.GetSection("RateLimits"))
+            .Validate(x => x.IsValid(), "Invalid RateLimits configuration.").ValidateOnStart();
+        builder.Services.AddRateLimiter(options =>
+        {
+            var limits = builder.Configuration.GetSection("RateLimits").Get<ApiRateLimitOptions>() ?? new();
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, token) =>
+            {
+                if (!context.HttpContext.Response.HasStarted)
+                    await ApiErrors.Problem(429, "rate_limit_exceeded", "Too many requests").ExecuteAsync(context.HttpContext);
+            };
+            options.AddPolicy(PublicRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.PublicPermitLimit, Window = limits.PublicWindow, QueueLimit = 0 }));
+            options.AddPolicy(AdminRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminPermitLimit, Window = limits.AdminWindow, QueueLimit = 0 }));
         });
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         {
