@@ -123,6 +123,15 @@ Never point this development command at production. Model tests inspect Npgsql
 metadata and migration SQL without a live database; database execution and
 transactional sync tests belong to later integration work.
 
+The Phase 3 upstream client is registered but not invoked by startup or public
+requests. `TarkovJson` in appsettings (or `TarkovJson__*` environment variables)
+configures its base URL, timeout, bounded retries, and response-size limit.
+The pure mapper produces external-ID import records and diagnostics; any mapping
+error withholds the import candidate. Missing English translations retain the
+source text with a warning. See `docs/DATA_SOURCES.md` for the exact policy.
+Fixture and fake-HTTP tests require neither a live upstream nor PostgreSQL.
+Database synchronization is deferred to Phase 4.
+
 Install and start the frontend in a second terminal:
 
 ```powershell

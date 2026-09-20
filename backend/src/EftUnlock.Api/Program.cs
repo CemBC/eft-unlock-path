@@ -1,7 +1,13 @@
 using EftUnlock.Infrastructure.Persistence;
+using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOptions<TarkovJsonOptions>()
+    .Bind(builder.Configuration.GetSection("TarkovJson"))
+    .Validate(options => options.IsValid(), "Invalid TarkovJson configuration.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<TarkovJsonClient>();
 builder.Services.AddDbContext<UnlockDbContext>(options =>
 {
     var connection = builder.Configuration.GetConnectionString("Postgres");

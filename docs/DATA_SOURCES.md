@@ -479,6 +479,66 @@ their task/type. No variable catalog, inferred quest edges, or player state is
 introduced. Existing API examples omit these gates; extend the contract before
 API/UI implementation. This is not a Phase 2 persistence blocker.
 
+## Phase 3 implementation boundary
+
+`Infrastructure/Upstream/TarkovJsonClient` is the sole HTTP integration boundary.
+Its seven typed methods fetch only regular-mode base data and English locales.
+It is registered with `AddHttpClient`; no startup task or public endpoint invokes
+it. `TarkovJson` configuration supplies the base URL, a 15-second total timeout,
+two retries, a 250 ms retry delay, and a 64 MiB response limit by default.
+The timeout covers attempts, delays, and body reads. Transport/read failures,
+HTTP 408, 429 and 5xx are retried within that deadline. Other HTTP errors, invalid
+JSON, and oversized responses are not retried. Caller cancellation propagates;
+timeout and HTTP/transport failures expose endpoint and failure metadata without
+including response bodies. Retry attempts use structured logs.
+
+`SourceJson` parses case-sensitive camel-case fields and dictionary keys. It
+rejects duplicate JSON properties, wrong types, missing required members, and
+invalid/null required data with `SourcePayloadException`. Unused upstream
+fields are ignored. DTOs project only the captured fields needed by the MVP;
+barter costs, output quantities, prices, and trader commerce/tier arrays are not
+part of the import projection. Source null `taskUnlock` means an ungated offer;
+an absent `taskUnlock` is a parsing error, not an ungated offer.
+
+Localization uses the exact captured paths for task/trader names and item
+names/short names. These paths must appear with the same case in `translations`.
+Unrelated translation paths are ignored. A non-empty English dictionary value
+replaces the source string using ordinal, case-sensitive lookup. If the key is
+missing, null, or empty, the original source string is retained verbatim and a
+`MissingTranslation` warning identifies its location. This fallback can retain
+an unresolved localization key; it is not represented as verified English.
+An absent required name or missing required translation path is an error.
+
+`ImportMapper` is pure and returns `ImportResult`: typed external-ID records
+plus diagnostics (severity, code, location, message). Any error returns no import
+data, preventing accidental use of a partial candidate. Errors include malformed
+requirements, unknown additional requirement types, mismatched dictionary/entity
+IDs, unresolved references, conflicting condition/barter IDs, and mixed or
+unsupported mode provenance. Mode comes from the fetched endpoint wrapper, not
+an invented payload property. All seven wrappers must be `regular`, and all
+operational references must resolve within their supplied regular collections.
+The payloads cannot independently prove their game mode.
+
+Global-variable conditions preserve opaque IDs, comparators, and decimal values.
+Dialogue conditions remain even with no traders; duplicate trader occurrences
+produce one join reference. Identical additional conditions may collapse;
+conflicting facts for the same task/type/condition ID invalidate the candidate.
+Only `taskRequirements` produces prerequisite records. Repeated prerequisite
+pairs are diagnosed as errors without inventing grouping or merging statuses.
+
+Money offers expose the six-field `MoneySaleKey` using external IDs. Duplicate
+money keys generate warnings and retain all projected rows and their BuyLimit
+values. They are **not** coalesced here. Phase 4 must perform the documented
+coalescing/reconciliation before writing rows. Import records inherit the common
+mode from `ImportData`; the writer will resolve internal PKs and assign operational
+timestamps. No category mapping is invented from uncaptured fields.
+
+Mapper success establishes the supported shapes and reference consistency, not
+that an input is a complete replacement snapshot. Phase 4 remains responsible
+for full-candidate completeness checks, raw snapshot retention, hashing,
+transactional writes, reconciliation, and last-known-good behavior. The reduced
+fixtures remain offline tests and must never be used as replacement datasets.
+
 ## References
 
 - https://json.tarkov.dev/endpoints
