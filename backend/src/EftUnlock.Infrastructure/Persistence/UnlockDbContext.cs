@@ -1,0 +1,107 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace EftUnlock.Infrastructure.Persistence;
+
+public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) : DbContext(options)
+{
+    public DbSet<Item> Items => Set<Item>();
+    public DbSet<Trader> Traders => Set<Trader>();
+    public DbSet<QuestTask> Tasks => Set<QuestTask>();
+    public DbSet<TaskPrerequisite> TaskPrerequisites => Set<TaskPrerequisite>();
+    public DbSet<TaskTraderRequirement> TaskTraderRequirements => Set<TaskTraderRequirement>();
+    public DbSet<TraderOffer> TraderOffers => Set<TraderOffer>();
+    public DbSet<TaskGlobalVariableRequirement> TaskGlobalVariableRequirements => Set<TaskGlobalVariableRequirement>();
+    public DbSet<TaskDialogueRequirement> TaskDialogueRequirements => Set<TaskDialogueRequirement>();
+    public DbSet<TaskDialogueRequirementTrader> TaskDialogueRequirementTraders => Set<TaskDialogueRequirementTrader>();
+    public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
+    public DbSet<SourceSnapshot> SourceSnapshots => Set<SourceSnapshot>();
+
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        var items = model.Entity<Item>();
+        items.HasKey(x => x.Id);
+        items.HasIndex(x => new { x.GameMode, x.TarkovId }).IsUnique();
+        items.HasIndex(x => x.Name);
+        items.Property(x => x.TarkovId).HasColumnType("varchar");
+        items.Property(x => x.GameMode).HasColumnType("varchar");
+
+        var traders = model.Entity<Trader>();
+        traders.HasKey(x => x.Id);
+        traders.HasIndex(x => new { x.GameMode, x.TarkovId }).IsUnique();
+        traders.Property(x => x.TarkovId).HasColumnType("varchar");
+        traders.Property(x => x.GameMode).HasColumnType("varchar");
+
+        var tasks = model.Entity<QuestTask>();
+        tasks.ToTable("Tasks");
+        tasks.HasKey(x => x.Id);
+        tasks.HasIndex(x => new { x.GameMode, x.TarkovId }).IsUnique();
+        tasks.Property(x => x.TarkovId).HasColumnType("varchar");
+        tasks.Property(x => x.GameMode).HasColumnType("varchar");
+        tasks.Property(x => x.Faction).HasColumnType("varchar");
+        tasks.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
+
+        // Both graph directions restrict deletion: remove edges before stale tasks.
+        var prerequisites = model.Entity<TaskPrerequisite>();
+        prerequisites.HasKey(x => x.Id);
+        prerequisites.HasIndex(x => new { x.TaskId, x.RequiredTaskId }).IsUnique();
+        prerequisites.Property(x => x.RequiredStatuses).HasColumnType("text[]").IsRequired();
+        prerequisites.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
+        prerequisites.HasOne(x => x.RequiredTask).WithMany().HasForeignKey(x => x.RequiredTaskId).OnDelete(DeleteBehavior.Restrict);
+
+        var requirements = model.Entity<TaskTraderRequirement>();
+        requirements.HasKey(x => x.Id);
+        requirements.Property(x => x.SourceRequirementId).HasColumnType("varchar");
+        requirements.Property(x => x.RequirementType).HasColumnType("varchar");
+        requirements.Property(x => x.CompareMethod).HasColumnType("varchar");
+        requirements.Property(x => x.Value).HasColumnType("numeric");
+        requirements.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Restrict);
+        requirements.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
+
+        var offers = model.Entity<TraderOffer>();
+        offers.ToTable("TraderOffers", table => table.HasCheckConstraint("CK_TraderOffers_SourceIdentity",
+            "(\"SourceType\" = 'MoneySale' AND \"ExternalOfferId\" IS NULL AND \"CurrencyItemId\" IS NOT NULL) OR " +
+            "(\"SourceType\" = 'Barter' AND \"ExternalOfferId\" IS NOT NULL AND \"CurrencyItemId\" IS NULL)"));
+        offers.HasKey(x => x.Id);
+        offers.Property(x => x.SourceType).HasConversion<string>().HasColumnType("varchar");
+        offers.Property(x => x.ExternalOfferId).HasColumnType("varchar");
+        offers.Property(x => x.GameMode).HasColumnType("varchar");
+        offers.HasIndex(x => new { x.GameMode, x.OfferedItemId, x.TraderId, x.MinTraderLevel, x.TaskUnlockId, x.CurrencyItemId })
+            .IsUnique().HasDatabaseName("UX_TraderOffers_MoneySaleIdentity").HasFilter("\"SourceType\" = 'MoneySale'");
+        offers.HasIndex(x => new { x.GameMode, x.ExternalOfferId })
+            .IsUnique().HasDatabaseName("UX_TraderOffers_BarterIdentity").HasFilter("\"SourceType\" = 'Barter'");
+        offers.HasOne(x => x.OfferedItem).WithMany().HasForeignKey(x => x.OfferedItemId).OnDelete(DeleteBehavior.Restrict);
+        offers.HasOne(x => x.CurrencyItem).WithMany().HasForeignKey(x => x.CurrencyItemId).OnDelete(DeleteBehavior.Restrict);
+        offers.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
+        offers.HasOne(x => x.TaskUnlock).WithMany().HasForeignKey(x => x.TaskUnlockId).OnDelete(DeleteBehavior.Restrict);
+
+        var variables = model.Entity<TaskGlobalVariableRequirement>();
+        variables.HasKey(x => x.Id);
+        variables.HasIndex(x => new { x.TaskId, x.SourceConditionId }).IsUnique();
+        variables.Property(x => x.SourceConditionId).HasColumnType("varchar");
+        variables.Property(x => x.VariableId).HasColumnType("varchar");
+        variables.Property(x => x.CompareMethod).HasColumnType("varchar");
+        variables.Property(x => x.Value).HasColumnType("numeric");
+        variables.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
+
+        var dialogues = model.Entity<TaskDialogueRequirement>();
+        dialogues.HasKey(x => x.Id);
+        dialogues.HasIndex(x => new { x.TaskId, x.SourceConditionId }).IsUnique();
+        dialogues.Property(x => x.SourceConditionId).HasColumnType("varchar");
+        dialogues.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
+
+        var links = model.Entity<TaskDialogueRequirementTrader>();
+        links.HasKey(x => new { x.DialogueRequirementId, x.TraderId });
+        links.HasOne(x => x.DialogueRequirement).WithMany(x => x.Traders).HasForeignKey(x => x.DialogueRequirementId).OnDelete(DeleteBehavior.Cascade);
+        links.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<SyncRun>().HasKey(x => x.Id);
+        model.Entity<SyncRun>().Property(x => x.Status).HasColumnType("varchar");
+        var snapshots = model.Entity<SourceSnapshot>();
+        snapshots.HasKey(x => x.Id);
+        snapshots.Property(x => x.Endpoint).HasColumnType("varchar");
+        snapshots.Property(x => x.GameMode).HasColumnType("varchar");
+        snapshots.Property(x => x.Locale).HasColumnType("varchar");
+        snapshots.Property(x => x.Hash).HasColumnType("varchar");
+        snapshots.Property(x => x.Payload).HasColumnType("jsonb");
+    }
+}
