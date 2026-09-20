@@ -21,6 +21,7 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
 });
 builder.Services.AddHealthChecks();
 builder.Services.AddScoped<ItemQueryService>();
+builder.Services.AddScoped<GraphQueryService>();
 
 var app = builder.Build();
 
