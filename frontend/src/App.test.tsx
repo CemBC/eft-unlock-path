@@ -8,6 +8,7 @@ vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
   return { ...actual, searchItems: vi.fn(), getUnlockOptions: vi.fn(), getUnlockPath: vi.fn() }
 })
+vi.mock('./components/QuestGraph', () => ({ QuestGraph: () => <div data-testid="quest-graph">Graph rendered</div> }))
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
 beforeEach(() => vi.useFakeTimers())
@@ -59,7 +60,7 @@ describe('search and unlock selection flow', () => {
     await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
     expect(screen.getByText(/Trader sale · unlocked by Playing the Market/)).toBeDefined()
     expect(getUnlockOptions).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal))
-    expect(document.querySelector('.graph-placeholder')?.textContent).toContain('Graph data loaded: 1 quests, 0 prerequisite edges')
+    expect(screen.getByTestId('quest-graph').textContent).toBe('Graph rendered')
     expect(getUnlockPath).toHaveBeenCalledWith(itemA.id, 'offer-77', expect.any(AbortSignal))
   })
 
@@ -75,7 +76,7 @@ describe('search and unlock selection flow', () => {
     expect(screen.getByRole('radio', { name: /Barter · unlocked by Playing the Market/ })).toBeDefined()
     expect(getUnlockPath).not.toHaveBeenCalled()
     await settleClick(screen.getByRole('radio', { name: /Barter/ }))
-    expect(document.querySelector('.graph-placeholder')?.textContent).toContain('Graph data loaded: 1 quests, 0 prerequisite edges')
+    expect(screen.getByTestId('quest-graph').textContent).toBe('Graph rendered')
     expect(getUnlockPath).toHaveBeenCalledWith(itemB.id, 'persisted-barter-id', expect.any(AbortSignal))
   })
 

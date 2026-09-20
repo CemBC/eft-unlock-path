@@ -48,4 +48,29 @@ h3 { margin-bottom: .6rem; }
 .secondary-button { padding: .45rem .8rem; border: 1px solid var(--border); border-radius: .5rem; color: inherit; background: var(--surface-raised); cursor: pointer; }
 .graph-placeholder { margin-bottom: 0; border-color: #74613d; }
 .graph-placeholder p:last-child { margin-bottom: 0; }
+.quest-graph-section { margin-top: 1.5rem; }
+.graph-context { display: grid; gap: .75rem; grid-template-columns: minmax(10rem, .6fr) minmax(16rem, 1fr); align-items: center; margin-bottom: .8rem; }
+.graph-context > div { padding: .8rem 1rem; border: 1px solid #74613d; border-radius: .65rem; background: #24251f; }
+.graph-context > div .eyebrow { margin-bottom: .2rem; }
+.graph-notice, .graph-warning { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--accent); border-radius: .3rem; color: #e4d5b5; background: #28261f; font-size: .9rem; }
+.graph-warning { border-color: #d17f64; color: #f1c6b7; }
+.graph-viewport { width: 100%; height: clamp(25rem, 62vh, 48rem); min-height: 25rem; overflow: hidden; border: 1px solid var(--border); border-radius: .75rem; background: #131916; }
+.graph-viewport .react-flow { width: 100%; height: 100%; }
+.graph-viewport .react-flow__edge-path { stroke: #b4c0b4; stroke-width: 2; }
+.graph-viewport .react-flow__arrowhead path { fill: #b4c0b4; }
+.graph-viewport .react-flow__controls { overflow: hidden; border: 1px solid var(--border); border-radius: .5rem; box-shadow: none; }
+.graph-viewport .react-flow__controls-button { width: 2rem; height: 2rem; border-color: var(--border); color: #f0f2ed; background: var(--surface-raised); fill: currentColor; }
+.graph-viewport .react-flow__controls-button:hover { background: #35413a; }
+.quest-flow-node { width: 16rem; min-height: 6rem; padding: .8rem .9rem; border: 1px solid #657269; border-radius: .7rem; color: #f0f2ed; text-align: left; background: #202824; box-shadow: 0 5px 15px #0005; cursor: pointer; }
+.quest-flow-node > strong { display: block; margin-bottom: .55rem; line-height: 1.3; }
+.quest-flow-node.unlock-task { border: 2px solid var(--accent); background: #29271e; box-shadow: 0 0 0 2px #d2a85b22, 0 6px 18px #0006; }
+.quest-flow-node.selected { outline: 2px solid #f0f2ed; outline-offset: 2px; }
+.quest-node-badges { display: flex; flex-wrap: wrap; gap: .35rem; }
+.quest-node-badges span { padding: .12rem .4rem; border-radius: 999px; color: #d5ddd7; background: #35413a; font-size: .72rem; }
+.quest-node-badges .unlock-badge { color: #f4dda9; background: #625334; font-weight: 750; letter-spacing: .04em; }
+.quest-flow-node .react-flow__handle { width: .5rem; height: .5rem; border: 1px solid #c9d2cb; background: #657269; }
+.selected-quest-summary { display: grid; gap: .25rem; margin-top: .75rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--surface-raised); }
+.selected-quest-summary .eyebrow { margin: 0; }
+.single-node-note { margin: .7rem 0 0; }
 @media (max-width: 520px) { .app-shell { padding-top: 2rem; } .selected-item-heading { align-items: flex-start; flex-wrap: wrap; } .selected-item-heading .count-badge { margin-left: 0; } .item-result { align-items: flex-start; flex-wrap: wrap; } }
+@media (max-width: 680px) { .graph-context { grid-template-columns: 1fr; } .graph-viewport { height: 65vh; min-height: 23rem; } }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ApiClientError, getUnlockOptions, getUnlockPath } from './api/client'
 import type { ItemSearchEntry, UnlockOption, UnlockOptionsResponse, UnlockPathResponse } from './api/types'
-import { GraphPlaceholder } from './components/GraphPlaceholder'
 import { ItemSearch } from './components/ItemSearch'
+import { QuestGraph } from './components/QuestGraph'
 import { UnlockOptionSelector } from './components/UnlockOptionSelector'
 
 export default function App() {
@@ -66,7 +66,7 @@ export default function App() {
         {!loading && optionsLoaded && options.length === 0 && !error && <p role="status">This item has no quest-gated trader unlocks.</p>}
         {!loading && optionsLoaded && options.length > 0 && <UnlockOptionSelector options={options} selectedOfferId={selectedOfferId} onSelect={selectOption} />}
         {loading && selectedOfferId && <p role="status">Loading the selected quest path…</p>}
-        {path && selectedOfferId && <GraphPlaceholder result={path} />}
+        {path && selectedOfferId && <QuestGraph key={`${item.id}:${selectedOfferId}`} result={path} />}
       </section>}
     </main>
   )
