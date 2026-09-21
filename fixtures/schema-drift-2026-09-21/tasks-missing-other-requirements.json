@@ -1,0 +1,23 @@
+{
+  "data": {
+    "tasks": {
+      "6761ff17cdc36bd66102e9d0": {
+        "id": "6761ff17cdc36bd66102e9d0",
+        "name": "6761ff17cdc36bd66102e9d0 name",
+        "trader": "5ac3b934156ae10c4430e83c",
+        "gameMode": [
+          "regular"
+        ],
+        "minPlayerLevel": 30,
+        "requiredPrestige": "672df12f97f0469cea52f55e",
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "factionName": "Any",
+        "wikiLink": "https://example.invalid/synthetic/e3f866fc6930"
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name"
+  ]
+}

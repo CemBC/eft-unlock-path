@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
 using EftUnlock.Infrastructure.Upstream;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -95,6 +97,36 @@ public sealed class TarkovJsonClientTests
         }));
         await Assert.ThrowsAsync<SourcePayloadException>(() => Client(http).GetTasksAsync());
         Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task CurrentTasksShapeMayOmitOtherRequirementsWhenThereAreNoAdditionalGates()
+    {
+        var calls = 0;
+        using var http = new HttpClient(new Handler((_, _) =>
+        {
+            calls++;
+            return Task.FromResult(Ok("schema-drift-2026-09-21/tasks-missing-other-requirements.json"));
+        }));
+
+        var document = await Client(http).GetTasksAsync();
+
+        Assert.Equal(1, calls);
+        var task = Assert.Single(document.Envelope.Data.Tasks).Value!;
+        Assert.Equal("6761ff17cdc36bd66102e9d0", task.Id);
+        Assert.Empty(task.TaskRequirements);
+        Assert.Empty(task.TraderRequirements);
+        Assert.Empty(task.OtherRequirements);
+    }
+
+    [Fact]
+    public void ExplicitNullOtherRequirementsRemainsInvalid()
+    {
+        var json = JsonNode.Parse(UpstreamFixtures.Read("schema-drift-2026-09-21/tasks-missing-other-requirements.json"))!;
+        json["data"]!["tasks"]!["6761ff17cdc36bd66102e9d0"]!["otherRequirements"] = null;
+
+        Assert.Throws<SourcePayloadException>(() => SourceJson.Parse<TasksSource>(
+            Encoding.UTF8.GetBytes(json.ToJsonString()), "regular/tasks"));
     }
 
     [Fact]

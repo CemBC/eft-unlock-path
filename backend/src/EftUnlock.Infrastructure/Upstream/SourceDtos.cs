@@ -27,7 +27,9 @@ public sealed record TaskSource
     public string? WikiLink { get; init; }
     public required PrerequisiteSource?[] TaskRequirements { get; init; }
     public required TraderRequirementSource?[] TraderRequirements { get; init; }
-    public required OtherRequirementSource?[] OtherRequirements { get; init; }
+    // Current regular/tasks payloads omit this member for tasks with no additional gates.
+    // Explicit JSON null remains invalid through RespectNullableAnnotations.
+    public OtherRequirementSource?[] OtherRequirements { get; init; } = [];
 }
 
 public sealed record PrerequisiteSource
