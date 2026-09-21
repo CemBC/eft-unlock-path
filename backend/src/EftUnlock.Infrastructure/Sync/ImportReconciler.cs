@@ -13,6 +13,7 @@ internal static class ImportReconciler
         var traders = await db.Traders.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.TarkovId, ct);
         var items = await db.Items.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.TarkovId, ct);
         var tasks = await db.Tasks.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.TarkovId, ct);
+        var stations = await db.HideoutStations.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.TarkovId, ct);
         foreach (var x in data.Traders)
         {
             if (!traders.TryGetValue(x.TarkovId, out var row)) { row = new Trader { TarkovId = x.TarkovId, Name = x.Name, GameMode = mode }; db.Add(row); traders.Add(x.TarkovId, row); }
@@ -32,6 +33,12 @@ internal static class ImportReconciler
             row.Name = x.Name; row.TraderId = x.TraderId is null ? null : traders[x.TraderId].Id;
             row.MinPlayerLevel = x.MinPlayerLevel; row.Faction = x.Faction; row.WikiUrl = x.WikiUrl;
         }
+        foreach (var x in data.HideoutStations)
+        {
+            if (!stations.TryGetValue(x.TarkovId, out var row))
+            { row = new HideoutStation { TarkovId = x.TarkovId, Name = x.Name, GameMode = mode }; db.Add(row); stations.Add(x.TarkovId, row); }
+            row.Name = x.Name;
+        }
         await db.SaveChangesAsync(ct);
         Reconcile(db, await db.TaskPrerequisites.Where(x => x.Task.GameMode == mode).ToListAsync(ct),
             data.TaskPrerequisites.Select(x => new TaskPrerequisite { TaskId = tasks[x.TaskId].Id, RequiredTaskId = tasks[x.RequiredTaskId].Id, RequiredStatuses = x.RequiredStatuses.ToArray() }),
@@ -49,11 +56,53 @@ internal static class ImportReconciler
         Reconcile(db, await db.TaskDialogueRequirementTraders.Where(x => x.DialogueRequirement.Task.GameMode == mode).ToListAsync(ct),
             data.TaskDialogueRequirementTraders.Select(x => new TaskDialogueRequirementTrader { DialogueRequirementId = dialogues[new { TaskId = tasks[x.TaskId].Id, x.SourceConditionId }].Id, TraderId = traders[x.TraderId].Id }),
             x => (x.DialogueRequirementId, x.TraderId));
-        Reconcile(db, await db.TraderOffers.Where(x => x.GameMode == mode).ToListAsync(ct),
-            data.TraderOffers.Select(x => new TraderOffer { GameMode = mode, SourceType = x.SourceType == ImportOfferType.MoneySale ? OfferSourceType.MoneySale : OfferSourceType.Barter,
-                ExternalOfferId = x.ExternalOfferId, OfferedItemId = items[x.OfferedItemId].Id, TraderId = traders[x.TraderId].Id, MinTraderLevel = x.MinTraderLevel,
-                TaskUnlockId = tasks[x.TaskUnlockId].Id, CurrencyItemId = x.CurrencyItemId is null ? null : items[x.CurrencyItemId].Id, BuyLimit = x.BuyLimit }),
-            x => x.SourceType == OfferSourceType.Barter ? (object)(x.GameMode, x.ExternalOfferId) : (x.GameMode, x.OfferedItemId, x.TraderId, x.MinTraderLevel, x.TaskUnlockId, x.CurrencyItemId));
+        var oldOffers = await db.TraderOffers.Where(x => x.GameMode == mode).ToListAsync(ct);
+        db.RemoveRange(await db.TraderOfferCosts.Where(x => x.TraderOffer.GameMode == mode).ToListAsync(ct));
+        db.RemoveRange(oldOffers.Where(x => x.SourceType == OfferSourceType.MoneySale));
+        var incomingBarters = data.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter).Select(x => Offer(x, mode, items, traders, tasks));
+        Reconcile(db, oldOffers.Where(x => x.SourceType == OfferSourceType.Barter).ToList(), incomingBarters,
+            x => (x.GameMode, x.ExternalOfferId!));
+        foreach (var x in data.TraderOffers.Where(x => x.SourceType == ImportOfferType.MoneySale)
+            .OrderBy(x => x.OfferedItemId, StringComparer.Ordinal).ThenBy(x => x.TraderId, StringComparer.Ordinal)
+            .ThenBy(x => x.MinTraderLevel).ThenBy(x => x.TaskUnlockId, StringComparer.Ordinal)
+            .ThenBy(x => x.CurrencyItemId, StringComparer.Ordinal).ThenBy(x => x.Price).ThenBy(x => x.BuyLimit).ThenBy(x => x.RestockAmount))
+            db.Add(Offer(x, mode, items, traders, tasks));
+        await db.SaveChangesAsync(ct);
+
+        var barterRows = await db.TraderOffers.Where(x => x.GameMode == mode && x.SourceType == OfferSourceType.Barter)
+            .ToDictionaryAsync(x => x.ExternalOfferId!, StringComparer.Ordinal, ct);
+        foreach (var offer in data.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter).OrderBy(x => x.ExternalOfferId, StringComparer.Ordinal))
+            foreach (var cost in offer.Costs.OrderBy(x => x.RequiredItemId, StringComparer.Ordinal).ThenBy(x => x.Quantity))
+                db.TraderOfferCosts.Add(new() { TraderOfferId = barterRows[offer.ExternalOfferId!].Id, RequiredItemId = items[cost.RequiredItemId].Id, Quantity = cost.Quantity });
+
+        db.RemoveRange(await db.CraftInputs.Where(x => x.Craft.GameMode == mode).ToListAsync(ct));
+        Reconcile(db, await db.Crafts.Where(x => x.GameMode == mode).ToListAsync(ct),
+            data.Crafts.Select(x => new Craft { GameMode = mode, ExternalCraftId = x.ExternalCraftId,
+                OutputItemId = items[x.OutputItemId].Id, OutputQuantity = x.OutputQuantity,
+                TaskUnlockId = x.TaskUnlockId is null ? null : tasks[x.TaskUnlockId].Id,
+                HideoutStationId = stations[x.HideoutStationId].Id, StationLevel = x.StationLevel, DurationSeconds = x.DurationSeconds }),
+            x => (x.GameMode, x.ExternalCraftId));
+        await db.SaveChangesAsync(ct);
+        var craftRows = await db.Crafts.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.ExternalCraftId, StringComparer.Ordinal, ct);
+        foreach (var craft in data.Crafts.OrderBy(x => x.ExternalCraftId, StringComparer.Ordinal))
+            foreach (var input in craft.Inputs.OrderBy(x => x.RequiredItemId, StringComparer.Ordinal).ThenBy(x => x.Quantity).ThenBy(x => x.IsTool))
+                db.CraftInputs.Add(new() { CraftId = craftRows[craft.ExternalCraftId].Id, RequiredItemId = items[input.RequiredItemId].Id,
+                    Quantity = input.Quantity, IsTool = input.IsTool });
+
+        db.RemoveRange(await db.TaskItemRewards.Where(x => x.GameMode == mode).ToListAsync(ct));
+        foreach (var reward in data.TaskItemRewards.OrderBy(x => x.TaskId, StringComparer.Ordinal).ThenBy(x => x.RewardState)
+            .ThenBy(x => x.ItemId, StringComparer.Ordinal).ThenBy(x => x.Quantity))
+            db.TaskItemRewards.Add(new() { GameMode = mode, TaskId = tasks[reward.TaskId].Id,
+                RewardState = reward.RewardState == ImportTaskItemRewardState.Start ? TaskItemRewardState.Start : TaskItemRewardState.Finish,
+                ItemId = items[reward.ItemId].Id, Quantity = reward.Quantity });
+
+        Reconcile(db, await db.TaskObjectives.Where(x => x.Task.GameMode == mode).ToListAsync(ct),
+            data.TaskObjectives.Select(x => new TaskObjective { TaskId = tasks[x.TaskId].Id, ObjectiveId = x.ObjectiveId,
+                ObjectiveType = x.ObjectiveType, RawPayload = x.RawPayload }), x => (x.TaskId, x.ObjectiveId));
+        await db.SaveChangesAsync(ct);
+
+        var stationIds = data.HideoutStations.Select(x => x.TarkovId).ToHashSet(StringComparer.Ordinal);
+        db.RemoveRange(stations.Values.Where(x => !stationIds.Contains(x.TarkovId)));
         await db.SaveChangesAsync(ct);
         var taskIds = data.Tasks.Select(x => x.TarkovId).ToHashSet();
         db.RemoveRange(tasks.Values.Where(x => !taskIds.Contains(x.TarkovId)));
@@ -64,6 +113,23 @@ internal static class ImportReconciler
         db.RemoveRange(traders.Values.Where(x => !traderIds.Contains(x.TarkovId)));
         await db.SaveChangesAsync(ct);
     }
+
+    private static TraderOffer Offer(ImportOffer x, string mode, IReadOnlyDictionary<string, Item> items,
+        IReadOnlyDictionary<string, Trader> traders, IReadOnlyDictionary<string, QuestTask> tasks) => new()
+    {
+        GameMode = mode,
+        SourceType = x.SourceType == ImportOfferType.MoneySale ? OfferSourceType.MoneySale : OfferSourceType.Barter,
+        ExternalOfferId = x.ExternalOfferId,
+        OfferedItemId = items[x.OfferedItemId].Id,
+        OutputQuantity = x.OutputQuantity,
+        TraderId = traders[x.TraderId].Id,
+        MinTraderLevel = x.MinTraderLevel,
+        TaskUnlockId = x.TaskUnlockId is null ? null : tasks[x.TaskUnlockId].Id,
+        CurrencyItemId = x.CurrencyItemId is null ? null : items[x.CurrencyItemId].Id,
+        Price = x.Price,
+        BuyLimit = x.BuyLimit,
+        RestockAmount = x.RestockAmount
+    };
 
     private static void Reconcile<T, TKey>(UnlockDbContext db, List<T> old, IEnumerable<T> incoming, Func<T, TKey> key) where T : class where TKey : notnull
     {

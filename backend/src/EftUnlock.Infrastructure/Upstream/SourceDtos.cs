@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace EftUnlock.Infrastructure.Upstream;
 
 // Only fields used by the import are projected. Unknown upstream fields are ignored.
@@ -30,6 +32,20 @@ public sealed record TaskSource
     // Current regular/tasks payloads omit this member for tasks with no additional gates.
     // Explicit JSON null remains invalid through RespectNullableAnnotations.
     public OtherRequirementSource?[] OtherRequirements { get; init; } = [];
+    public required TaskRewardsSource StartRewards { get; init; }
+    public required TaskRewardsSource FinishRewards { get; init; }
+    public required JsonElement[] Objectives { get; init; }
+}
+
+public sealed record TaskRewardsSource
+{
+    public required RewardItemSource?[] Items { get; init; }
+}
+
+public sealed record RewardItemSource
+{
+    public required string Item { get; init; }
+    public required decimal Count { get; init; }
 }
 
 public sealed record PrerequisiteSource
@@ -72,8 +88,11 @@ public sealed record MoneySaleSource
     public required string Trader { get; init; }
     public required int MinTraderLevel { get; init; }
     public required string? TaskUnlock { get; init; }
+    public required string Currency { get; init; }
     public required string CurrencyItem { get; init; }
+    public required decimal Price { get; init; }
     public int? BuyLimit { get; init; }
+    public required decimal RestockAmount { get; init; }
 }
 
 public sealed record TraderSource
@@ -90,12 +109,40 @@ public sealed record BarterSource
     public required string Trader { get; init; }
     public required int MinTraderLevel { get; init; }
     public required string? TaskUnlock { get; init; }
+    public required RequiredItemSource?[] RequiredItems { get; init; }
     public int? BuyLimit { get; init; }
+    public required decimal RestockAmount { get; init; }
 }
 
 public sealed record OfferedItemSource
 {
     public required string Item { get; init; }
+    public required decimal Count { get; init; }
+}
+
+public sealed record RequiredItemSource
+{
+    public required string Item { get; init; }
+    public required decimal Count { get; init; }
+    public Dictionary<string, JsonElement>? Attributes { get; init; }
+}
+
+public sealed record CraftSource
+{
+    public required string Id { get; init; }
+    public required RequiredItemSource?[] RequiredItems { get; init; }
+    public required string Station { get; init; }
+    public required int Level { get; init; }
+    public required int Duration { get; init; }
+    // Current non-quest crafts omit taskUnlock; an explicit string links the craft to a task.
+    public string? TaskUnlock { get; init; }
+    public required OfferedItemSource ProductItem { get; init; }
+}
+
+public sealed record HideoutStationSource
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
 }
 
 // Mode is endpoint provenance supplied by the client, never an invented JSON field.
@@ -112,4 +159,7 @@ public sealed record ImportSources(
     SourceDocument<Dictionary<string, string?>> ItemsEnglish,
     SourceDocument<Dictionary<string, TraderSource?>> Traders,
     SourceDocument<Dictionary<string, string?>> TradersEnglish,
-    SourceDocument<BarterSource?[]> Barters);
+    SourceDocument<BarterSource?[]> Barters,
+    SourceDocument<CraftSource?[]> Crafts,
+    SourceDocument<Dictionary<string, HideoutStationSource?>> Hideout,
+    SourceDocument<Dictionary<string, string?>> HideoutEnglish);

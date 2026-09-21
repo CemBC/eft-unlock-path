@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using EftUnlock.Infrastructure.Queries;
 using Microsoft.OpenApi;
 using System.Threading.RateLimiting;
 
@@ -50,7 +51,7 @@ public static class PublicApiConfiguration
         {
             options.AddDocumentTransformer((document, _, _) =>
             {
-                document.Info = new() { Title = "EFT Unlock Path", Version = "v1", Description = "Local regular-mode item and quest-gated trader unlock API. Additional gates are not prerequisite edges." };
+                document.Info = new() { Title = "EFT Unlock Path", Version = "v1", Description = "Local regular-mode item acquisition and quest-path API. Additional gates and acquisition costs are not prerequisite edges." };
                 return Task.CompletedTask;
             });
             options.AddSchemaTransformer((schema, context, _) =>
@@ -60,8 +61,31 @@ public static class PublicApiConfiguration
                     if (schema.Properties is not null) schema.Required = schema.Properties.Keys.ToHashSet();
                 if (context.JsonPropertyInfo?.Name == "sourceType")
                     schema.Enum = [JsonValue.Create("MoneySale"), JsonValue.Create("Barter")];
-                if (context.JsonPropertyInfo?.Name is "id" or "offerId" or "fromTaskId" or "toTaskId")
+                if (context.JsonPropertyInfo?.Name == "rewardState")
+                    schema.Enum = [JsonValue.Create("Finish"), JsonValue.Create("Start")];
+                var propertyInfo = context.JsonPropertyInfo?.AttributeProvider as System.Reflection.PropertyInfo;
+                if (context.JsonPropertyInfo?.Name == "type" && propertyInfo?.DeclaringType == typeof(AcquisitionGraphEdge))
+                    schema.Enum = [JsonValue.Create("QuestPrerequisite"), JsonValue.Create("QuestUnlocksAcquisition"),
+                        JsonValue.Create("AcquisitionProducesItem"), JsonValue.Create("QuestRewardsItem"),
+                        JsonValue.Create("QuestProvidesStartItem")];
+                var acquisitionId = context.JsonPropertyInfo?.Name == "id" &&
+                    propertyInfo?.DeclaringType is not null && typeof(AcquisitionMethod).IsAssignableFrom(propertyInfo.DeclaringType);
+                var graphNodeId = context.JsonPropertyInfo?.Name == "id" && propertyInfo?.DeclaringType is not null &&
+                    typeof(AcquisitionGraphNode).IsAssignableFrom(propertyInfo.DeclaringType);
+                var graphEdgeId = context.JsonPropertyInfo?.Name == "id" && propertyInfo?.DeclaringType == typeof(AcquisitionGraphEdge);
+                if (acquisitionId)
+                {
+                    schema.Pattern = "^((sale|finish|start):[1-9][0-9]*|(barter|craft):.+)$";
+                    schema.Description = "Opaque acquisition reference. Barter and craft suffixes are upstream IDs; sale and reward references are scoped to the current persisted snapshot.";
+                }
+                else if (graphNodeId)
+                { schema.Pattern = "^(item|quest|acquisition):.+$"; schema.Description = "Deterministic response-scoped graph node ID."; }
+                else if (graphEdgeId)
+                { schema.Pattern = "^(quest-prerequisite|quest-unlocks-acquisition|acquisition-produces-item|quest-rewards-item|quest-provides-start-item):.+$"; schema.Description = "Deterministic semantic graph edge ID."; }
+                else if (context.JsonPropertyInfo?.Name is "id" or "offerId" or "fromTaskId" or "toTaskId")
                 { schema.Pattern = "^[1-9][0-9]*$"; schema.Description = "Positive decimal string of the persisted internal ID (Int64)."; }
+                if (context.JsonPropertyInfo?.Name is "fromNodeId" or "toNodeId")
+                { schema.Pattern = "^(item|quest|acquisition):.+$"; schema.Description = "Graph node ID in this response."; }
                 return Task.CompletedTask;
             });
             options.AddOperationTransformer((operation, _, _) =>
@@ -79,6 +103,12 @@ public static class PublicApiConfiguration
                         case "limit":
                             mutable.Description = "Maximum results, 1-50; default 20. Positive decimal integer.";
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
+                            break;
+                        case "methodId":
+                            mutable.Required = true;
+                            mutable.Description = "Acquisition method ID returned by acquisition-methods.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String,
+                                Pattern = "^((sale|finish|start):[1-9][0-9]*|(barter|craft):.+)$" };
                             break;
                         case "itemId": case "offerId":
                             mutable.Description = parameter.Name == "offerId" ? "Persisted option ID from unlock-options. Required only when multiple options exist." : "Persisted positive item ID returned by search.";

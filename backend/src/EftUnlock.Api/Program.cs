@@ -41,6 +41,8 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
     options.UseNpgsql(connection, postgres => postgres.CommandTimeout(database.CommandTimeoutSeconds));
 });
 builder.Services.AddScoped<ItemQueryService>();
+builder.Services.AddScoped<AcquisitionQueryService>();
+builder.Services.AddScoped<AcquisitionGraphQueryService>();
 builder.Services.AddScoped<GraphQueryService>();
 
 var app = builder.Build();

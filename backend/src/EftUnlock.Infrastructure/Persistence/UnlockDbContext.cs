@@ -10,6 +10,12 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
     public DbSet<TaskPrerequisite> TaskPrerequisites => Set<TaskPrerequisite>();
     public DbSet<TaskTraderRequirement> TaskTraderRequirements => Set<TaskTraderRequirement>();
     public DbSet<TraderOffer> TraderOffers => Set<TraderOffer>();
+    public DbSet<TraderOfferCost> TraderOfferCosts => Set<TraderOfferCost>();
+    public DbSet<HideoutStation> HideoutStations => Set<HideoutStation>();
+    public DbSet<Craft> Crafts => Set<Craft>();
+    public DbSet<CraftInput> CraftInputs => Set<CraftInput>();
+    public DbSet<TaskItemReward> TaskItemRewards => Set<TaskItemReward>();
+    public DbSet<TaskObjective> TaskObjectives => Set<TaskObjective>();
     public DbSet<TaskGlobalVariableRequirement> TaskGlobalVariableRequirements => Set<TaskGlobalVariableRequirement>();
     public DbSet<TaskDialogueRequirement> TaskDialogueRequirements => Set<TaskDialogueRequirement>();
     public DbSet<TaskDialogueRequirementTrader> TaskDialogueRequirementTraders => Set<TaskDialogueRequirementTrader>();
@@ -65,14 +71,70 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         offers.Property(x => x.SourceType).HasConversion<string>().HasColumnType("varchar");
         offers.Property(x => x.ExternalOfferId).HasColumnType("varchar");
         offers.Property(x => x.GameMode).HasColumnType("varchar");
+        offers.Property(x => x.OutputQuantity).HasColumnType("numeric").HasDefaultValue(1m);
+        offers.Property(x => x.Price).HasColumnType("numeric");
+        offers.Property(x => x.RestockAmount).HasColumnType("numeric");
         offers.HasIndex(x => new { x.GameMode, x.OfferedItemId, x.TraderId, x.MinTraderLevel, x.TaskUnlockId, x.CurrencyItemId })
-            .IsUnique().HasDatabaseName("UX_TraderOffers_MoneySaleIdentity").HasFilter("\"SourceType\" = 'MoneySale'");
+            .HasDatabaseName("IX_TraderOffers_MoneySaleLookup").HasFilter("\"SourceType\" = 'MoneySale'");
         offers.HasIndex(x => new { x.GameMode, x.ExternalOfferId })
             .IsUnique().HasDatabaseName("UX_TraderOffers_BarterIdentity").HasFilter("\"SourceType\" = 'Barter'");
         offers.HasOne(x => x.OfferedItem).WithMany().HasForeignKey(x => x.OfferedItemId).OnDelete(DeleteBehavior.Restrict);
         offers.HasOne(x => x.CurrencyItem).WithMany().HasForeignKey(x => x.CurrencyItemId).OnDelete(DeleteBehavior.Restrict);
         offers.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
         offers.HasOne(x => x.TaskUnlock).WithMany().HasForeignKey(x => x.TaskUnlockId).OnDelete(DeleteBehavior.Restrict);
+
+        var offerCosts = model.Entity<TraderOfferCost>();
+        offerCosts.HasKey(x => x.Id);
+        offerCosts.Property(x => x.Quantity).HasColumnType("numeric");
+        offerCosts.HasIndex(x => x.TraderOfferId);
+        offerCosts.HasOne(x => x.TraderOffer).WithMany(x => x.Costs).HasForeignKey(x => x.TraderOfferId).OnDelete(DeleteBehavior.Cascade);
+        offerCosts.HasOne(x => x.RequiredItem).WithMany().HasForeignKey(x => x.RequiredItemId).OnDelete(DeleteBehavior.Restrict);
+
+        var stations = model.Entity<HideoutStation>();
+        stations.HasKey(x => x.Id);
+        stations.Property(x => x.TarkovId).HasColumnType("varchar");
+        stations.Property(x => x.GameMode).HasColumnType("varchar");
+        stations.HasIndex(x => new { x.GameMode, x.TarkovId }).IsUnique();
+
+        var crafts = model.Entity<Craft>();
+        crafts.HasKey(x => x.Id);
+        crafts.Property(x => x.ExternalCraftId).HasColumnType("varchar");
+        crafts.Property(x => x.GameMode).HasColumnType("varchar");
+        crafts.Property(x => x.OutputQuantity).HasColumnType("numeric");
+        crafts.HasIndex(x => new { x.GameMode, x.ExternalCraftId }).IsUnique();
+        crafts.HasIndex(x => x.OutputItemId);
+        crafts.HasIndex(x => x.TaskUnlockId);
+        crafts.HasIndex(x => x.HideoutStationId);
+        crafts.HasOne(x => x.OutputItem).WithMany().HasForeignKey(x => x.OutputItemId).OnDelete(DeleteBehavior.Restrict);
+        crafts.HasOne(x => x.TaskUnlock).WithMany().HasForeignKey(x => x.TaskUnlockId).OnDelete(DeleteBehavior.Restrict);
+        crafts.HasOne(x => x.HideoutStation).WithMany().HasForeignKey(x => x.HideoutStationId).OnDelete(DeleteBehavior.Restrict);
+
+        var craftInputs = model.Entity<CraftInput>();
+        craftInputs.HasKey(x => x.Id);
+        craftInputs.Property(x => x.Quantity).HasColumnType("numeric");
+        craftInputs.HasIndex(x => x.CraftId);
+        craftInputs.HasOne(x => x.Craft).WithMany(x => x.Inputs).HasForeignKey(x => x.CraftId).OnDelete(DeleteBehavior.Cascade);
+        craftInputs.HasOne(x => x.RequiredItem).WithMany().HasForeignKey(x => x.RequiredItemId).OnDelete(DeleteBehavior.Restrict);
+
+        var rewards = model.Entity<TaskItemReward>();
+        rewards.ToTable("TaskItemRewards", table => table.HasCheckConstraint(
+            "CK_TaskItemRewards_RewardState", "\"RewardState\" IN ('Start', 'Finish')"));
+        rewards.HasKey(x => x.Id);
+        rewards.Property(x => x.GameMode).HasColumnType("varchar");
+        rewards.Property(x => x.RewardState).HasConversion<string>().HasColumnType("varchar");
+        rewards.Property(x => x.Quantity).HasColumnType("numeric");
+        rewards.HasIndex(x => x.TaskId);
+        rewards.HasIndex(x => x.ItemId);
+        rewards.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
+        rewards.HasOne(x => x.Item).WithMany().HasForeignKey(x => x.ItemId).OnDelete(DeleteBehavior.Restrict);
+
+        var objectives = model.Entity<TaskObjective>();
+        objectives.HasKey(x => x.Id);
+        objectives.Property(x => x.ObjectiveId).HasColumnType("varchar");
+        objectives.Property(x => x.ObjectiveType).HasColumnType("varchar");
+        objectives.Property(x => x.RawPayload).HasColumnType("jsonb");
+        objectives.HasIndex(x => new { x.TaskId, x.ObjectiveId }).IsUnique();
+        objectives.HasOne(x => x.Task).WithMany().HasForeignKey(x => x.TaskId).OnDelete(DeleteBehavior.Cascade);
 
         var variables = model.Entity<TaskGlobalVariableRequirement>();
         variables.HasKey(x => x.Id);

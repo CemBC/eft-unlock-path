@@ -40,9 +40,9 @@ public static class SyncCandidate
             if (group.Distinct().Count() != 1) throw new InvalidDataException("Conflicting trader requirement identity.");
             return group.First();
         }).ToArray();
-        var offers = data.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter).Distinct().ToList();
-        foreach (var group in data.TraderOffers.Where(x => x.SourceType == ImportOfferType.MoneySale).GroupBy(x => x.MoneyKey))
-            offers.Add(group.First() with { BuyLimit = group.Select(x => x.BuyLimit).Distinct().Count() == 1 ? group.First().BuyLimit : null });
+        var offers = data.TraderOffers.Where(x => x.SourceType == ImportOfferType.MoneySale).ToList();
+        offers.AddRange(data.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter)
+            .GroupBy(x => x.ExternalOfferId, StringComparer.Ordinal).Select(x => x.First()));
         return data with { TaskTraderRequirements = requirements, TraderOffers = offers };
     }
 

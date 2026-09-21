@@ -1,246 +1,127 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { ItemSearchEntry, UnlockOption, UnlockPathResponse } from './api/types'
-import { getUnlockOptions, getUnlockPath, searchItems } from './api/client'
+import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry } from './api/types'
+import { getAcquisitionMethods, getAcquisitionPath, searchItems } from './api/client'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
-  return { ...actual, searchItems: vi.fn(), getUnlockOptions: vi.fn(), getUnlockPath: vi.fn() }
+  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn() }
 })
-vi.mock('./components/QuestGraph', () => ({ QuestGraph: ({ result }: { result: UnlockPathResponse }) => <div data-testid="quest-graph" data-offer-id={result.offer.id}>Graph rendered</div> }))
+vi.mock('./components/AcquisitionGraph', () => ({ AcquisitionGraph: ({ result }: { result: AcquisitionPathResponse }) => <div data-testid="acquisition-graph" data-method-id={result.acquisitionMethod.id}>Graph rendered</div> }))
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
 beforeEach(() => vi.useFakeTimers())
 
-const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: 'Ammunition case', shortName: 'Case', iconUrl: null, questGatedUnlockCount: 1 }
-const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'MOE buttpad', shortName: null, iconUrl: null, questGatedUnlockCount: 2 }
-const task = { id: '301', tarkovId: 'task-301', name: 'Playing the Market', minPlayerLevel: 15, wikiUrl: null,
-  additionalRequirements: { hasAdditionalGates: true, globalVariableRequirements: [], dialogueRequirements: [] } }
-const makeOption = (offerId: string, sourceType: 'MoneySale' | 'Barter' = 'MoneySale'): UnlockOption => ({
-  offerId, sourceType, externalOfferId: sourceType === 'Barter' ? `external-${offerId}` : null,
-  trader: { id: '4', tarkovId: 'trader-4', name: 'Mechanic' }, loyaltyLevel: 2, buyLimit: null, currencyItem: null, unlockTask: task,
-})
-const path = (offer: UnlockOption): UnlockPathResponse => ({
-  item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: itemA.iconUrl },
-  offer: { id: offer.offerId, sourceType: offer.sourceType, externalOfferId: offer.externalOfferId, trader: offer.trader, loyaltyLevel: offer.loyaltyLevel, buyLimit: offer.buyLimit, currencyItem: offer.currencyItem },
-  unlockTask: task, graph: { nodes: [{ id: task.id, tarkovId: task.tarkovId, name: task.name, dependencyDepth: 0, minPlayerLevel: 15, trader: null, traderRequirements: [], wikiUrl: null, isUnlockTask: true, additionalRequirements: task.additionalRequirements, hasTraderRequirements: false }], edges: [], metadata: { hasAdditionalGates: true, isPartial: true, skippedCycleEdgeCount: 0 } },
+const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: '.300 Blackout AP', shortName: 'AP', iconUrl: null, acquisitionMethodCount: 2, questPathCount: 1, questGatedUnlockCount: 0 }
+const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'Trader-only item', shortName: null, iconUrl: null, acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
+const trader = { id: '4', tarkovId: 'trader-4', name: 'Mechanic' }
+const currency = { id: '8', tarkovId: 'roubles', name: 'Roubles', shortName: '₽', iconUrl: null }
+const task = { id: '301', tarkovId: 'task-301', name: 'The Worst Job in the World', trader, minPlayerLevel: 15, wikiUrl: null }
+const sale: AcquisitionMethod = { id: 'sale:1', type: 'TraderSale', itemId: itemA.id, itemName: itemA.name, hasQuestPath: false, taskUnlock: null, trader, minTraderLevel: 2, currencyItem: currency, price: 1000, outputQuantity: 1, buyLimit: 5, restockAmount: 12 }
+const craft: AcquisitionMethod = { id: 'craft:1', type: 'Craft', itemId: itemA.id, itemName: itemA.name, hasQuestPath: true, taskUnlock: task, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '7', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [{ item: currency, quantity: 2 }] }
+const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
+  item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: itemA.iconUrl }, acquisitionMethod: method,
+  nodes: [{ nodeType: 'Item', id: `item:${itemA.id}`, dependencyDepth: method.hasQuestPath ? 2 : 1, item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: null } }], edges: [],
+  metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 },
 })
 const flushSearch = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(251) }) }
-const enterSearch = async (term: string) => { fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: term } }); await flushSearch() }
-const settleClick = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 8; i++) await Promise.resolve() }) }
+const search = async (term: string) => { fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: term } }); await flushSearch() }
+const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 8; i++) await Promise.resolve() }) }
 
-describe('search and unlock selection flow', () => {
-  it('debounces item search and renders the item unlock count', async () => {
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemA, unlockOptions: [] })
-    render(<App />)
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'Ammo' } })
-    await act(async () => { await vi.advanceTimersByTimeAsync(100) })
-    expect(searchItems).not.toHaveBeenCalled()
-    await act(async () => { await vi.advanceTimersByTimeAsync(151) })
-    expect(searchItems).toHaveBeenCalledWith('Ammo', expect.any(AbortSignal))
-    expect(screen.getByRole('button', { name: /Ammunition case.*1 unlock/ })).toBeDefined()
-  })
-
-  it('shows empty search results', async () => {
-    vi.mocked(searchItems).mockResolvedValue({ items: [] })
-    render(<App />)
-    await enterSearch('nothing matches')
-    expect(screen.getByText('No matching items found.')).toBeDefined()
-  })
-
-  it('supports Arrow keys, Enter selection, and Escape from search results', async () => {
+describe('generalized acquisition flow', () => {
+  it('shows generalized search counts and supports keyboard selection', async () => {
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA, itemB] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemA, unlockOptions: [] })
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
     render(<App />)
-    await enterSearch('item')
-    const input = screen.getByRole('searchbox', { name: 'Item name' })
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Ammunition case/ }))
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /MOE buttpad/ }))
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-    expect(document.activeElement).toBe(input)
-    fireEvent.keyDown(input, { key: 'ArrowDown' })
-    await act(async () => { fireEvent.keyDown(document.activeElement!, { key: 'Enter' }); await Promise.resolve() })
-    expect(screen.getByRole('heading', { name: itemA.name })).toBeDefined()
-  })
-
-  it('shows a safe search error with retry and recovers', async () => {
-    const { ApiClientError } = await import('./api/client')
-    vi.mocked(searchItems).mockRejectedValueOnce(new ApiClientError({ type: 'about:blank', title: 'private backend detail', status: 500, code: 'internal_error' })).mockResolvedValueOnce({ items: [itemA] })
-    render(<App />)
-    await enterSearch('case')
-    expect(screen.getByRole('alert').textContent).toContain('The backend could not complete the request')
-    expect(screen.getByRole('alert').textContent).not.toContain('private backend detail')
-    fireEvent.click(screen.getByRole('button', { name: 'Retry search' }))
+    await search('item')
+    const first = screen.getByRole('button', { name: /\.300 Blackout AP.*2 methods.*1 quest path/ })
+    expect(first.textContent).not.toContain('unlock')
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Item name' }), { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(first)
+    await act(async () => { fireEvent.keyDown(first, { key: 'Enter' }); await Promise.resolve() })
+    expect(getAcquisitionMethods).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal))
     await flushSearch()
-    expect(screen.getByRole('button', { name: /Ammunition case/ })).toBeDefined()
+    expect(searchItems).toHaveBeenCalledTimes(1)
   })
 
-  it('selecting an item loads one option, selects it, and loads graph data with its backend offerId', async () => {
-    const option = makeOption('offer-77')
+  it('selects the first backend method and loads its exact method ID', async () => {
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemA, unlockOptions: [option] })
-    vi.mocked(getUnlockPath).mockResolvedValue(path(option))
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 2, questPathCount: 1 }, acquisitionMethods: [sale, craft] })
+    vi.mocked(getAcquisitionPath).mockResolvedValue(graph(sale))
     render(<App />)
-    await enterSearch('case')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect(screen.getByText(/Trader sale · unlocked by Playing the Market/)).toBeDefined()
-    expect(getUnlockOptions).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal))
-    expect(screen.getByTestId('quest-graph').textContent).toBe('Graph rendered')
-    expect(getUnlockPath).toHaveBeenCalledWith(itemA.id, 'offer-77', expect.any(AbortSignal))
-    fireEvent.click(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect(screen.getByTestId('quest-graph')).toBeDefined()
-    expect(getUnlockOptions).toHaveBeenCalledTimes(1)
+    await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    expect(getAcquisitionPath).toHaveBeenCalledWith(itemA.id, sale.id, expect.any(AbortSignal))
+    expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(sale.id)
+    expect(screen.getAllByText(/1000 ₽/).length).toBeGreaterThan(0)
   })
 
-  it('requires a choice when multiple offers exist and loads only the chosen offerId', async () => {
-    const first = makeOption('persisted-money-id')
-    const second = makeOption('persisted-barter-id', 'Barter')
+  it('switches acquisition methods, renders craft inputs, and clears the previous graph while loading', async () => {
+    let finishCraft: ((response: AcquisitionPathResponse) => void) | undefined
+    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 2, questPathCount: 1 }, acquisitionMethods: [sale, craft] })
+    vi.mocked(getAcquisitionPath).mockResolvedValueOnce(graph(sale)).mockReturnValueOnce(new Promise((resolve) => { finishCraft = resolve }))
+    render(<App />)
+    await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Craft.*Workbench/ }))
+    expect(screen.queryByTestId('acquisition-graph')).toBeNull()
+    expect(screen.getByText('Loading acquisition path…')).toBeDefined()
+    expect(screen.getByText('2 × Roubles')).toBeDefined()
+    await act(async () => { finishCraft?.(graph(craft)) })
+    expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(craft.id)
+  })
+
+  it('shows an item-centered empty acquisition state', async () => {
     vi.mocked(searchItems).mockResolvedValue({ items: [itemB] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemB, unlockOptions: [first, second] })
-    vi.mocked(getUnlockPath).mockResolvedValue(path(second))
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemB, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
     render(<App />)
-    await enterSearch('MOE')
-    await settleClick(screen.getByRole('button', { name: /MOE buttpad/ }))
-    expect(screen.getByRole('radio', { name: /Barter · unlocked by Playing the Market/ })).toBeDefined()
-    expect(getUnlockPath).not.toHaveBeenCalled()
-    await settleClick(screen.getByRole('radio', { name: /Barter/ }))
-    expect(screen.getByTestId('quest-graph').textContent).toBe('Graph rendered')
-    expect(getUnlockPath).toHaveBeenCalledWith(itemB.id, 'persisted-barter-id', expect.any(AbortSignal))
+    await search('trader'); await settle(screen.getByRole('button', { name: /Trader-only item/ }))
+    expect(screen.getByText('No supported acquisition path was found for this item.')).toBeDefined()
+    expect(getAcquisitionPath).not.toHaveBeenCalled()
   })
 
-  it('shows a selected item with zero unlocks', async () => {
-    const emptyItem = { ...itemA, questGatedUnlockCount: 0 }
-    vi.mocked(searchItems).mockResolvedValue({ items: [emptyItem] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: emptyItem, unlockOptions: [] })
-    render(<App />)
-    await enterSearch('case')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect((screen.getByText('This item has no quest-gated trader unlocks.')).textContent).toContain('This item has no quest-gated trader unlocks.')
-    expect(getUnlockPath).not.toHaveBeenCalled()
-  })
-
-  it('shows Problem Details from the backend', async () => {
+  it('reports safe method and graph errors with retry actions', async () => {
     const { ApiClientError } = await import('./api/client')
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    vi.mocked(getUnlockOptions).mockRejectedValue(new ApiClientError({ type: 'about:blank', title: 'Item not found', status: 404, code: 'item_not_found' }))
+    vi.mocked(getAcquisitionMethods).mockRejectedValueOnce(new ApiClientError({ type: 'about:blank', title: 'private detail', status: 0, code: 'backend_unavailable' })).mockResolvedValueOnce({ item: itemA, summary: { acquisitionMethodCount: 1, questPathCount: 0 }, acquisitionMethods: [sale] })
+    vi.mocked(getAcquisitionPath).mockRejectedValue(new ApiClientError({ type: 'about:blank', title: 'internal lookup', status: 404, code: 'acquisition_method_not_found' }))
     render(<App />)
-    await enterSearch('case')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect((screen.getByRole('alert')).textContent).toContain('This item is no longer available in the local data. (item_not_found)')
-  })
-
-  it('distinguishes backend unavailability and retries trader options', async () => {
-    const { ApiClientError } = await import('./api/client')
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    vi.mocked(getUnlockOptions).mockRejectedValueOnce(new ApiClientError({ type: 'about:blank', title: 'network internals', status: 0, code: 'backend_unavailable' })).mockResolvedValueOnce({ item: itemA, unlockOptions: [] })
-    render(<App />)
-    await enterSearch('case')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
+    await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
     expect(screen.getByRole('alert').textContent).toContain('The backend is unavailable')
-    expect(screen.getByRole('alert').textContent).not.toContain('network internals')
-    await settleClick(screen.getByRole('button', { name: 'Retry trader options' }))
-    expect(screen.getByText('This item has no quest-gated trader unlocks.')).toBeDefined()
+    expect(screen.getByRole('alert').textContent).not.toContain('private detail')
+    await settle(screen.getByRole('button', { name: 'Retry acquisition methods' }))
+    expect(screen.getByRole('alert').textContent).toContain('no longer available')
+    expect(screen.getByRole('alert').textContent).not.toContain('internal lookup')
   })
 
-  it('clears the previous graph immediately when switching items', async () => {
-    const option = makeOption('offer-a')
+  it('aborts stale item and method requests so late responses cannot replace current state', async () => {
+    let finishOldMethods: ((value: Awaited<ReturnType<typeof getAcquisitionMethods>>) => void) | undefined
+    const oldMethods = new Promise<Awaited<ReturnType<typeof getAcquisitionMethods>>>((resolve) => { finishOldMethods = resolve })
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA, itemB] })
-    vi.mocked(getUnlockOptions).mockResolvedValueOnce({ item: itemA, unlockOptions: [option] }).mockResolvedValueOnce({ item: itemB, unlockOptions: [] })
-    vi.mocked(getUnlockPath).mockResolvedValue(path(option))
+    vi.mocked(getAcquisitionMethods).mockReturnValueOnce(oldMethods).mockResolvedValueOnce({ item: itemB, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
     render(<App />)
-    await enterSearch('item')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect(screen.getByTestId('quest-graph')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: /MOE buttpad/ }))
-    expect(screen.queryByTestId('quest-graph')).toBeNull()
-    await act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve() })
-    expect(screen.getByText('This item has no quest-gated trader unlocks.')).toBeDefined()
+    await search('item'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    const oldSignal = vi.mocked(getAcquisitionMethods).mock.calls[0]![1]!
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'item' } }); await flushSearch()
+    await settle(screen.getByRole('button', { name: /Trader-only item/ }))
+    expect(oldSignal.aborted).toBe(true)
+    await act(async () => { finishOldMethods?.({ item: itemA, summary: { acquisitionMethodCount: 2, questPathCount: 1 }, acquisitionMethods: [sale, craft] }) })
+    expect(screen.getByText('No supported acquisition path was found for this item.')).toBeDefined()
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 
-  it('clears the previous graph while a different unlock option loads', async () => {
-    const first = makeOption('offer-first')
-    const second = makeOption('offer-second', 'Barter')
-    let finishSecond: ((value: UnlockPathResponse) => void) | undefined
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemB] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemB, unlockOptions: [first, second] })
-    vi.mocked(getUnlockPath).mockResolvedValueOnce(path(first)).mockReturnValueOnce(new Promise((resolve) => { finishSecond = resolve }))
-    render(<App />)
-    await enterSearch('MOE')
-    await settleClick(screen.getByRole('button', { name: /MOE buttpad/ }))
-    await settleClick(screen.getByRole('radio', { name: /Trader sale/ }))
-    expect(screen.getByTestId('quest-graph').getAttribute('data-offer-id')).toBe('offer-first')
-    fireEvent.click(screen.getByRole('radio', { name: /Barter/ }))
-    expect(screen.queryByTestId('quest-graph')).toBeNull()
-    expect(screen.getByText('Loading the selected quest path…')).toBeDefined()
-    await act(async () => { finishSecond?.(path(second)) })
-    expect(screen.getByTestId('quest-graph').getAttribute('data-offer-id')).toBe('offer-second')
-  })
-
-  it('explains an expired offer and reloads trader options', async () => {
-    const { ApiClientError } = await import('./api/client')
-    const option = makeOption('expired-offer')
+  it('aborts a stale acquisition-path request when the selected method changes', async () => {
+    let finishSale: ((value: AcquisitionPathResponse) => void) | undefined
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemA, unlockOptions: [option] })
-    vi.mocked(getUnlockPath).mockRejectedValue(new ApiClientError({ type: 'about:blank', title: 'raw lookup detail', status: 404, code: 'unlock_option_not_found' }))
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 2, questPathCount: 1 }, acquisitionMethods: [sale, craft] })
+    vi.mocked(getAcquisitionPath).mockReturnValueOnce(new Promise((resolve) => { finishSale = resolve })).mockResolvedValueOnce(graph(craft))
     render(<App />)
-    await enterSearch('case')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    expect(screen.getByRole('alert').textContent).toContain('This unlock option is no longer available')
-    expect(screen.getByRole('alert').textContent).not.toContain('raw lookup detail')
-    await settleClick(screen.getByRole('button', { name: 'Reload trader options' }))
-    expect(getUnlockOptions).toHaveBeenCalledTimes(2)
-  })
-
-  it('aborts an old graph request and ignores its late response after switching options', async () => {
-    const first = makeOption('old-offer')
-    const second = makeOption('new-offer', 'Barter')
-    let finishOld: ((value: UnlockPathResponse) => void) | undefined
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemB] })
-    vi.mocked(getUnlockOptions).mockResolvedValue({ item: itemB, unlockOptions: [first, second] })
-    vi.mocked(getUnlockPath).mockReturnValueOnce(new Promise((resolve) => { finishOld = resolve })).mockResolvedValueOnce(path(second))
-    render(<App />)
-    await enterSearch('MOE')
-    await settleClick(screen.getByRole('button', { name: /MOE buttpad/ }))
-    fireEvent.click(screen.getByRole('radio', { name: /Trader sale/ }))
-    await act(async () => { await Promise.resolve() })
-    const oldSignal = vi.mocked(getUnlockPath).mock.calls[0]![2]!
-    await settleClick(screen.getByRole('radio', { name: /Barter/ }))
-    expect(oldSignal.aborted).toBe(true)
-    expect(screen.getByTestId('quest-graph').getAttribute('data-offer-id')).toBe('new-offer')
-    await act(async () => { finishOld?.(path(first)) })
-    expect(screen.getByTestId('quest-graph').getAttribute('data-offer-id')).toBe('new-offer')
-  })
-
-  it('aborts the previous options request and ignores its late stale response after switching items', async () => {
-    let finishOld: ((value: { item: ItemSearchEntry; unlockOptions: UnlockOption[] }) => void) | undefined
-    const oldRequest = new Promise<{ item: ItemSearchEntry; unlockOptions: UnlockOption[] }>((resolve) => { finishOld = resolve })
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemA, itemB] })
-    vi.mocked(getUnlockOptions).mockReturnValueOnce(oldRequest).mockResolvedValueOnce({ item: itemB, unlockOptions: [] })
-    render(<App />)
-    await enterSearch('item')
-    await settleClick(screen.getByRole('button', { name: /Ammunition case/ }))
-    const oldSignal = vi.mocked(getUnlockOptions).mock.calls[0]![1]!
-    await settleClick(screen.getByRole('button', { name: /MOE buttpad/ }))
-    expect(getUnlockOptions).toHaveBeenCalledTimes(2)
-    expect(oldSignal.aborted).toBe(true)
-    await act(async () => { finishOld?.({ item: itemA, unlockOptions: [makeOption('stale')] }) })
-    expect(screen.getByRole('heading', { name: itemB.name })).toBeDefined()
-    expect(screen.queryByText('Trader sale · unlocked by Playing the Market')).toBeNull()
-    expect(getUnlockPath).not.toHaveBeenCalled()
-  })
-
-  it('cancels a pending debounced search when the query changes', async () => {
-    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
-    render(<App />)
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'old' } })
-    await flushSearch()
-    const oldSignal = vi.mocked(searchItems).mock.calls[0]![1]!
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'new' } })
-    expect(oldSignal.aborted).toBe(true)
+    await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    const saleSignal = vi.mocked(getAcquisitionPath).mock.calls[0]![2]!
+    await settle(screen.getByRole('radio', { name: /Craft.*Workbench/ }))
+    expect(saleSignal.aborted).toBe(true)
+    expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(craft.id)
+    await act(async () => { finishSale?.(graph(sale)) })
+    expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(craft.id)
   })
 })

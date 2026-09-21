@@ -20,7 +20,8 @@ public sealed class PersistenceModelTests
     {
         using var db = CreateContext();
         string[] tables = ["Items", "Traders", "Tasks", "TaskPrerequisites", "TaskTraderRequirements",
-            "TraderOffers", "TaskGlobalVariableRequirements", "TaskDialogueRequirements",
+            "TraderOffers", "TraderOfferCosts", "HideoutStations", "Crafts", "CraftInputs", "TaskItemRewards",
+            "TaskObjectives", "TaskGlobalVariableRequirements", "TaskDialogueRequirements",
             "TaskDialogueRequirementTraders", "SyncRuns", "SourceSnapshots"];
         Assert.Equal(tables.Order(), db.Model.GetEntityTypes().Select(x => x.GetTableName()).Order());
         Assert.All(db.Model.GetEntityTypes().SelectMany(x => x.GetForeignKeys()), fk =>
@@ -50,20 +51,57 @@ public sealed class PersistenceModelTests
     }
 
     [Fact]
-    public void OffersHaveSourceSpecificUniqueKeysAndRequiredUnlock()
+    public void TraderAcquisitionsAllowOptionalQuestGatesAndAmbiguousMoneyRows()
     {
         using var db = CreateContext();
         var entity = db.Model.FindEntityType(typeof(TraderOffer))!;
-        var money = AssertUnique(entity, "GameMode", "OfferedItemId", "TraderId", "MinTraderLevel", "TaskUnlockId", "CurrencyItemId");
+        var money = Assert.Single(entity.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual(
+            ["GameMode", "OfferedItemId", "TraderId", "MinTraderLevel", "TaskUnlockId", "CurrencyItemId"]));
+        Assert.False(money.IsUnique);
         Assert.Equal("\"SourceType\" = 'MoneySale'", money.GetFilter());
         var barter = AssertUnique(entity, "GameMode", "ExternalOfferId");
         Assert.Equal("\"SourceType\" = 'Barter'", barter.GetFilter());
-        Assert.False(entity.FindProperty("TaskUnlockId")!.IsNullable);
+        Assert.True(entity.FindProperty("TaskUnlockId")!.IsNullable);
         Assert.True(entity.FindProperty("ExternalOfferId")!.IsNullable);
         Assert.True(entity.FindProperty("CurrencyItemId")!.IsNullable);
         Assert.All(entity.GetForeignKeys(), fk => Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior));
         foreach (var column in new[] { "OfferedItemId", "TaskUnlockId", "TraderId", "CurrencyItemId" })
             Assert.Contains(entity.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([column]));
+    }
+
+    [Fact]
+    public void BarterCostsCraftsRewardsAndObjectivesPreserveTheirOwnSemantics()
+    {
+        using var db = CreateContext();
+        var costs = db.Model.FindEntityType(typeof(TraderOfferCost))!;
+        Assert.Equal("numeric", costs.FindProperty(nameof(TraderOfferCost.Quantity))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, costs.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(TraderOffer)).DeleteBehavior);
+        Assert.Equal(DeleteBehavior.Restrict, costs.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(Item)).DeleteBehavior);
+
+        var stations = db.Model.FindEntityType(typeof(HideoutStation))!;
+        AssertUnique(stations, "GameMode", "TarkovId");
+        var crafts = db.Model.FindEntityType(typeof(Craft))!;
+        AssertUnique(crafts, "GameMode", "ExternalCraftId");
+        Assert.True(crafts.FindProperty(nameof(Craft.TaskUnlockId))!.IsNullable);
+        Assert.Equal("numeric", crafts.FindProperty(nameof(Craft.OutputQuantity))!.GetColumnType());
+        Assert.Contains(crafts.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(Craft.OutputItemId)]));
+        Assert.Contains(crafts.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(Craft.TaskUnlockId)]));
+        Assert.Contains(crafts.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(Craft.HideoutStationId)]));
+        var inputs = db.Model.FindEntityType(typeof(CraftInput))!;
+        Assert.Equal("numeric", inputs.FindProperty(nameof(CraftInput.Quantity))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, inputs.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(Craft)).DeleteBehavior);
+
+        var rewards = db.Model.FindEntityType(typeof(TaskItemReward))!;
+        Assert.DoesNotContain(rewards.GetIndexes(), x => x.IsUnique);
+        Assert.Equal("numeric", rewards.FindProperty(nameof(TaskItemReward.Quantity))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, rewards.GetForeignKeys().Single(x => x.PrincipalEntityType.ClrType == typeof(QuestTask)).DeleteBehavior);
+        Assert.Contains(rewards.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(TaskItemReward.TaskId)]));
+        Assert.Contains(rewards.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(TaskItemReward.ItemId)]));
+
+        var objectives = db.Model.FindEntityType(typeof(TaskObjective))!;
+        AssertUnique(objectives, "TaskId", "ObjectiveId");
+        Assert.Equal("jsonb", objectives.FindProperty(nameof(TaskObjective.RawPayload))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(objectives.GetForeignKeys()).DeleteBehavior);
     }
 
     [Fact]
@@ -89,10 +127,10 @@ public sealed class PersistenceModelTests
     }
 
     [Fact]
-    public void InitialMigrationMatchesModelAndGeneratesPostgresConstraintsOffline()
+    public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Single(db.Database.GetMigrations());
+        Assert.Equal(2, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -100,7 +138,11 @@ public sealed class PersistenceModelTests
         Assert.Contains("CONSTRAINT \"CK_TraderOffers_SourceIdentity\" CHECK", sql);
         Assert.Contains("'MoneySale' AND \"ExternalOfferId\" IS NULL AND \"CurrencyItemId\" IS NOT NULL", sql);
         Assert.Contains("'Barter' AND \"ExternalOfferId\" IS NOT NULL AND \"CurrencyItemId\" IS NULL", sql);
-        Assert.Contains("CREATE UNIQUE INDEX \"UX_TraderOffers_MoneySaleIdentity\"", sql);
+        Assert.Contains("DROP INDEX \"UX_TraderOffers_MoneySaleIdentity\"", sql);
+        Assert.Contains("CREATE INDEX \"IX_TraderOffers_MoneySaleLookup\"", sql);
+        Assert.Contains("CREATE TABLE \"Crafts\"", sql);
+        Assert.Contains("CREATE TABLE \"TaskItemRewards\"", sql);
+        Assert.Contains("\"RawPayload\" jsonb NOT NULL", sql);
         Assert.Contains("WHERE \"SourceType\" = 'MoneySale'", sql);
         Assert.Contains("ON DELETE RESTRICT", sql);
         Assert.Contains("ON DELETE CASCADE", sql);

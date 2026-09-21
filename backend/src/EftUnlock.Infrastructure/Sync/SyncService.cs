@@ -13,6 +13,8 @@ public sealed class SyncOptions
     public int MinimumItems { get; set; } = 100;
     public int MinimumTasks { get; set; } = 100;
     public int MinimumTraders { get; set; } = 5;
+    public int MinimumBarters { get; set; } = 1;
+    public int MinimumCrafts { get; set; } = 1;
 }
 
 public sealed record SyncOutcome(long SyncRunId, string Status);
@@ -35,22 +37,28 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
             logger.LogInformation("Sync {SyncRunId} started", run.Id);
             var sources = new ImportSources(await client.GetTasksAsync(cancellationToken), await client.GetTasksEnglishAsync(cancellationToken),
                 await client.GetItemsAsync(cancellationToken), await client.GetItemsEnglishAsync(cancellationToken),
-                await client.GetTradersAsync(cancellationToken), await client.GetTradersEnglishAsync(cancellationToken), await client.GetBartersAsync(cancellationToken));
+                await client.GetTradersAsync(cancellationToken), await client.GetTradersEnglishAsync(cancellationToken), await client.GetBartersAsync(cancellationToken),
+                await client.GetCraftsAsync(cancellationToken), await client.GetHideoutAsync(cancellationToken), await client.GetHideoutEnglishAsync(cancellationToken));
             var result = ImportMapper.Map(sources);
             var data = SyncCandidate.Prepare(result);
             if (options.Value.MinimumItems < 1 || options.Value.MinimumTasks < 1 || options.Value.MinimumTraders < 1 ||
+                options.Value.MinimumBarters < 0 || options.Value.MinimumCrafts < 0 ||
                 data.Items.Count < options.Value.MinimumItems || data.Tasks.Count < options.Value.MinimumTasks || data.Traders.Count < options.Value.MinimumTraders ||
-                sources.Barters.Envelope.Data.Length == 0 || sources.TasksEnglish.Envelope.Data.Count == 0 || sources.ItemsEnglish.Envelope.Data.Count == 0 || sources.TradersEnglish.Envelope.Data.Count == 0)
+                data.TraderOffers.Count(x => x.SourceType == ImportOfferType.Barter) < options.Value.MinimumBarters ||
+                data.Crafts.Count < options.Value.MinimumCrafts || (data.Crafts.Count > 0 && data.HideoutStations.Count == 0) ||
+                sources.TasksEnglish.Envelope.Data.Count == 0 || sources.ItemsEnglish.Envelope.Data.Count == 0 ||
+                sources.TradersEnglish.Envelope.Data.Count == 0 || (data.Crafts.Count > 0 && sources.HideoutEnglish.Envelope.Data.Count == 0))
                 throw new InvalidDataException("Incomplete dataset: replacement safety floors were not met.");
-            SourceCapture[] captures = [sources.Tasks.Capture!, sources.TasksEnglish.Capture!, sources.Items.Capture!, sources.ItemsEnglish.Capture!, sources.Traders.Capture!, sources.TradersEnglish.Capture!, sources.Barters.Capture!];
+            SourceCapture[] captures = [sources.Tasks.Capture!, sources.TasksEnglish.Capture!, sources.Items.Capture!, sources.ItemsEnglish.Capture!,
+                sources.Traders.Capture!, sources.TradersEnglish.Capture!, sources.Barters.Capture!, sources.Crafts.Capture!, sources.Hideout.Capture!, sources.HideoutEnglish.Capture!];
             if (captures.Any(x => x is null)) throw new InvalidDataException("Missing source capture provenance.");
             var snapshots = captures.Select(x => new SourceSnapshot { Endpoint = x.Endpoint, Payload = x.Payload,
                 Hash = SyncCandidate.CanonicalHash(x.Payload), FetchedAt = x.FetchedAt,
                 Locale = new Uri(x.Endpoint).AbsolutePath.EndsWith("_en", StringComparison.Ordinal) ? "en" : null }).ToArray();
             // Version prefix ensures a future mapping-policy change can force re-import.
-            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 1, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
+            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 2, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
             foreach (var group in result.Data!.TraderOffers.Where(x => x.MoneyKey is not null).GroupBy(x => x.MoneyKey).Where(x => x.Count() > 1))
-                logger.LogWarning("Coalescing money key {Key}, source limits {BuyLimits}", group.Key, JsonSerializer.Serialize(group.Select(x => x.BuyLimit)));
+                logger.LogWarning("Retaining ambiguous money-sale group {Key} with {Count} rows for ownership-set replacement", group.Key, group.Count());
             // Persist only diagnostic codes/counts; arbitrary upstream values and exception messages may contain secrets.
             var diagnostics = string.Join(",", result.Diagnostics.GroupBy(x => x.Code).Select(x => $"{x.Key}:{x.Count()}"));
             await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
@@ -66,7 +74,10 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
-            logger.LogInformation("Sync {SyncRunId} finished {Status}: {Items} items, {Tasks} tasks, {Offers} offers", run.Id, run.Status, data.Items.Count, data.Tasks.Count, data.TraderOffers.Count);
+            logger.LogInformation("Sync {SyncRunId} finished {Status}: {Items} items, {Tasks} tasks, {Sales} sales, {Barters} barters, {Crafts} crafts, {Rewards} rewards, {Objectives} objectives",
+                run.Id, run.Status, data.Items.Count, data.Tasks.Count,
+                data.TraderOffers.Count(x => x.SourceType == ImportOfferType.MoneySale), data.TraderOffers.Count(x => x.SourceType == ImportOfferType.Barter),
+                data.Crafts.Count, data.TaskItemRewards.Count, data.TaskObjectives.Count);
             return new(run.Id, run.Status);
         }
         catch (Exception exception)

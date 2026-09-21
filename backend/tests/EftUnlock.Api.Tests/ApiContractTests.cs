@@ -24,7 +24,7 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/admin/sync", "/api/items", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.Equal(new[] { "/api/admin/sync", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
         foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {
             var operation = path.Value!["get"]!;
@@ -44,12 +44,30 @@ public sealed class ApiContractTests
         var graph = paths["/api/items/{itemId}/unlock-path"]!["get"]!;
         Assert.NotNull(graph["responses"]!["404"]);
         Assert.False(graph["parameters"]!.AsArray().Single(x => x!["name"]!.GetValue<string>() == "offerId")!["required"]?.GetValue<bool>() ?? false);
+        var acquisitionGraph = paths["/api/items/{itemId}/acquisition-path"]!["get"]!;
+        var methodParameter = acquisitionGraph["parameters"]!.AsArray().Single(x => x!["name"]!.GetValue<string>() == "methodId")!;
+        Assert.True(methodParameter["required"]!.GetValue<bool>());
+        Assert.Contains("sale|finish|start", methodParameter["schema"]!["pattern"]!.GetValue<string>());
         var schemas = document["components"]!["schemas"]!.AsObject();
         Assert.DoesNotContain("TraderOffer", schemas.Select(x => x.Key));
         Assert.DoesNotContain("QuestTask", schemas.Select(x => x.Key));
         Assert.Equal(new[] { "MoneySale", "Barter" }, schemas["UnlockOption"]!["properties"]!["sourceType"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Contains("externalOfferId", schemas["UnlockOption"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Contains("hasAdditionalGates", schemas["AdditionalRequirements"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
+        var acquisitions = schemas["AcquisitionMethod"]!;
+        Assert.Equal("type", acquisitions["discriminator"]!["propertyName"]!.GetValue<string>());
+        Assert.Equal(5, acquisitions["anyOf"]!.AsArray().Count);
+        Assert.Equal("^((sale|finish|start):[1-9][0-9]*|(barter|craft):.+)$",
+            schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["id"]!["pattern"]!.GetValue<string>());
+        Assert.Contains(schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["taskUnlock"]!["oneOf"]!.AsArray(),
+            x => x?["type"]?.GetValue<string>() == "null");
+        Assert.NotNull(schemas["AcquisitionMethodQuestCompletionRewardAcquisition"]!["properties"]!["sourceTask"]!["$ref"]);
+        Assert.Equal("nodeType", schemas["AcquisitionGraphNode"]!["discriminator"]!["propertyName"]!.GetValue<string>());
+        Assert.Equal(5, schemas["AcquisitionGraphNode"]!["anyOf"]!.AsArray().Count);
+        Assert.Equal(new[] { "AcquisitionProducesItem", "QuestPrerequisite", "QuestProvidesStartItem", "QuestRewardsItem", "QuestUnlocksAcquisition" },
+            schemas["AcquisitionGraphEdge"]!["properties"]!["type"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()).Order());
+        Assert.Contains("acquisitionMethodCount", schemas["ItemSearchEntry"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Contains("questPathCount", schemas["ItemSearchEntry"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal("integer", schemas["QuestGraphNode"]!["properties"]!["dependencyDepth"]!["type"]!.GetValue<string>());
         Assert.Contains("null", schemas["UnlockOption"]!["properties"]!["externalOfferId"]!["type"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Contains(schemas["UnlockOption"]!["properties"]!["currencyItem"]!["oneOf"]!.AsArray(), x => x?["type"]?.GetValue<string>() == "null");

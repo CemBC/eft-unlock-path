@@ -22,6 +22,111 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.Craft", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExternalCraftId")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("GameMode")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<long>("HideoutStationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OutputItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("OutputQuantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<int>("StationLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("TaskUnlockId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HideoutStationId");
+
+                    b.HasIndex("OutputItemId");
+
+                    b.HasIndex("TaskUnlockId");
+
+                    b.HasIndex("GameMode", "ExternalCraftId")
+                        .IsUnique();
+
+                    b.ToTable("Crafts");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.CraftInput", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CraftId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsTool")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<long>("RequiredItemId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CraftId");
+
+                    b.HasIndex("RequiredItemId");
+
+                    b.ToTable("CraftInputs");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.HideoutStation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("GameMode")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TarkovId")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameMode", "TarkovId")
+                        .IsUnique();
+
+                    b.ToTable("HideoutStations");
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.Item", b =>
                 {
                     b.Property<long>("Id")
@@ -242,6 +347,74 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.ToTable("TaskGlobalVariableRequirements");
                 });
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskItemReward", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("GameMode")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<long>("ItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("RewardState")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<long>("TaskId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("TaskItemRewards", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TaskItemRewards_RewardState", "\"RewardState\" IN ('Start', 'Finish')");
+                        });
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskObjective", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ObjectiveId")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("ObjectiveType")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("RawPayload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("TaskId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId", "ObjectiveId")
+                        .IsUnique();
+
+                    b.ToTable("TaskObjectives");
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskPrerequisite", b =>
                 {
                     b.Property<long>("Id")
@@ -365,11 +538,22 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Property<long>("OfferedItemId")
                         .HasColumnType("bigint");
 
+                    b.Property<decimal>("OutputQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric")
+                        .HasDefaultValue(1m);
+
+                    b.Property<decimal?>("Price")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RestockAmount")
+                        .HasColumnType("numeric");
+
                     b.Property<string>("SourceType")
                         .IsRequired()
                         .HasColumnType("varchar");
 
-                    b.Property<long>("TaskUnlockId")
+                    b.Property<long?>("TaskUnlockId")
                         .HasColumnType("bigint");
 
                     b.Property<long>("TraderId")
@@ -391,14 +575,84 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         .HasFilter("\"SourceType\" = 'Barter'");
 
                     b.HasIndex("GameMode", "OfferedItemId", "TraderId", "MinTraderLevel", "TaskUnlockId", "CurrencyItemId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_TraderOffers_MoneySaleIdentity")
+                        .HasDatabaseName("IX_TraderOffers_MoneySaleLookup")
                         .HasFilter("\"SourceType\" = 'MoneySale'");
 
                     b.ToTable("TraderOffers", null, t =>
                         {
                             t.HasCheckConstraint("CK_TraderOffers_SourceIdentity", "(\"SourceType\" = 'MoneySale' AND \"ExternalOfferId\" IS NULL AND \"CurrencyItemId\" IS NOT NULL) OR (\"SourceType\" = 'Barter' AND \"ExternalOfferId\" IS NOT NULL AND \"CurrencyItemId\" IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TraderOfferCost", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("numeric");
+
+                    b.Property<long>("RequiredItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TraderOfferId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequiredItemId");
+
+                    b.HasIndex("TraderOfferId");
+
+                    b.ToTable("TraderOfferCosts");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.Craft", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.HideoutStation", "HideoutStation")
+                        .WithMany()
+                        .HasForeignKey("HideoutStationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "OutputItem")
+                        .WithMany()
+                        .HasForeignKey("OutputItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.QuestTask", "TaskUnlock")
+                        .WithMany()
+                        .HasForeignKey("TaskUnlockId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HideoutStation");
+
+                    b.Navigation("OutputItem");
+
+                    b.Navigation("TaskUnlock");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.CraftInput", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Craft", "Craft")
+                        .WithMany("Inputs")
+                        .HasForeignKey("CraftId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "RequiredItem")
+                        .WithMany()
+                        .HasForeignKey("RequiredItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Craft");
+
+                    b.Navigation("RequiredItem");
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.QuestTask", b =>
@@ -442,6 +696,36 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskGlobalVariableRequirement", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.QuestTask", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskItemReward", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "Item")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.QuestTask", "Task")
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
+
+                    b.Navigation("Task");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskObjective", b =>
                 {
                     b.HasOne("EftUnlock.Infrastructure.Persistence.QuestTask", "Task")
                         .WithMany()
@@ -506,8 +790,7 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.HasOne("EftUnlock.Infrastructure.Persistence.QuestTask", "TaskUnlock")
                         .WithMany()
                         .HasForeignKey("TaskUnlockId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("EftUnlock.Infrastructure.Persistence.Trader", "Trader")
                         .WithMany()
@@ -524,9 +807,38 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Navigation("Trader");
                 });
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TraderOfferCost", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "RequiredItem")
+                        .WithMany()
+                        .HasForeignKey("RequiredItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.TraderOffer", "TraderOffer")
+                        .WithMany("Costs")
+                        .HasForeignKey("TraderOfferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RequiredItem");
+
+                    b.Navigation("TraderOffer");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.Craft", b =>
+                {
+                    b.Navigation("Inputs");
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskDialogueRequirement", b =>
                 {
                     b.Navigation("Traders");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TraderOffer", b =>
+                {
+                    b.Navigation("Costs");
                 });
 #pragma warning restore 612, 618
         }

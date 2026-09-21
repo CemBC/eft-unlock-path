@@ -48,6 +48,35 @@ public static class ItemEndpoints
         }).WithName("GetUnlockOptions").WithSummary("List quest-gated trader options for an item")
             .WithDescription("Known items without options return an empty array. MoneySale has no external offer ID; Barter retains it. offerId resolves uniquely through unlock-path.")
             .Produces<UnlockOptionsResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
+
+        Document(app.MapGet("/api/items/{itemId}/acquisition-methods", async (string itemId, ItemQueryService items,
+            AcquisitionQueryService acquisitions, CancellationToken ct) =>
+        {
+            if (!TryId(itemId, out var id)) return InvalidItem();
+            if (!await items.IsReadyAsync(ct)) return NotReady();
+            var result = await acquisitions.GetAsync(id, ct);
+            return result is null ? ApiErrors.Problem(404, "item_not_found", "Item not found") : Results.Ok(result);
+        }).WithName("GetAcquisitionMethods").WithSummary("List all supported acquisition methods for an item")
+            .WithDescription("Returns typed sale, barter, craft, completion-reward, and start-item methods. Quest roots identify methods eligible for future quest-path resolution; no prerequisite graph is computed here.")
+            .Produces<AcquisitionMethodsResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
+
+        Document(app.MapGet("/api/items/{itemId}/acquisition-path", async (string itemId, string? methodId,
+            HttpRequest request, ItemQueryService items, AcquisitionGraphQueryService graphs, CancellationToken ct) =>
+        {
+            if (!TryId(itemId, out var id)) return InvalidItem();
+            if (request.Query["methodId"].Count != 1 || !ValidMethodId(methodId))
+                return ApiErrors.Problem(400, "invalid_method_id", "Supply one valid methodId");
+            if (!await items.IsReadyAsync(ct)) return NotReady();
+            var result = await graphs.GetAsync(id, methodId!, ct);
+            return result.Status switch
+            {
+                AcquisitionGraphQueryStatus.Found => Results.Ok(result.Response),
+                AcquisitionGraphQueryStatus.ItemNotFound => ApiErrors.Problem(404, "item_not_found", "Item not found"),
+                _ => ApiErrors.Problem(404, "acquisition_method_not_found", "Acquisition method not found for this item")
+            };
+        }).WithName("GetAcquisitionPath").WithSummary("Get one generalized acquisition path graph")
+            .WithDescription("Resolves one methodId from acquisition-methods. Reuses the prerequisite DAG for quest-linked methods; non-quest methods contain only acquisition and item nodes.")
+            .Produces<AcquisitionPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
     }
 
     private static void Document(RouteHandlerBuilder endpoint, bool notFound)
@@ -57,6 +86,14 @@ public static class ItemEndpoints
         if (notFound) endpoint.Produces<PublicApiProblem>(404, "application/problem+json");
     }
     private static bool TryId(string value, out long id) => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+    private static bool ValidMethodId(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        foreach (var prefix in new[] { "sale", "finish", "start" })
+            if (value.StartsWith(prefix + ":", StringComparison.Ordinal)) return TryId(value[(prefix.Length + 1)..], out _);
+        return (value.StartsWith("barter:", StringComparison.Ordinal) && value.Length > 7) ||
+            (value.StartsWith("craft:", StringComparison.Ordinal) && value.Length > 6);
+    }
     private static IResult InvalidItem() => ApiErrors.Problem(400, "invalid_item_id", "Invalid item ID");
     private static IResult NotReady() => ApiErrors.Problem(503, "data_not_initialized", "Local data not initialized");
 }

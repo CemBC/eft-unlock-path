@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react'
-import { ApiClientError, getUnlockOptions, getUnlockPath } from './api/client'
+import { ApiClientError, getAcquisitionMethods, getAcquisitionPath } from './api/client'
 import { errorMessage } from './api/errorMessage'
-import type { ItemSearchEntry, UnlockOption, UnlockPathResponse } from './api/types'
+import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry } from './api/types'
+import { AcquisitionGraph } from './components/AcquisitionGraph'
+import { AcquisitionMethodDetails, AcquisitionMethodSelector } from './components/AcquisitionMethodSelector'
 import { ItemSearch } from './components/ItemSearch'
-import { QuestGraph } from './components/QuestGraph'
-import { UnlockOptionSelector } from './components/UnlockOptionSelector'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
-
 function RequestError({ error, action, actionLabel }: { error: ApiClientError; action: () => void; actionLabel: string }) {
   return <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={action}>{actionLabel}</button></div>
 }
 
 export default function App() {
   const [item, setItem] = useState<ItemSearchEntry | null>(null)
-  const [options, setOptions] = useState<UnlockOption[]>([])
-  const [optionsLoaded, setOptionsLoaded] = useState(false)
-  const [optionsLoading, setOptionsLoading] = useState(false)
-  const [optionsError, setOptionsError] = useState<ApiClientError | null>(null)
-  const [optionsRetry, setOptionsRetry] = useState(0)
-  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
-  const [path, setPath] = useState<UnlockPathResponse | null>(null)
+  const [methods, setMethods] = useState<AcquisitionMethod[]>([])
+  const [methodsLoaded, setMethodsLoaded] = useState(false)
+  const [methodsLoading, setMethodsLoading] = useState(false)
+  const [methodsError, setMethodsError] = useState<ApiClientError | null>(null)
+  const [methodsRetry, setMethodsRetry] = useState(0)
+  const [selectedMethodId, setSelectedMethodId] = useState<string | null>(null)
+  const [path, setPath] = useState<AcquisitionPathResponse | null>(null)
   const [graphLoading, setGraphLoading] = useState(false)
   const [graphError, setGraphError] = useState<ApiClientError | null>(null)
   const [graphRetry, setGraphRetry] = useState(0)
@@ -28,64 +27,61 @@ export default function App() {
   useEffect(() => {
     if (!item) return
     const controller = new AbortController()
-    setOptionsLoading(true); setOptionsError(null); setOptionsLoaded(false); setOptions([])
-    setSelectedOfferId(null); setPath(null); setGraphLoading(false); setGraphError(null)
-    void getUnlockOptions(item.id, controller.signal).then((response) => {
+    setMethodsLoading(true); setMethodsLoaded(false); setMethodsError(null); setMethods([])
+    setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null)
+    void getAcquisitionMethods(item.id, controller.signal).then((response) => {
       if (controller.signal.aborted) return
-      setOptions(response.unlockOptions)
-      setOptionsLoaded(true)
-      if (response.unlockOptions.length === 1) setSelectedOfferId(response.unlockOptions[0]!.offerId)
+      setMethods(response.acquisitionMethods); setMethodsLoaded(true)
+      setSelectedMethodId(response.acquisitionMethods[0]?.id ?? null)
     }).catch((reason: unknown) => {
-      if (!controller.signal.aborted) setOptionsError(reason instanceof ApiClientError ? reason : requestError('Could not load trader options'))
-    }).finally(() => { if (!controller.signal.aborted) setOptionsLoading(false) })
+      if (!controller.signal.aborted) setMethodsError(reason instanceof ApiClientError ? reason : requestError('Could not load acquisition methods'))
+    }).finally(() => { if (!controller.signal.aborted) setMethodsLoading(false) })
     return () => controller.abort()
-  }, [item, optionsRetry])
+  }, [item, methodsRetry])
 
   useEffect(() => {
-    if (!item || !selectedOfferId) return
+    if (!item || !selectedMethodId) return
     const controller = new AbortController()
     setPath(null); setGraphError(null); setGraphLoading(true)
-    void getUnlockPath(item.id, selectedOfferId, controller.signal).then((response) => {
+    void getAcquisitionPath(item.id, selectedMethodId, controller.signal).then((response) => {
       if (!controller.signal.aborted) setPath(response)
     }).catch((reason: unknown) => {
-      if (!controller.signal.aborted) setGraphError(reason instanceof ApiClientError ? reason : requestError('Could not load quest path'))
+      if (!controller.signal.aborted) setGraphError(reason instanceof ApiClientError ? reason : requestError('Could not load acquisition path'))
     }).finally(() => { if (!controller.signal.aborted) setGraphLoading(false) })
     return () => controller.abort()
-  }, [item, selectedOfferId, graphRetry])
+  }, [item, selectedMethodId, graphRetry])
 
   function selectItem(next: ItemSearchEntry) {
     if (item?.id === next.id) return
-    setItem(next); setOptions([]); setOptionsLoaded(false); setOptionsLoading(true); setOptionsError(null)
-    setSelectedOfferId(null); setPath(null); setGraphLoading(false); setGraphError(null)
+    setItem(next); setMethods([]); setMethodsLoaded(false); setMethodsLoading(true); setMethodsError(null)
+    setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null)
   }
-
-  function selectOption(option: UnlockOption) {
-    setSelectedOfferId(option.offerId); setPath(null); setGraphLoading(true); setGraphError(null)
+  function selectMethod(method: AcquisitionMethod) {
+    if (method.id === selectedMethodId) return
+    setSelectedMethodId(method.id); setPath(null); setGraphLoading(true); setGraphError(null)
   }
-
-  function reloadOptions() {
-    setSelectedOfferId(null); setPath(null); setGraphLoading(false); setGraphError(null)
-    setOptionsRetry((value) => value + 1)
+  function reloadMethods() {
+    setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null); setMethodsRetry((value) => value + 1)
   }
+  const selectedMethod = methods.find((method) => method.id === selectedMethodId)
 
-  return (
-    <main className="app-shell">
-      <header className="page-header"><p className="eyebrow">Trader unlock lookup</p><h1>EFT Unlock Path</h1><p>Find the quest-gated trader offer behind an item.</p></header>
-      <ItemSearch onSelect={selectItem} />
-      {item && <section className="panel selection" aria-labelledby="selected-item-heading" aria-busy={optionsLoading || graphLoading}>
-        <div className="selected-item-heading">
-          {item.iconUrl && <img className="selected-item-icon" src={item.iconUrl} alt="" />}
-          <div><p className="eyebrow">Selected item</p><h2 id="selected-item-heading">{item.name}</h2>{item.shortName && <p className="quiet">{item.shortName}</p>}</div>
-          <span className="count-badge">{item.questGatedUnlockCount} quest-gated unlock{item.questGatedUnlockCount === 1 ? '' : 's'}</span>
+  return <main className="app-shell">
+    <header className="top-bar"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><ItemSearch onSelect={selectItem} /><span className="mode-chip" aria-label="Game mode: PvP">PvP</span></header>
+    <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading}>
+      {!item && <div className="entrance-state"><p className="eyebrow">Acquisition paths</p><h1>Find how an item is obtained.</h1><p>Search for an item to compare trader sales, barters, crafts, and quest-linked paths.</p></div>}
+      {item && <>
+        <div className="selection-toolbar">
+          <div className="selected-item-compact">{item.iconUrl && <img src={item.iconUrl} alt="" />}<div><span>Selected item</span><strong>{item.name}</strong><small>{item.acquisitionMethodCount} method{item.acquisitionMethodCount === 1 ? '' : 's'} · {item.questPathCount} quest path{item.questPathCount === 1 ? '' : 's'}</small></div></div>
+          {methodsLoading && <p className="loading-state" role="status">Loading acquisition methods…</p>}
+          {methodsError && <RequestError error={methodsError} action={() => setMethodsRetry((value) => value + 1)} actionLabel="Retry acquisition methods" />}
+          {methodsLoaded && methods.length > 0 && <AcquisitionMethodSelector methods={methods} selectedMethodId={selectedMethodId} onSelect={selectMethod} />}
         </div>
-        {optionsLoading && <p className="loading-state" role="status">Loading trader options…</p>}
-        {optionsError && <RequestError error={optionsError} action={() => setOptionsRetry((value) => value + 1)} actionLabel="Retry trader options" />}
-        {!optionsLoading && optionsLoaded && options.length === 0 && !optionsError && <p className="empty-state" role="status">This item has no quest-gated trader unlocks.</p>}
-        {optionsLoaded && options.length > 0 && <UnlockOptionSelector options={options} selectedOfferId={selectedOfferId} onSelect={selectOption} />}
-        {graphLoading && <p className="loading-state" role="status">Loading the selected quest path…</p>}
-        {graphError && <RequestError error={graphError} action={graphError.code === 'unlock_option_not_found' ? reloadOptions : () => setGraphRetry((value) => value + 1)} actionLabel={graphError.code === 'unlock_option_not_found' ? 'Reload trader options' : 'Retry quest path'} />}
-        {path && selectedOfferId && !graphError && <QuestGraph key={`${item.id}:${selectedOfferId}`} result={path} />}
-      </section>}
-    </main>
-  )
+        {!methodsLoading && methodsLoaded && methods.length === 0 && !methodsError && <div className="centered-state" role="status"><h2>{item.name}</h2><p>No supported acquisition path was found for this item.</p></div>}
+        {selectedMethod && <AcquisitionMethodDetails method={selectedMethod} />}
+        {graphLoading && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading acquisition path…</div>}
+        {graphError && <RequestError error={graphError} action={graphError.code === 'acquisition_method_not_found' ? reloadMethods : () => setGraphRetry((value) => value + 1)} actionLabel={graphError.code === 'acquisition_method_not_found' ? 'Reload acquisition methods' : 'Retry acquisition path'} />}
+        {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
+      </>}
+    </section>
+  </main>
 }

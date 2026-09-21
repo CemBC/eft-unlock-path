@@ -22,9 +22,9 @@ public sealed class GraphEndpointTests
         await using (var db = database.Context())
         {
             var item = await db.Items.SingleAsync(x => x.TarkovId == "5aafbde786f774389d0cbc0f"); itemId = item.Id;
-            var money = await db.TraderOffers.SingleAsync(x => x.OfferedItemId == item.Id && x.SourceType == OfferSourceType.MoneySale);
-            moneyId = money.Id; targetId = money.TaskUnlockId;
-            barterId = (await db.TraderOffers.SingleAsync(x => x.OfferedItemId == item.Id && x.SourceType == OfferSourceType.Barter)).Id;
+            var money = await db.TraderOffers.SingleAsync(x => x.OfferedItemId == item.Id && x.SourceType == OfferSourceType.MoneySale && x.TaskUnlockId != null);
+            moneyId = money.Id; targetId = money.TaskUnlockId!.Value;
+            barterId = (await db.TraderOffers.SingleAsync(x => x.OfferedItemId == item.Id && x.SourceType == OfferSourceType.Barter && x.TaskUnlockId != null)).Id;
             var trader = await db.Traders.SingleAsync(x => x.TarkovId == "5a7c2eca46aef81a7ca2145d");
             var a = new QuestTask { TarkovId = "graph-A", Name = "Localized ancestor", MinPlayerLevel = 17, TraderId = trader.Id, WikiUrl = "https://example.invalid/quest" };
             var b = new QuestTask { TarkovId = "graph-B", Name = "Branch" };
@@ -104,7 +104,7 @@ public sealed class GraphEndpointTests
         await using (var db = database.Context())
         {
             itemId = (await db.Items.SingleAsync(x => x.TarkovId == "5aafbde786f774389d0cbc0f")).Id;
-            moneyId = (await db.TraderOffers.SingleAsync(x => x.OfferedItemId == itemId && x.SourceType == OfferSourceType.MoneySale)).Id;
+            moneyId = (await db.TraderOffers.SingleAsync(x => x.OfferedItemId == itemId && x.SourceType == OfferSourceType.MoneySale && x.TaskUnlockId != null)).Id;
             otherItemId = (await db.Items.SingleAsync(x => x.TarkovId == "58d2912286f7744e27117493")).Id;
             noOfferId = (await db.Items.SingleAsync(x => x.TarkovId == "5449016a4bdc2d6f028b456f")).Id;
         }

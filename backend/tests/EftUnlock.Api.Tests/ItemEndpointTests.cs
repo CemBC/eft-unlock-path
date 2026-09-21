@@ -161,13 +161,14 @@ public sealed class ItemEndpointTests
     private sealed class FixtureHandler : HttpMessageHandler
     {
         private readonly Dictionary<string, JsonNode> json = new[] { ("tasks", "tasks-base.json"), ("tasks_en", "tasks-en.json"), ("items", "items-base.json"), ("items_en", "items-en.json"), ("traders", "traders-base.json"), ("traders_en", "traders-en.json"), ("barters", "barters-base.json") }
-            .ToDictionary(x => x.Item1, x => JsonNode.Parse(UpstreamFixtures.Read(x.Item2))!);
+            .ToDictionary(x => x.Item1, x => JsonNode.Parse(UpstreamFixtures.ReadForCurrentDtos(x.Item2))!);
         public FixtureHandler()
         {
-            var sales = json["items"]["data"]!["items"]!["5aafbde786f774389d0cbc0f"]!["buyFromTrader"]!.AsArray();
-            sales.Add(sales[0]!.DeepClone());
             var barters = json["barters"]["data"]!.AsArray();
             barters.Add(barters.First(x => x!["taskUnlock"] != null)!.DeepClone());
+            json["crafts"] = new JsonObject { ["data"] = new JsonArray(), ["translations"] = new JsonArray() };
+            json["hideout"] = new JsonObject { ["data"] = new JsonObject(), ["translations"] = new JsonArray("$.data.*.name") };
+            json["hideout_en"] = new JsonObject { ["data"] = new JsonObject() };
             // Synthetic test association using a captured dialogue fact; never a production fixture rewrite.
             var tasks = json["tasks"]["data"]!["tasks"]!;
             var dialogue = tasks["657315ddab5a49b71f098853"]!["otherRequirements"]![0]!.DeepClone();
@@ -206,7 +207,7 @@ public sealed class ItemEndpointTests
             for (var i = 0; i < 2; i++)
             {
                 await using var db = Context();
-                var result = await new SyncService(db, client, Options.Create(new SyncOptions { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1 }), NullLogger<SyncService>.Instance).RunAsync();
+                var result = await new SyncService(db, client, Options.Create(new SyncOptions { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1, MinimumCrafts = 0 }), NullLogger<SyncService>.Instance).RunAsync();
                 Assert.Equal(i == 0 ? "Succeeded" : "Unchanged", result.Status);
             }
         }

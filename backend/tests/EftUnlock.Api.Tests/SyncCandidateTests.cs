@@ -14,16 +14,17 @@ public sealed class SyncCandidateTests
     }
 
     [Theory]
-    [InlineData(2, 2)]
-    [InlineData(99, null)]
-    [InlineData(null, null)]
-    public void MoneyCollisionsCoalesceWithoutUsingLimitAsIdentity(int? limit, int? expected)
+    [InlineData(2)]
+    [InlineData(99)]
+    [InlineData(null)]
+    public void MoneyCollisionsRemainDistinctWithoutUsingCommerceAsIdentity(int? limit)
     {
         var result = ImportMapper.Map(UpstreamFixtures.Sources());
         var data = result.Data!;
         var sale = data.TraderOffers.First(x => x.SourceType == ImportOfferType.MoneySale) with { BuyLimit = 2 };
         var prepared = SyncCandidate.Prepare(result with { Data = data with { TraderOffers = [sale, sale with { BuyLimit = limit }] } });
-        Assert.Equal(expected, Assert.Single(prepared.TraderOffers).BuyLimit);
+        Assert.Equal(2, prepared.TraderOffers.Count);
+        Assert.Equal(new int?[] { 2, limit }, prepared.TraderOffers.Select(x => x.BuyLimit));
     }
 
     [Fact]

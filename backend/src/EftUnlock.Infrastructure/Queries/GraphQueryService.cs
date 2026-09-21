@@ -15,10 +15,10 @@ public sealed class GraphQueryService(UnlockDbContext db, ILogger<GraphQueryServ
         var item = await db.Items.AsNoTracking().Where(x => x.GameMode == "regular" && x.Id == itemId)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl)).SingleOrDefaultAsync(ct);
         if (item is null) return new(GraphQueryStatus.ItemNotFound);
-        var options = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == "regular" && x.OfferedItemId == itemId && (!offerId.HasValue || x.Id == offerId.Value))
+        var options = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == "regular" && x.OfferedItemId == itemId && x.TaskUnlockId != null && (!offerId.HasValue || x.Id == offerId.Value))
             .OrderBy(x => x.Id).Take(2).Select(x => new
             {
-                x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, x.TaskUnlockId,
+                x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, TaskUnlockId = x.TaskUnlockId!.Value,
                 Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(), x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl)
             }).ToArrayAsync(ct);

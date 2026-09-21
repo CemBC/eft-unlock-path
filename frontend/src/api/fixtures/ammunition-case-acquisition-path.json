@@ -1,0 +1,173 @@
+{
+  "item": {
+    "id": "983",
+    "tarkovId": "5aafbde786f774389d0cbc0f",
+    "name": "Synthetic 011",
+    "shortName": "S004",
+    "iconUrl": "https://example.invalid/synthetic/1e8fb803ba64"
+  },
+  "acquisitionMethod": {
+    "type": "TraderSale",
+    "taskUnlock": {
+      "id": "79",
+      "tarkovId": "5ac345dc86f774288030817f",
+      "name": "Synthetic 025",
+      "trader": {
+        "id": "6",
+        "tarkovId": "5a7c2eca46aef81a7ca2145d",
+        "name": "Synthetic 054"
+      },
+      "minPlayerLevel": 0,
+      "wikiUrl": "https://example.invalid/synthetic/1ed2261950b5"
+    },
+    "trader": {
+      "id": "6",
+      "tarkovId": "5a7c2eca46aef81a7ca2145d",
+      "name": "Synthetic 054"
+    },
+    "minTraderLevel": 2,
+    "currencyItem": {
+      "id": "10",
+      "tarkovId": "5449016a4bdc2d6f028b456f",
+      "name": "Synthetic 008",
+      "shortName": "S001",
+      "iconUrl": "https://example.invalid/synthetic/1c7eb7857c74"
+    },
+    "price": null,
+    "outputQuantity": 1,
+    "buyLimit": 2,
+    "restockAmount": null,
+    "id": "sale:91",
+    "itemId": "983",
+    "itemName": "Synthetic 011",
+    "producedItem": {
+      "id": "983",
+      "tarkovId": "5aafbde786f774389d0cbc0f",
+      "name": "Synthetic 011",
+      "shortName": "S004",
+      "iconUrl": "https://example.invalid/synthetic/1e8fb803ba64"
+    },
+    "selectedItemRelation": "Direct",
+    "hasQuestPath": true
+  },
+  "nodes": [
+    {
+      "nodeType": "Quest",
+      "quest": {
+        "id": "79",
+        "tarkovId": "5ac345dc86f774288030817f",
+        "name": "Synthetic 025",
+        "dependencyDepth": 0,
+        "minPlayerLevel": 0,
+        "trader": {
+          "id": "6",
+          "tarkovId": "5a7c2eca46aef81a7ca2145d",
+          "name": "Synthetic 054"
+        },
+        "traderRequirements": [],
+        "wikiUrl": "https://example.invalid/synthetic/1ed2261950b5",
+        "isUnlockTask": true,
+        "additionalRequirements": {
+          "globalVariableRequirements": [
+            {
+              "sourceConditionId": "6a3cf4f0a9f9fe8ad8d54dea",
+              "variableId": "6a3c0fefbea2d2ad581c090b",
+              "compareMethod": ">=",
+              "value": 5
+            }
+          ],
+          "dialogueRequirements": [],
+          "hasAdditionalGates": true
+        },
+        "hasTraderRequirements": false
+      },
+      "objectives": [],
+      "completionRewards": [],
+      "startItems": [],
+      "id": "quest:79",
+      "dependencyDepth": 0
+    },
+    {
+      "nodeType": "TraderSale",
+      "acquisition": {
+        "taskUnlock": {
+          "id": "79",
+          "tarkovId": "5ac345dc86f774288030817f",
+          "name": "Synthetic 025",
+          "trader": {
+            "id": "6",
+            "tarkovId": "5a7c2eca46aef81a7ca2145d",
+            "name": "Synthetic 054"
+          },
+          "minPlayerLevel": 0,
+          "wikiUrl": "https://example.invalid/synthetic/1ed2261950b5"
+        },
+        "trader": {
+          "id": "6",
+          "tarkovId": "5a7c2eca46aef81a7ca2145d",
+          "name": "Synthetic 054"
+        },
+        "minTraderLevel": 2,
+        "currencyItem": {
+          "id": "10",
+          "tarkovId": "5449016a4bdc2d6f028b456f",
+          "name": "Synthetic 008",
+          "shortName": "S001",
+          "iconUrl": "https://example.invalid/synthetic/1c7eb7857c74"
+        },
+        "price": null,
+        "outputQuantity": 1,
+        "buyLimit": 2,
+        "restockAmount": null,
+        "id": "sale:91",
+        "itemId": "983",
+        "itemName": "Synthetic 011",
+        "producedItem": {
+          "id": "983",
+          "tarkovId": "5aafbde786f774389d0cbc0f",
+          "name": "Synthetic 011",
+          "shortName": "S004",
+          "iconUrl": "https://example.invalid/synthetic/1e8fb803ba64"
+        },
+        "selectedItemRelation": "Direct",
+        "hasQuestPath": true
+      },
+      "id": "acquisition:sale:91",
+      "dependencyDepth": 1
+    },
+    {
+      "nodeType": "Item",
+      "item": {
+        "id": "983",
+        "tarkovId": "5aafbde786f774389d0cbc0f",
+        "name": "Synthetic 011",
+        "shortName": "S004",
+        "iconUrl": "https://example.invalid/synthetic/1e8fb803ba64"
+      },
+      "id": "item:983",
+      "dependencyDepth": 2
+    }
+  ],
+  "edges": [
+    {
+      "id": "quest-unlocks-acquisition:79:sale:91",
+      "fromNodeId": "quest:79",
+      "toNodeId": "acquisition:sale:91",
+      "type": "QuestUnlocksAcquisition",
+      "requiredStatuses": []
+    },
+    {
+      "id": "acquisition-produces-item:sale:91:983",
+      "fromNodeId": "acquisition:sale:91",
+      "toNodeId": "item:983",
+      "type": "AcquisitionProducesItem",
+      "requiredStatuses": []
+    }
+  ],
+  "metadata": {
+    "hasQuestPath": true,
+    "hasAdditionalGates": true,
+    "isPartial": true,
+    "skippedCycleEdgeCount": 0
+  }
+}
