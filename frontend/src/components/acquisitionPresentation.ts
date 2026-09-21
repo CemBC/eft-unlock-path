@@ -23,3 +23,13 @@ export function acquisitionSummary(method: AcquisitionMethod): string {
     case 'QuestStartItem': return method.sourceTask.name
   }
 }
+
+export function minimumPlayerLevel(value: number | null): string | null {
+  return value !== null && value > 0 ? `Level ${value}` : null
+}
+
+export function traderRequirementLabel(type: string): string {
+  if (type === 'level') return 'Loyalty level'
+  if (type === 'reputation') return 'Reputation'
+  return type.replace(/([a-z])([A-Z])/g, '$1 $2')
+}

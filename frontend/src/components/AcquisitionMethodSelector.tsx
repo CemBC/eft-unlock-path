@@ -2,26 +2,51 @@ import type { AcquisitionMethod } from '../api/types'
 import { acquisitionLabel, acquisitionSummary } from './acquisitionPresentation'
 
 export function AcquisitionMethodSelector({ methods, selectedMethodId, onSelect }: { methods: AcquisitionMethod[]; selectedMethodId: string | null; onSelect: (method: AcquisitionMethod) => void }) {
-  return (
-    <fieldset className="method-selector">
-      <legend>Acquisition method</legend>
-      <div className="method-options">
-        {methods.map((method) => <label className={`method-option${selectedMethodId === method.id ? ' selected' : ''}`} key={method.id}>
-          <input type="radio" name="acquisition-method" value={method.id} checked={selectedMethodId === method.id} onChange={() => onSelect(method)} />
-          <span><strong>{acquisitionLabel(method)}</strong><small>{acquisitionSummary(method)}</small></span>
-          {method.hasQuestPath && <span className="quest-path-badge">Quest path</span>}
-        </label>)}
-      </div>
-    </fieldset>
-  )
+  return <fieldset className="method-selector">
+    <legend>Acquisition method</legend>
+    <div className="method-options">{methods.map((method) => <label className={`method-option${selectedMethodId === method.id ? ' selected' : ''}`} key={method.id}>
+      <input type="radio" name="acquisition-method" value={method.id} checked={selectedMethodId === method.id} onChange={() => onSelect(method)} />
+      <span><strong>{acquisitionLabel(method)}</strong><small>{acquisitionSummary(method)}</small></span>
+      {method.hasQuestPath && <span className="quest-path-badge">Quest path</span>}
+    </label>)}</div>
+  </fieldset>
+}
+
+function MethodHeader({ method }: { method: AcquisitionMethod }) {
+  return <div className="method-heading">
+    <span className={`method-type-badge ${method.type.toLowerCase()}`}>{acquisitionLabel(method)}</span>
+    <span className={`path-kind-badge ${method.hasQuestPath ? 'quest-linked' : 'direct'}`}>{method.hasQuestPath ? 'Quest-linked path' : 'No quest required'}</span>
+  </div>
+}
+
+function QuantityList({ title, values }: { title: string; values: { item: { id: string; name: string; iconUrl: string | null }; quantity: number }[] }) {
+  return <div className="acquisition-costs"><strong>{title}</strong><ul>{values.map((value, index) => <li key={`${value.item.id}:${index}`}>{value.item.iconUrl && <img src={value.item.iconUrl} alt="" />}<span><b>{value.quantity} ×</b> {value.item.name}</span></li>)}</ul></div>
 }
 
 export function AcquisitionMethodDetails({ method }: { method: AcquisitionMethod }) {
   return <section className="method-details" aria-label="Selected acquisition details">
-    <div><p className="eyebrow">Selected method</p><h2>{acquisitionLabel(method)}</h2><p>{acquisitionSummary(method)}</p></div>
-    {method.type === 'TraderSale' && <dl><dt>Output</dt><dd>{method.outputQuantity}</dd>{method.buyLimit !== null && <><dt>Buy limit</dt><dd>{method.buyLimit}</dd></>}{method.restockAmount !== null && <><dt>Restock amount</dt><dd>{method.restockAmount}</dd></>}</dl>}
-    {method.type === 'TraderBarter' && <div><strong>Barter costs</strong><ul>{method.costs.map((cost, index) => <li key={`${cost.item.id}:${index}`}>{cost.quantity} × {cost.item.name}</li>)}</ul></div>}
-    {method.type === 'Craft' && <div><dl><dt>Output</dt><dd>{method.outputQuantity}</dd>{method.durationSeconds !== null && <><dt>Duration</dt><dd>{method.durationSeconds} seconds</dd></>}</dl><strong>Craft inputs</strong><ul>{method.inputs.map((input, index) => <li key={`${input.item.id}:${index}`}>{input.quantity} × {input.item.name}</li>)}</ul></div>}
-    {(method.type === 'QuestCompletionReward' || method.type === 'QuestStartItem') && <dl><dt>Source quest</dt><dd>{method.sourceTask.name}</dd><dt>Reward state</dt><dd>{method.rewardState}</dd><dt>Quantity</dt><dd>{method.quantity}</dd></dl>}
+    <MethodHeader method={method} />
+    {method.type === 'TraderSale' && <>
+      <p className="method-summary"><strong>Buy from {method.trader.name} LL{method.minTraderLevel}</strong>{method.taskUnlock && <> after <b>{method.taskUnlock.name}</b></>}</p>
+      <dl className="acquisition-facts"><div><dt>Price</dt><dd>{method.price === null ? 'Not supplied by source' : `${method.price} ${method.currencyItem.shortName ?? method.currencyItem.name}`}</dd></div><div><dt>Output</dt><dd>{method.outputQuantity}</dd></div><div><dt>Buy limit</dt><dd>{method.buyLimit ?? 'Not listed'}</dd></div><div><dt>Restock</dt><dd>{method.restockAmount ?? 'Not listed'}</dd></div></dl>
+    </>}
+    {method.type === 'TraderBarter' && <>
+      <p className="method-summary"><strong>Barter with {method.trader.name} LL{method.minTraderLevel}</strong>{method.taskUnlock && <> after <b>{method.taskUnlock.name}</b></>}</p>
+      <dl className="acquisition-facts"><div><dt>Output</dt><dd>{method.outputQuantity}</dd></div><div><dt>Buy limit</dt><dd>{method.buyLimit ?? 'Not listed'}</dd></div><div><dt>Restock</dt><dd>{method.restockAmount ?? 'Not listed'}</dd></div></dl>
+      <QuantityList title="Full barter cost" values={method.costs} />
+    </>}
+    {method.type === 'Craft' && <>
+      <p className="method-summary"><strong>Craft at {method.station.name} level {method.stationLevel}</strong>{method.taskUnlock && <> after <b>{method.taskUnlock.name}</b></>}</p>
+      <dl className="acquisition-facts"><div><dt>Output</dt><dd>{method.outputQuantity}</dd></div><div><dt>Duration</dt><dd>{method.durationSeconds === null ? 'Not listed' : `${method.durationSeconds} seconds`}</dd></div></dl>
+      <QuantityList title="Craft inputs" values={method.inputs} />
+    </>}
+    {method.type === 'QuestCompletionReward' && <>
+      <p className="method-summary provenance"><strong>Complete {method.sourceTask.name}</strong> to receive this item as a quest reward.</p>
+      <dl className="acquisition-facts"><div><dt>Reward timing</dt><dd>Quest completion</dd></div><div><dt>Quantity</dt><dd>{method.quantity}</dd></div></dl>
+    </>}
+    {method.type === 'QuestStartItem' && <>
+      <p className="method-summary provenance"><strong>Start {method.sourceTask.name}</strong> to receive this quest-provided item.</p>
+      <dl className="acquisition-facts"><div><dt>Provided</dt><dd>At quest start</dd></div><div><dt>Quantity</dt><dd>{method.quantity}</dd></div></dl>
+    </>}
   </section>
 }

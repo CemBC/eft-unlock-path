@@ -24,7 +24,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
 
 const item = { id: '1', tarkovId: 'item-1', name: '.300 Blackout AP', shortName: 'AP', iconUrl: null }
 const trader = { id: '2', tarkovId: 'trader-2', name: 'Mechanic' }
-const task = { id: '9', tarkovId: 'task-9', name: 'The Worst Job in the World', dependencyDepth: 0, minPlayerLevel: 24, trader, traderRequirements: [{ sourceRequirementId: 'rep', type: 'reputation', compareMethod: '>=', value: .3, trader }], wikiUrl: 'https://example.com/quest', isUnlockTask: true, additionalRequirements: { hasAdditionalGates: true, globalVariableRequirements: [{ sourceConditionId: 'condition', variableId: 'opaque', compareMethod: '>=', value: 2 }], dialogueRequirements: [] }, hasTraderRequirements: true }
+const task = { id: '9', tarkovId: 'task-9', name: 'The Worst Job in the World', dependencyDepth: 0, minPlayerLevel: 24, trader, traderRequirements: [{ sourceRequirementId: 'rep', type: 'reputation', compareMethod: '>=', value: .3, trader }, { sourceRequirementId: 'loyalty', type: 'level', compareMethod: '>=', value: 2, trader }], wikiUrl: 'https://example.com/quest', isUnlockTask: true, additionalRequirements: { hasAdditionalGates: true, globalVariableRequirements: [{ sourceConditionId: 'condition', variableId: 'opaque', compareMethod: '>=', value: 2 }], dialogueRequirements: [{ sourceConditionId: 'dialogue', traders: [trader] }] }, hasTraderRequirements: true }
 const craft = { id: 'craft:1', type: 'Craft' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, taskUnlock: { id: task.id, tarkovId: task.tarkovId, name: task.name, trader, minPlayerLevel: task.minPlayerLevel, wikiUrl: task.wikiUrl }, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '3', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [] }
 const response: AcquisitionPathResponse = { item, acquisitionMethod: craft, nodes: [
   { nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: task, objectives: [{ objectiveId: 'objective-1', type: 'visit', rawPayload: { id: 'objective-1', zone: { id: 'raw-zone' } } }] },
@@ -39,6 +39,7 @@ describe('AcquisitionGraph', () => {
   it('renders distinct item, acquisition and quest nodes plus backend diagnostics', () => {
     render(<AcquisitionGraph result={response} />)
     expect(screen.getByLabelText('Selected item: .300 Blackout AP')).toBeDefined()
+    expect(within(screen.getByLabelText('Selected item: .300 Blackout AP')).getByText('Craft')).toBeDefined()
     expect(screen.getByLabelText('Craft acquisition')).toBeDefined()
     expect(screen.getByRole('button', { name: /The Worst Job in the World, quest/ })).toBeDefined()
     expect(screen.getByTestId('edge-count').textContent).toBe('2')
@@ -52,17 +53,32 @@ describe('AcquisitionGraph', () => {
     fireEvent.mouseEnter(quest)
     expect(screen.getByRole('status', { name: 'Quest preview' }).textContent).toContain('Mechanic')
     fireEvent.mouseLeave(quest); fireEvent.focus(quest)
-    expect(screen.getByRole('status', { name: 'Quest preview' }).textContent).toContain('Player Lv 24')
+    expect(screen.getByRole('status', { name: 'Quest preview' }).textContent).toContain('Player Level 24')
     fireEvent.keyDown(quest, { key: 'Enter' })
     expect(quest.getAttribute('aria-pressed')).toBe('true')
     const panel = within(screen.getByRole('complementary', { name: 'Quest details' }))
     expect(panel.getByRole('heading', { name: task.name })).toBeDefined()
-    expect(panel.getByText('visit')).toBeDefined()
-    expect(panel.getByText(/No common display fields/)).toBeDefined()
+    expect(panel.getByText('Visit a location')).toBeDefined()
+    expect(panel.getByText(/does not provide a simple display description/)).toBeDefined()
     expect(panel.getByText('opaque')).toBeDefined()
+    expect(panel.getByText(/Loyalty level >= 2/)).toBeDefined()
+    expect(panel.getByText(/Reputation >= 0.3/)).toBeDefined()
+    expect(panel.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Associated trader: Mechanic')).toBeDefined()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('rel')).toContain('noopener')
     fireEvent.click(screen.getByRole('button', { name: 'Graph background' }))
     expect(panel.queryByRole('heading', { name: task.name })).toBeNull()
+  })
+
+  it('does not present a source zero sentinel as player level zero', () => {
+    const zeroLevel = { ...task, name: 'Shady Contractor', minPlayerLevel: 0 }
+    const zeroResponse: AcquisitionPathResponse = { ...response, nodes: response.nodes.map((node) => node.nodeType === 'Quest' ? { ...node, quest: zeroLevel } : node) }
+    render(<AcquisitionGraph result={zeroResponse} />)
+    const quest = screen.getByRole('button', { name: /Shady Contractor, quest/ })
+    expect(quest.textContent).not.toContain('Level 0')
+    fireEvent.focus(quest)
+    expect(screen.getByRole('status', { name: 'Quest preview' }).textContent).toContain('Minimum level not specified')
+    fireEvent.click(quest)
+    expect(screen.getByText('Not specified by the structured source')).toBeDefined()
   })
 
   it('clears a pinned quest when the acquisition method changes', () => {

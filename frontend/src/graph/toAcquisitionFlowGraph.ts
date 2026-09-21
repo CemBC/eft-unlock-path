@@ -1,8 +1,9 @@
 import type { Edge, Node } from '@xyflow/react'
-import type { AcquisitionGraphEdge, AcquisitionGraphNode, AcquisitionPathResponse, QuestAcquisitionGraphNode } from '../api/types'
+import type { AcquisitionGraphEdge, AcquisitionGraphNode, AcquisitionMethod, AcquisitionPathResponse, QuestAcquisitionGraphNode } from '../api/types'
 
 export type AcquisitionFlowNodeData = {
   graphNode: AcquisitionGraphNode
+  acquisitionMethod: AcquisitionMethod
   onSelectQuest?: (nodeId: string) => void
   onHoverQuest?: (nodeId: string | null) => void
   onFocusQuest?: (nodeId: string | null) => void
@@ -56,7 +57,7 @@ export function toAcquisitionFlowGraph(response: AcquisitionPathResponse): { nod
     id: graphNode.id,
     type: nodeType(graphNode),
     position: { x: (index - (layerNodes.length - 1) / 2) * 360, y: layer * 250 },
-    data: { graphNode },
+    data: { graphNode, acquisitionMethod: response.acquisitionMethod },
   })))
   const edgeColors: Record<AcquisitionGraphEdge['type'], string> = { QuestPrerequisite: '#93a39a', QuestUnlocksAcquisition: '#d7aa54', AcquisitionProducesItem: '#50d6a0', QuestRewardsItem: '#65c7ff', QuestProvidesStartItem: '#b99cff' }
   const labels: Partial<Record<AcquisitionGraphEdge['type'], string>> = { QuestRewardsItem: 'Quest reward', QuestProvidesStartItem: 'Provided at quest start' }

@@ -1,20 +1,23 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import type { AcquisitionFlowNode } from '../graph/toAcquisitionFlowGraph'
-import { acquisitionTypeLabel } from './acquisitionPresentation'
+import { acquisitionLabel, acquisitionTypeLabel, minimumPlayerLevel } from './acquisitionPresentation'
 
 export function AcquisitionQuestNode({ id, data, selected }: NodeProps<AcquisitionFlowNode>) {
   if (data.graphNode.nodeType !== 'Quest') return null
   const task = data.graphNode.quest
+  const level = minimumPlayerLevel(task.minPlayerLevel)
+  const traderRequirementCount = task.traderRequirements.length
+  const additionalGateCount = task.additionalRequirements.globalVariableRequirements.length + task.additionalRequirements.dialogueRequirements.length
   return <div className="acquisition-node-shell quest-shell">
     <Handle type="target" position={Position.Top} aria-label="Prerequisite input" />
     <button type="button" className={`acquisition-quest-node nodrag${task.isUnlockTask ? ' root-quest' : ''}${selected ? ' selected' : ''}`}
-      aria-label={`${task.name}, quest${task.isUnlockTask ? ', acquisition quest' : ''}${task.minPlayerLevel !== null ? `, player level ${task.minPlayerLevel}` : ''}`} aria-pressed={selected}
+      aria-label={`${task.name}, quest${task.isUnlockTask ? ', acquisition quest' : ''}${level ? `, player ${level.toLowerCase()}` : ''}`} aria-pressed={selected}
       onClick={(event) => { event.stopPropagation(); data.onSelectQuest?.(id) }}
       onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); data.onSelectQuest?.(id) } }}
       onMouseEnter={() => data.onHoverQuest?.(id)} onMouseLeave={() => data.onHoverQuest?.(null)} onFocus={() => data.onFocusQuest?.(id)} onBlur={() => data.onFocusQuest?.(null)}>
       <span className="node-kind">Quest</span><strong>{task.name}</strong>
       {task.trader && <span className="node-subtitle">{task.trader.name}</span>}
-      <span className="node-badges">{task.minPlayerLevel !== null && <span>Lv {task.minPlayerLevel}</span>}{task.hasTraderRequirements && <span>Trader req.</span>}{task.additionalRequirements.hasAdditionalGates && <span>Extra gates</span>}</span>
+      <span className="node-badges">{level && <span>{level}</span>}{traderRequirementCount > 0 && <span>{traderRequirementCount} trader req.</span>}{additionalGateCount > 0 && <span>{additionalGateCount} extra gate{additionalGateCount === 1 ? '' : 's'}</span>}</span>
     </button>
     <Handle type="source" position={Position.Bottom} aria-label="Quest output" />
   </div>
@@ -27,7 +30,7 @@ export function ItemTargetNode({ data }: NodeProps<AcquisitionFlowNode>) {
     <Handle type="target" position={Position.Top} aria-label="Acquisition input" />
     <article className="item-target-node" aria-label={`Selected item: ${item.name}`}>
       {item.iconUrl ? <img src={item.iconUrl} alt="" /> : <span className="item-image-placeholder" aria-hidden="true">◆</span>}
-      <div><span className="node-kind">Selected item</span><strong>{item.name}</strong>{item.shortName && <span className="node-subtitle">{item.shortName}</span>}</div>
+      <div><span className="node-kind">Selected item</span><strong>{item.name}</strong>{item.shortName && <span className="node-subtitle">{item.shortName}</span>}<span className={`result-method-badge ${data.acquisitionMethod.type.toLowerCase()}`}>{acquisitionLabel(data.acquisitionMethod)}</span></div>
     </article>
   </div>
 }
@@ -39,11 +42,10 @@ export function AcquisitionNode({ data }: NodeProps<AcquisitionFlowNode>) {
   return <div className="acquisition-node-shell method-shell">
     <Handle type="target" position={Position.Top} aria-label="Quest input" />
     <article className={`acquisition-method-node ${node.nodeType.toLowerCase()}`} aria-label={`${acquisitionTypeLabel(node.nodeType)} acquisition`}>
-      <span className="node-kind">{acquisitionTypeLabel(node.nodeType)}</span>
-      {node.nodeType === 'TraderSale' && <><strong>{node.acquisition.trader.name} LL{node.acquisition.minTraderLevel}</strong><span className="node-subtitle">{node.acquisition.price === null ? 'Price not listed' : `${node.acquisition.price} ${node.acquisition.currencyItem.shortName ?? node.acquisition.currencyItem.name}`}</span></>}
-      {node.nodeType === 'TraderBarter' && <><strong>{node.acquisition.trader.name} LL{node.acquisition.minTraderLevel}</strong><span className="node-subtitle">{node.acquisition.costs.length} barter cost{node.acquisition.costs.length === 1 ? '' : 's'}</span></>}
-      {node.nodeType === 'Craft' && <><strong>{node.acquisition.station.name} level {node.acquisition.stationLevel}</strong><span className="node-subtitle">Produces {node.acquisition.outputQuantity}</span></>}
-      {method.hasQuestPath && <span className="quest-path-badge">Quest-linked</span>}
+      <span className="node-kind">Acquisition step</span>
+      <strong>{acquisitionTypeLabel(node.nodeType)}</strong>
+      <span className="node-subtitle">{node.nodeType === 'Craft' ? node.acquisition.station.name : node.acquisition.trader.name}</span>
+      {method.hasQuestPath && <span className="quest-path-badge">Unlocked by quest</span>}
     </article>
     <Handle type="source" position={Position.Bottom} aria-label="Item output" />
   </div>

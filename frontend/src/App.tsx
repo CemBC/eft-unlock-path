@@ -66,18 +66,20 @@ export default function App() {
   const selectedMethod = methods.find((method) => method.id === selectedMethodId)
 
   return <main className="app-shell">
-    <header className="top-bar"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><ItemSearch onSelect={selectItem} /><span className="mode-chip" aria-label="Game mode: PvP">PvP</span></header>
+    <header className="top-bar"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
     <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading}>
       {!item && <div className="entrance-state"><p className="eyebrow">Acquisition paths</p><h1>Find how an item is obtained.</h1><p>Search for an item to compare trader sales, barters, crafts, and quest-linked paths.</p></div>}
       {item && <>
         <div className="selection-toolbar">
-          <div className="selected-item-compact">{item.iconUrl && <img src={item.iconUrl} alt="" />}<div><span>Selected item</span><strong>{item.name}</strong><small>{item.acquisitionMethodCount} method{item.acquisitionMethodCount === 1 ? '' : 's'} · {item.questPathCount} quest path{item.questPathCount === 1 ? '' : 's'}</small></div></div>
+          <div className="selected-result-context">
+            <div className="selected-item-compact">{item.iconUrl && <img src={item.iconUrl} alt="" />}<div><span>Selected item</span><strong>{item.name}</strong><small>{item.acquisitionMethodCount} method{item.acquisitionMethodCount === 1 ? '' : 's'} · {item.questPathCount} quest path{item.questPathCount === 1 ? '' : 's'}</small></div></div>
+            {selectedMethod && <AcquisitionMethodDetails method={selectedMethod} />}
+          </div>
           {methodsLoading && <p className="loading-state" role="status">Loading acquisition methods…</p>}
           {methodsError && <RequestError error={methodsError} action={() => setMethodsRetry((value) => value + 1)} actionLabel="Retry acquisition methods" />}
           {methodsLoaded && methods.length > 0 && <AcquisitionMethodSelector methods={methods} selectedMethodId={selectedMethodId} onSelect={selectMethod} />}
         </div>
         {!methodsLoading && methodsLoaded && methods.length === 0 && !methodsError && <div className="centered-state" role="status"><h2>{item.name}</h2><p>No supported acquisition path was found for this item.</p></div>}
-        {selectedMethod && <AcquisitionMethodDetails method={selectedMethod} />}
         {graphLoading && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading acquisition path…</div>}
         {graphError && <RequestError error={graphError} action={graphError.code === 'acquisition_method_not_found' ? reloadMethods : () => setGraphRetry((value) => value + 1)} actionLabel={graphError.code === 'acquisition_method_not_found' ? 'Reload acquisition methods' : 'Retry acquisition path'} />}
         {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
