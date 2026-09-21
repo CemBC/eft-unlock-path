@@ -1,0 +1,43 @@
+{
+  "data": {
+    "items": {
+      "67d3ed3271c17ff82e0a5b0b": {
+        "id": "67d3ed3271c17ff82e0a5b0b",
+        "name": "67d3ed3271c17ff82e0a5b0b Name",
+        "shortName": "67d3ed3271c17ff82e0a5b0b ShortName",
+        "normalizedName": "key-case",
+        "iconLink": "https://assets.tarkov.dev/67d3ed3271c17ff82e0a5b0b-icon.webp",
+        "gridImageLink": "https://assets.tarkov.dev/67d3ed3271c17ff82e0a5b0b-grid-image.webp",
+        "types": [
+          "container"
+        ],
+        "categories": [
+          "5795f317245977243854e041",
+          "566162e44bdc2d3f298b4573",
+          "54009119af1c881c07000029"
+        ],
+        "handbookCategories": [
+          "5b5f6fa186f77409407a7eb7",
+          "5b47574386f77428ca22b33f"
+        ],
+        "buyFromTrader": [
+          {
+            "trader": "54cb57776803fa99248b456e",
+            "price": 689440,
+            "priceRUB": 689440,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 2,
+            "taskUnlock": null,
+            "restockAmount": 365000,
+            "buyLimit": 1
+          }
+        ]
+      }
+    }
+  },
+  "translations": [
+    "$.data.items.*.name",
+    "$.data.items.*.shortName"
+  ]
+}

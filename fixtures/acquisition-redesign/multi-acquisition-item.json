@@ -1,0 +1,44 @@
+{
+  "data": {
+    "items": {
+      "5fc275cf85fd526b824a571a": {
+        "id": "5fc275cf85fd526b824a571a",
+        "name": "5fc275cf85fd526b824a571a Name",
+        "shortName": "5fc275cf85fd526b824a571a ShortName",
+        "normalizedName": "338-lapua-magnum-fmj",
+        "iconLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-icon.webp",
+        "gridImageLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-grid-image.webp",
+        "types": [
+          "ammo",
+          "noFlea"
+        ],
+        "categories": [
+          "5485a8684bdc2da71d8b4567",
+          "5661632d4bdc2d903d8b456b",
+          "54009119af1c881c07000029"
+        ],
+        "handbookCategories": [
+          "5b47574386f77428ca22b33b",
+          "5b47574386f77428ca22b346"
+        ],
+        "buyFromTrader": [
+          {
+            "trader": "5c0647fdd443bc2504c2d371",
+            "price": 2830,
+            "priceRUB": 2830,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 4,
+            "taskUnlock": null,
+            "restockAmount": 650000,
+            "buyLimit": 20
+          }
+        ]
+      }
+    }
+  },
+  "translations": [
+    "$.data.items.*.name",
+    "$.data.items.*.shortName"
+  ]
+}

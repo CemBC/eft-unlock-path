@@ -1,0 +1,38 @@
+{
+  "data": [
+    {
+      "id": "655b4669b71eeb7c4168c625",
+      "requiredItems": [
+        {
+          "item": "64b8725c4b75259c590fa899",
+          "count": 90,
+          "attributes": {}
+        },
+        {
+          "item": "5d6fc78386f77449d825f9dc",
+          "count": 1,
+          "attributes": {}
+        },
+        {
+          "item": "590c2e1186f77425357b6124",
+          "count": 1,
+          "attributes": {
+            "tool": true
+          }
+        }
+      ],
+      "requiredQuestItems": [],
+      "station": "5d484fda654e7600681d9315",
+      "duration": 13000,
+      "gameEditions": [],
+      "level": 3,
+      "taskUnlock": "63a9b229813bba58a50c9ee5",
+      "productItem": {
+        "item": "5fd20ff893a8961fc660a954",
+        "count": 50,
+        "attributes": {}
+      }
+    }
+  ],
+  "translations": []
+}

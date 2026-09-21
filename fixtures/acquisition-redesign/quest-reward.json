@@ -1,0 +1,49 @@
+{
+  "data": {
+    "tasks": {
+      "63ab180c87413d64ae0ac20a": {
+        "id": "63ab180c87413d64ae0ac20a",
+        "name": "63ab180c87413d64ae0ac20a name",
+        "trader": "54cb57776803fa99248b456e",
+        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Dangerous_Road",
+        "finishRewards": {
+          "traderStanding": [
+            {
+              "standing": 0.01,
+              "trader": "54cb57776803fa99248b456e"
+            }
+          ],
+          "items": [
+            {
+              "item": "5449016a4bdc2d6f028b456f",
+              "count": 45000,
+              "attributes": {}
+            },
+            {
+              "item": "5af0454c86f7746bf20992e8",
+              "count": 2,
+              "attributes": {}
+            },
+            {
+              "item": "5e8488fa988a8701445df1e4",
+              "count": 2,
+              "attributes": {}
+            }
+          ],
+          "offerUnlock": [],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        }
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name",
+    "$.data.tasks.*.objectives[*].description"
+  ]
+}

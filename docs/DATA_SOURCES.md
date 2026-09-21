@@ -12,6 +12,20 @@ Current endpoint catalog:
 
 `https://json.tarkov.dev/endpoints`
 
+## Acquisition-redesign source spike
+
+The 2026-09-21 Redesign Phase 0 capture expands the future product evidence
+beyond the currently implemented quest-gated trader-offer scope. It proves
+normal and quest-gated sales/barters, normal and quest-gated crafts, completion
+rewards, start-item grants, and polymorphic task objectives. See
+`ACQUISITION_DATA_SOURCES.md` and `fixtures/acquisition-redesign/` for exact
+paths, current examples, identities, limitations, provenance, and hashes.
+
+This research does not change the current production ingestion set or domain.
+Future sync expansion needs `/regular/crafts`, `/regular/hideout`, and
+`/regular/hideout_en`; reward and objective data already lives in
+`/regular/tasks` but is not currently projected by production DTOs.
+
 ## Required MVP datasets
 
 For PvP MVP, use `regular`.

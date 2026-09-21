@@ -1,0 +1,88 @@
+{
+  "data": {
+    "tasks": {
+      "63a9b229813bba58a50c9ee5": {
+        "id": "63a9b229813bba58a50c9ee5",
+        "name": "63a9b229813bba58a50c9ee5 name",
+        "trader": "5935c25fb3acc3127c3d8cd9",
+        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Worst_Job_in_the_World",
+        "finishRewards": {
+          "traderStanding": [
+            {
+              "standing": 1.5,
+              "trader": "5935c25fb3acc3127c3d8cd9"
+            }
+          ],
+          "items": [
+            {
+              "item": "5696686a4bdc2da3298b456a",
+              "count": 2750,
+              "attributes": {}
+            },
+            {
+              "item": "619bdfd4c9546643a67df6fa",
+              "count": 1,
+              "attributes": {}
+            }
+          ],
+          "offerUnlock": [
+            {
+              "id": "63a9f767ad5cc12f22162055",
+              "level": 3,
+              "item": "6357c98711fb55120211f7e1",
+              "count": 1,
+              "contains": [],
+              "attributes": [],
+              "trader": "5935c25fb3acc3127c3d8cd9"
+            },
+            {
+              "id": "63a9f76dda7999196148ba82",
+              "level": 3,
+              "item": "5ede475b549eed7c6d5c18fb",
+              "count": 1,
+              "contains": [],
+              "attributes": [],
+              "trader": "5935c25fb3acc3127c3d8cd9"
+            },
+            {
+              "id": "6a70721d0da5e5d60a894e35",
+              "level": 4,
+              "item": "5e00c1ad86f774747333222c",
+              "count": 1,
+              "contains": [],
+              "attributes": [],
+              "trader": "5935c25fb3acc3127c3d8cd9"
+            }
+          ],
+          "skillLevelReward": [
+            {
+              "level": 4,
+              "skill": "DMR"
+            },
+            {
+              "level": 2,
+              "skill": "AimDrills"
+            }
+          ],
+          "traderUnlock": [],
+          "craftUnlock": [
+            {
+              "level": 3,
+              "station": "5d484fda654e7600681d9315",
+              "item": "5fd20ff893a8961fc660a954",
+              "count": 50
+            }
+          ],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        }
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name",
+    "$.data.tasks.*.objectives[*].description"
+  ]
+}

@@ -123,3 +123,25 @@ full response SHA-256 was
 The live response contained 515 tasks; 14 omitted the `otherRequirements`
 member instead of returning an empty array. The reduced fixture preserves that
 omission and the retained task fields without inventing an empty source value.
+
+## Acquisition redesign capture: 2026-09-21
+
+`acquisition-redesign/` contains reduced projections from one current PvP
+`regular` capture. The fixtures prove normal and quest-gated trader sales,
+normal and quest-gated barters, normal and quest-gated crafts, completion reward
+items, quest start items, and representative objective variants. Supporting
+item/task/trader/hideout locale fixtures preserve real localization keys.
+
+.338 Lapua Magnum FMJ is intentionally shared across the multi-acquisition item,
+normal barter, normal craft, and quest-start-reward fixtures. The shared upstream
+item ID proves path convergence while every file keeps its real endpoint
+envelope; no invented cross-endpoint payload was added. `.300 Blackout AP` and
+Worst Job in the World prove the direct craft `taskUnlock` relation. Knock-Knock
+and the Digital secure DSP radio transmitter prove a start-item grant distinct
+from completion rewards.
+
+`acquisition-redesign/capture-manifest.json` records each fixture's source URL,
+UTC capture timestamp, full-response SHA-256, reduced-fixture SHA-256, and the
+relevant upstream IDs. Full responses remain temporary and are not checked in.
+See `docs/ACQUISITION_DATA_SOURCES.md` for field paths, coverage counts,
+identity risks, gaps, and implementation implications.
