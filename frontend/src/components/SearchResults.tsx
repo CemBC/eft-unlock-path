@@ -21,7 +21,7 @@ export function SearchResults({ items, onSelect }: SearchResultsProps) {
           }}>
             {item.iconUrl && <img src={item.iconUrl} alt="" loading="lazy" />}
             <span className="item-result-copy"><strong>{item.name}</strong>{item.shortName && <span>{item.shortName}</span>}</span>
-            <span className="count-badge">{item.questGatedUnlockCount} unlock{item.questGatedUnlockCount === 1 ? '' : 's'}</span>
+            <span className="result-counts"><span>{item.acquisitionMethodCount} method{item.acquisitionMethodCount === 1 ? '' : 's'}</span><span>{item.questPathCount} quest path{item.questPathCount === 1 ? '' : 's'}</span></span>
           </button>
         </li>
       ))}

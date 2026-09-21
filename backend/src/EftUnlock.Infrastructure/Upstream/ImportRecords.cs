@@ -17,13 +17,23 @@ public sealed record ImportGlobalVariableRequirement(string TaskId, string Sourc
 public sealed record ImportDialogueRequirement(string TaskId, string SourceConditionId);
 public sealed record ImportDialogueTrader(string TaskId, string SourceConditionId, string TraderId);
 public enum ImportOfferType { MoneySale, Barter }
-public sealed record MoneySaleKey(string GameMode, string OfferedItemId, string TraderId, int MinTraderLevel, string TaskUnlockId, string CurrencyItemId);
+public sealed record MoneySaleKey(string GameMode, string OfferedItemId, string TraderId, int MinTraderLevel, string? TaskUnlockId, string CurrencyItemId);
+public sealed record ImportOfferCost(string RequiredItemId, decimal Quantity);
 public sealed record ImportOffer(string GameMode, ImportOfferType SourceType, string? ExternalOfferId,
-    string OfferedItemId, string TraderId, int MinTraderLevel, string TaskUnlockId, string? CurrencyItemId, int? BuyLimit)
+    string OfferedItemId, decimal OutputQuantity, string TraderId, int MinTraderLevel, string? TaskUnlockId,
+    string? CurrencyItemId, decimal? Price, int? BuyLimit, decimal? RestockAmount, IReadOnlyList<ImportOfferCost> Costs)
 {
     public MoneySaleKey? MoneyKey => SourceType == ImportOfferType.MoneySale && CurrencyItemId is not null
         ? new(GameMode, OfferedItemId, TraderId, MinTraderLevel, TaskUnlockId, CurrencyItemId) : null;
 }
+
+public sealed record ImportHideoutStation(string TarkovId, string Name);
+public sealed record ImportCraftInput(string RequiredItemId, decimal Quantity, bool IsTool);
+public sealed record ImportCraft(string GameMode, string ExternalCraftId, string OutputItemId, decimal OutputQuantity,
+    string? TaskUnlockId, string HideoutStationId, int StationLevel, int? DurationSeconds, IReadOnlyList<ImportCraftInput> Inputs);
+public enum ImportTaskItemRewardState { Start, Finish }
+public sealed record ImportTaskItemReward(string GameMode, string TaskId, ImportTaskItemRewardState RewardState, string ItemId, decimal Quantity);
+public sealed record ImportTaskObjective(string TaskId, string ObjectiveId, string ObjectiveType, string RawPayload);
 
 public sealed record ImportData(string GameMode,
     IReadOnlyList<ImportItem> Items,
@@ -34,4 +44,8 @@ public sealed record ImportData(string GameMode,
     IReadOnlyList<ImportGlobalVariableRequirement> TaskGlobalVariableRequirements,
     IReadOnlyList<ImportDialogueRequirement> TaskDialogueRequirements,
     IReadOnlyList<ImportDialogueTrader> TaskDialogueRequirementTraders,
-    IReadOnlyList<ImportOffer> TraderOffers);
+    IReadOnlyList<ImportOffer> TraderOffers,
+    IReadOnlyList<ImportHideoutStation> HideoutStations,
+    IReadOnlyList<ImportCraft> Crafts,
+    IReadOnlyList<ImportTaskItemReward> TaskItemRewards,
+    IReadOnlyList<ImportTaskObjective> TaskObjectives);

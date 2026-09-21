@@ -21,10 +21,9 @@ rewards, start-item grants, and polymorphic task objectives. See
 `ACQUISITION_DATA_SOURCES.md` and `fixtures/acquisition-redesign/` for exact
 paths, current examples, identities, limitations, provenance, and hashes.
 
-This research does not change the current production ingestion set or domain.
-Future sync expansion needs `/regular/crafts`, `/regular/hideout`, and
-`/regular/hideout_en`; reward and objective data already lives in
-`/regular/tasks` but is not currently projected by production DTOs.
+Redesign Phase 2 implements this evidence. Production synchronization now fetches
+`/regular/crafts`, `/regular/hideout`, and `/regular/hideout_en`; reward and
+objective data is projected from the existing `/regular/tasks` response.
 
 ## Required MVP datasets
 
@@ -36,6 +35,8 @@ For PvP MVP, use `regular`.
 | Items | `/regular/items` | `/regular/items_en` | search target, direct-money offers, display metadata, item reference resolution |
 | Traders | `/regular/traders` | `/regular/traders_en` | trader reference resolution and display |
 | Item barters | `/regular/barters` | captured `translations: []`; no locale needed for retained fields | offered item, trader, loyalty level, task unlock, required items |
+| Crafts | `/regular/crafts` | captured `translations: []` | product, inputs, station, level, duration, optional task unlock |
+| Hideout stations | `/regular/hideout` | `/regular/hideout_en` | station identity and localized craft display name |
 
 ## Localization model
 
@@ -496,7 +497,7 @@ API/UI implementation. This is not a Phase 2 persistence blocker.
 ## Phase 3 implementation boundary
 
 `Infrastructure/Upstream/TarkovJsonClient` is the sole HTTP integration boundary.
-Its seven typed methods fetch only regular-mode base data and English locales.
+Its ten typed methods fetch only regular-mode base data and English locales.
 It is registered with `AddHttpClient`; no startup task or public endpoint invokes
 it. `TarkovJson` configuration supplies the base URL, a 15-second total timeout,
 two retries, a 250 ms retry delay, and a 64 MiB response limit by default.
@@ -509,12 +510,13 @@ including response bodies. Retry attempts use structured logs.
 `SourceJson` parses case-sensitive camel-case fields and dictionary keys. It
 rejects duplicate JSON properties, wrong types, missing required members, and
 invalid/null required data with `SourcePayloadException`. Unused upstream
-fields are ignored. DTOs project only the captured fields needed by the MVP;
-barter costs, output quantities, prices, and trader commerce/tier arrays are not
-part of the import projection. Source null `taskUnlock` means an ungated offer;
-an absent `taskUnlock` is a parsing error, not an ungated offer.
+fields are ignored. DTOs project the captured acquisition fields: trader sale
+commerce facts, barter outputs/costs, crafts/inputs/stations, task reward items,
+and raw objective objects. Source null `taskUnlock` means an ungated sale or
+barter. Non-quest crafts are proven to omit `taskUnlock`, so omission and null
+both map to no craft task gate; a non-null value must resolve.
 
-Localization uses the exact captured paths for task/trader names and item
+Localization uses the exact captured paths for task/trader/station names and item
 names/short names. These paths must appear with the same case in `translations`.
 Unrelated translation paths are ignored. A non-empty English dictionary value
 replaces the source string using ordinal, case-sensitive lookup. If the key is
@@ -529,7 +531,7 @@ data, preventing accidental use of a partial candidate. Errors include malformed
 requirements, unknown additional requirement types, mismatched dictionary/entity
 IDs, unresolved references, conflicting condition/barter IDs, and mixed or
 unsupported mode provenance. Mode comes from the fetched endpoint wrapper, not
-an invented payload property. All seven wrappers must be `regular`, and all
+an invented payload property. All ten wrappers must be `regular`, and all
 operational references must resolve within their supplied regular collections.
 The payloads cannot independently prove their game mode.
 
@@ -540,18 +542,18 @@ conflicting facts for the same task/type/condition ID invalidate the candidate.
 Only `taskRequirements` produces prerequisite records. Repeated prerequisite
 pairs are diagnosed as errors without inventing grouping or merging statuses.
 
-Money offers expose the six-field `MoneySaleKey` using external IDs. Duplicate
-money keys generate warnings and retain all projected rows and their BuyLimit
-values. They are **not** coalesced here. Phase 4 must perform the documented
-coalescing/reconciliation before writing rows. Import records inherit the common
-mode from `ImportData`; the writer will resolve internal PKs and assign operational
-timestamps. No category mapping is invented from uncaptured fields.
+Money offers expose the six-field lookup tuple using external IDs. Duplicate
+tuples generate warnings and retain every projected row and commerce value. The
+Redesign Phase 2 writer replaces the complete mode-owned money set rather than
+coalescing rows or manufacturing identity. Barter and craft IDs are stable keys;
+their child sets are owned replacements. Reward rows preserve duplicates and
+state. Objective JSON is recursively property-sorted while retaining array order
+and scalar JSON types. No category mapping is invented from uncaptured fields.
 
-Mapper success establishes the supported shapes and reference consistency, not
-that an input is a complete replacement snapshot. Phase 4 remains responsible
-for full-candidate completeness checks, raw snapshot retention, hashing,
-transactional writes, reconciliation, and last-known-good behavior. The reduced
-fixtures remain offline tests and must never be used as replacement datasets.
+Mapper success establishes shapes and reference consistency, not replacement
+completeness. SyncService applies configured floors, raw snapshot retention,
+hashing, transactional reconciliation, and last-known-good behavior. Reduced
+fixtures remain offline tests and must never be production replacement datasets.
 
 ## References
 

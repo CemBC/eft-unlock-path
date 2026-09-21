@@ -10,6 +10,9 @@ const messages: Record<string, string> = {
   invalid_search: 'Enter an item name between 1 and 100 characters.',
   invalid_item_id: 'The selected item identifier is invalid.',
   invalid_offer_id: 'The selected unlock option identifier is invalid.',
+  acquisition_method_not_found: 'This acquisition method is no longer available. Reload the item methods and choose again.',
+  method_selection_required: 'Choose an acquisition method before loading its path.',
+  invalid_method_id: 'The selected acquisition method identifier is invalid.',
   internal_error: 'The backend could not complete the request. Try again.',
 }
 

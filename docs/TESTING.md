@@ -196,3 +196,43 @@ process liveness without persistence, and CORS allowlisting/default denial.
 The PostgreSQL contract test verifies error codes, both offer identifier round trips,
 explicit null JSON, additional-gate separation, cycle-count serialization, and
 upstream-independent reads. It uses the existing disposable local database harness.
+
+## Acquisition redesign Phase 6 acceptance
+
+On 2026-09-21, the generalized sync was exercised through the protected admin endpoint
+against a disposable local PostgreSQL 18 database with both migrations applied. The
+sync completed successfully and readiness reported the last successful snapshot at
+`2026-09-21T20:21:29.706297Z`. Live local API responses verified these current-data
+examples:
+
+- `.338 Lapua Magnum FMJ`: five methods spanning a normal trader sale, two normal
+  barters, a normal Workbench craft, and a quest start item; method switching inputs
+  and graph contracts were checked independently.
+- `.300 Blackout AP`: quest-gated Workbench craft linked to `Worst Job in the World`.
+- `Digital secure DSP radio transmitter`: quest-gated craft plus a `Knock-Knock`
+  start item path.
+- `Ammunition case`: normal and quest-gated trader methods plus completion rewards.
+
+The API checks confirmed exactly one selected item node, acquisition nodes only for
+sale/barter/craft methods, direct semantic quest-to-item edges for finish/start rewards,
+no fabricated quest for ungated methods, and continued legacy `unlock-options` /
+`unlock-path` responses. The frontend bundle was also checked for direct
+`json.tarkov.dev` references and local validation credentials; none were present.
+
+The complete backend suite ran with `EFT_SYNC_TEST_POSTGRES` and passed 91 tests with
+no skips. The frontend passed type checking, lint, 42 tests, and a production build.
+The production Docker image built and ran as a non-root user; liveness, initialized
+readiness, a public database read, and the response security headers passed over its
+local HTTP port. Against a separate migrated but unsynchronized database, liveness
+remained `200` while readiness returned `503` with `dataReady: false`, as designed.
+NuGet reported no known vulnerable direct or transitive packages. `npm audit` reported
+two moderate findings in the development/test-only Vitest chain (`vitest` and
+`@vitest/mocker`); its offered repair is the semver-major Vitest 5 upgrade, so it was
+not force-applied during release validation.
+
+No interactive browser surface was available in the validation environment, so visual
+comparison, pan/zoom interaction, real keyboard navigation, and responsive viewport
+checks remain a manual staging smoke requirement. This is an environment limitation,
+not an automated-test failure; component tests cover graph semantics, focus/keyboard
+selection, stale-request cancellation, method switching, details, and objective
+fallback rendering.

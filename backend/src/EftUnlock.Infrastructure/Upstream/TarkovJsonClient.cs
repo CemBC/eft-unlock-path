@@ -49,9 +49,12 @@ public sealed class TarkovJsonClient
     public Task<SourceDocument<ItemsSource>> GetItemsAsync(CancellationToken cancellationToken = default) => Fetch<ItemsSource>("items", cancellationToken);
     public Task<SourceDocument<Dictionary<string, TraderSource?>>> GetTradersAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, TraderSource?>>("traders", cancellationToken);
     public Task<SourceDocument<BarterSource?[]>> GetBartersAsync(CancellationToken cancellationToken = default) => Fetch<BarterSource?[]>("barters", cancellationToken);
+    public Task<SourceDocument<CraftSource?[]>> GetCraftsAsync(CancellationToken cancellationToken = default) => Fetch<CraftSource?[]>("crafts", cancellationToken);
+    public Task<SourceDocument<Dictionary<string, HideoutStationSource?>>> GetHideoutAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, HideoutStationSource?>>("hideout", cancellationToken);
     public Task<SourceDocument<Dictionary<string, string?>>> GetTasksEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("tasks_en", cancellationToken);
     public Task<SourceDocument<Dictionary<string, string?>>> GetItemsEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("items_en", cancellationToken);
     public Task<SourceDocument<Dictionary<string, string?>>> GetTradersEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("traders_en", cancellationToken);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetHideoutEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("hideout_en", cancellationToken);
 
     private async Task<SourceDocument<T>> Fetch<T>(string dataset, CancellationToken cancellationToken)
     {

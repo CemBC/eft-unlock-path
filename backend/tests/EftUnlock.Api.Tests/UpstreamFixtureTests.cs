@@ -8,12 +8,28 @@ namespace EftUnlock.Api.Tests;
 internal static class UpstreamFixtures
 {
     public static byte[] Read(string file) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "fixtures", file));
-    public static SourceDocument<T> Load<T>(string file) => new("regular", SourceJson.Parse<T>(Read(file), file));
+    public static byte[] ReadForCurrentDtos(string file)
+    {
+        var bytes = Read(file);
+        var json = JsonNode.Parse(bytes)!;
+        if (json["data"] is not JsonObject data || data["tasks"] is not JsonObject taskRows) return bytes;
+        foreach (var task in taskRows.Select(x => x.Value!))
+        {
+            task["startRewards"] ??= new JsonObject { ["items"] = new JsonArray() };
+            task["finishRewards"] ??= new JsonObject { ["items"] = new JsonArray() };
+            task["objectives"] ??= new JsonArray();
+        }
+        return Encoding.UTF8.GetBytes(json.ToJsonString());
+    }
+    public static SourceDocument<T> Load<T>(string file) => new("regular", SourceJson.Parse<T>(ReadForCurrentDtos(file), file));
     public static ImportSources Sources() => new(
         Load<TasksSource>("tasks-base.json"), Load<Dictionary<string, string?>>("tasks-en.json"),
         Load<ItemsSource>("items-base.json"), Load<Dictionary<string, string?>>("items-en.json"),
         Load<Dictionary<string, TraderSource?>>("traders-base.json"), Load<Dictionary<string, string?>>("traders-en.json"),
-        Load<BarterSource?[]>("barters-base.json"));
+        Load<BarterSource?[]>("barters-base.json"),
+        new("regular", new SourceEnvelope<CraftSource?[]> { Data = [] }),
+        new("regular", new SourceEnvelope<Dictionary<string, HideoutStationSource?>> { Data = [] }),
+        new("regular", new SourceEnvelope<Dictionary<string, string?>> { Data = [] }));
 }
 
 public sealed class UpstreamFixtureTests
@@ -26,7 +42,7 @@ public sealed class UpstreamFixtureTests
     private const string Roubles = "5449016a4bdc2d6f028b456f";
 
     [Fact]
-    public void PhaseZeroMapsAllEntitiesAndOnlyFourQuestGatedOffers()
+    public void PhaseZeroMapsNormalAndQuestGatedTraderAcquisitions()
     {
         var result = ImportMapper.Map(UpstreamFixtures.Sources());
         Assert.Empty(result.Diagnostics);
@@ -35,14 +51,14 @@ public sealed class UpstreamFixtureTests
         Assert.Equal(7, data.Items.Count);
         Assert.Equal(7, data.Traders.Count);
         Assert.Equal(20, data.Tasks.Count);
-        Assert.Equal(4, data.TraderOffers.Count);
-        Assert.Equal(3, data.TraderOffers.Count(x => x.SourceType == ImportOfferType.MoneySale));
-        Assert.Single(data.TraderOffers, x => x.SourceType == ImportOfferType.Barter);
+        Assert.Equal(6, data.TraderOffers.Count);
+        Assert.Equal(4, data.TraderOffers.Count(x => x.SourceType == ImportOfferType.MoneySale));
+        Assert.Equal(2, data.TraderOffers.Count(x => x.SourceType == ImportOfferType.Barter));
         Assert.Equal("Ammunition case", data.Items.Single(x => x.TarkovId == Ammo).Name);
         Assert.Equal("Mechanic", data.Traders.Single(x => x.TarkovId == Mechanic).Name);
         Assert.Equal("Playing the Market", data.Tasks.Single(x => x.TarkovId == Market).Name);
-        Assert.DoesNotContain(data.TraderOffers, x => x.ExternalOfferId == "6aacf0b6321213603307d89b5");
-        Assert.DoesNotContain(data.TraderOffers, x => x.OfferedItemId == "5696686a4bdc2da3298b456a");
+        Assert.Contains(data.TraderOffers, x => x.ExternalOfferId == "6aacf0b6321213603307d89b5" && x.TaskUnlockId is null);
+        Assert.Contains(data.TraderOffers, x => x.OfferedItemId == "5696686a4bdc2da3298b456a" && x.TaskUnlockId is null && x.Price == 170m);
     }
 
     [Fact]
@@ -56,7 +72,7 @@ public sealed class UpstreamFixtureTests
         Assert.Equal(2, money.MinTraderLevel);
         Assert.Equal(2, money.BuyLimit);
         Assert.Equal(new MoneySaleKey("regular", Ammo, Mechanic, 2, Market, Roubles), money.MoneyKey);
-        var barter = Assert.Single(data.TraderOffers, x => x.OfferedItemId == Ammo && x.SourceType == ImportOfferType.Barter);
+        var barter = Assert.Single(data.TraderOffers, x => x.OfferedItemId == Ammo && x.SourceType == ImportOfferType.Barter && x.TaskUnlockId is not null);
         Assert.Equal("6aacf114321213603308074b5", barter.ExternalOfferId);
         Assert.Equal(Courier, barter.TaskUnlockId);
         Assert.Equal(Mechanic, barter.TraderId);
@@ -170,7 +186,7 @@ public sealed class UpstreamFixtureTests
             case "currency": source.Items.Envelope.Data.Items.Remove(Roubles); break;
             case "prerequisite": source.Tasks.Envelope.Data.Tasks.Remove("5a68661a86f774500f48afb0"); break;
             case "barter-item":
-                source.Barters.Envelope.Data[1] = source.Barters.Envelope.Data[1]! with { OfferedItem = new() { Item = "missing-item" } };
+                source.Barters.Envelope.Data[1] = source.Barters.Envelope.Data[1]! with { OfferedItem = new() { Item = "missing-item", Count = 1 } };
                 break;
             case "dialogue":
                 var task = source.Tasks.Envelope.Data.Tasks[First]!;
@@ -227,7 +243,7 @@ public sealed class UpstreamFixtureTests
     }
 
     [Fact]
-    public void MoneyKeyIgnoresCommerceAndDuplicateRowsRemainForLaterCoalescing()
+    public void MoneyKeyIgnoresCommerceAndCollisionRowsRemainDistinct()
     {
         var source = UpstreamFixtures.Sources();
         var item = source.Items.Envelope.Data.Items[Ammo]!;

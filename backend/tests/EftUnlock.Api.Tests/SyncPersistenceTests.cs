@@ -34,8 +34,8 @@ public sealed class SyncPersistenceTests
         {
             Assert.Equal(7, await db.Items.CountAsync());
             Assert.Equal(20, await db.Tasks.CountAsync());
-            Assert.Equal(4, await db.TraderOffers.CountAsync());
-            Assert.Equal(7, await db.SourceSnapshots.CountAsync());
+            Assert.Equal(6, await db.TraderOffers.CountAsync());
+            Assert.Equal(10, await db.SourceSnapshots.CountAsync());
             Assert.All(await db.SourceSnapshots.ToListAsync(), x => { Assert.StartsWith("https://json.tarkov.dev/regular/", x.Endpoint); Assert.Equal(64, x.Hash.Length); Assert.NotEqual(default, x.FetchedAt); });
             var expected = SyncCandidate.Prepare(ImportMapper.Map(UpstreamFixtures.Sources()));
             var taskIds = await db.Tasks.ToDictionaryAsync(x => x.TarkovId, x => x.Id);
@@ -50,19 +50,24 @@ public sealed class SyncPersistenceTests
         Assert.Equal("Unchanged", (await database.Run(source)).Status);
         Assert.Equal(original, await database.State());
 
-        // A changed raw commerce field forces reconciliation, but changes no logical domain facts/IDs.
+        // A mutable commerce change is persisted but does not become identity.
         var sale = source.Json["items"]["data"]!["items"]!.AsObject().First(x => x.Value!["buyFromTrader"]!.AsArray().Any(y => y!["taskUnlock"] is not null)).Value!["buyFromTrader"]!.AsArray().First(x => x!["taskUnlock"] is not null)!;
         sale["price"] = 123;
         Assert.Equal("Succeeded", (await database.Run(source)).Status);
-        Assert.Equal(original, await database.State());
+        Assert.NotEqual(original, await database.State());
+        await using (var db = database.Context()) Assert.Contains(await db.TraderOffers.ToListAsync(), x => x.SourceType == OfferSourceType.MoneySale && x.Price == 123m);
 
-        // Same money key, conflicting limits: retain its ID and one row, with a null limit.
+        // Same money facts remain two source rows; no fabricated identity coalesces them.
         var sales = source.Json["items"]["data"]!["items"]!.AsObject().First(x => x.Value!["buyFromTrader"]!.AsArray().Contains(sale)).Value!["buyFromTrader"]!.AsArray();
         var duplicate = sale.DeepClone(); duplicate["buyLimit"] = 999; sales.Add(duplicate);
-        var oldOfferIds = await database.OfferIds();
         Assert.Equal("Succeeded", (await database.Run(source)).Status);
-        Assert.Equal(oldOfferIds, await database.OfferIds());
-        await using (var db = database.Context()) Assert.Contains(await db.TraderOffers.ToListAsync(), x => x.SourceType == OfferSourceType.MoneySale && x.BuyLimit == null);
+        long oldBarterId;
+        await using (var db = database.Context())
+        {
+            Assert.Equal(2, await db.TraderOffers.CountAsync(x => x.SourceType == OfferSourceType.MoneySale && x.Price == 123m));
+            Assert.Equal(new int?[] { 3, 999 }, await db.TraderOffers.Where(x => x.SourceType == OfferSourceType.MoneySale && x.Price == 123m).OrderBy(x => x.BuyLimit).Select(x => x.BuyLimit).ToArrayAsync());
+            oldBarterId = (await db.TraderOffers.SingleAsync(x => x.SourceType == OfferSourceType.Barter && x.TaskUnlockId != null)).Id;
+        }
 
         // Mutable display and barter fields update in place; dialogue joins reconcile independently.
         var locale = source.Json["items_en"]["data"]!.AsObject();
@@ -73,11 +78,10 @@ public sealed class SyncPersistenceTests
         var dialogue = tasks.SelectMany(x => x.Value!["otherRequirements"]!.AsArray()).First(x => x!["type"]!.GetValue<string>() == "dialogue")!;
         dialogue["traders"] = new JsonArray("5a7c2eca46aef81a7ca2145d");
         Assert.Equal("Succeeded", (await database.Run(source)).Status);
-        Assert.Equal(oldOfferIds, await database.OfferIds());
         await using (var db = database.Context())
         {
             Assert.All(await db.Items.ToListAsync(), x => Assert.StartsWith("Updated ", x.Name));
-            Assert.Equal(17, (await db.TraderOffers.SingleAsync(x => x.SourceType == OfferSourceType.Barter)).BuyLimit);
+            Assert.Equal(17, (await db.TraderOffers.SingleAsync(x => x.SourceType == OfferSourceType.Barter && x.TaskUnlockId != null)).BuyLimit);
             Assert.Equal("5a7c2eca46aef81a7ca2145d", (await db.TaskDialogueRequirementTraders.Include(x => x.Trader).SingleAsync()).Trader.TarkovId);
         }
         // A changed barter source ID is a new identity; an empty dialogue keeps its condition.
@@ -86,8 +90,8 @@ public sealed class SyncPersistenceTests
         Assert.Equal("Succeeded", (await database.Run(source)).Status);
         await using (var db = database.Context())
         {
-            var replacement = await db.TraderOffers.SingleAsync(x => x.SourceType == OfferSourceType.Barter);
-            Assert.DoesNotContain(replacement.Id, oldOfferIds);
+            var replacement = await db.TraderOffers.SingleAsync(x => x.SourceType == OfferSourceType.Barter && x.TaskUnlockId != null);
+            Assert.NotEqual(oldBarterId, replacement.Id);
             Assert.Equal("replacement-barter-test-id", replacement.ExternalOfferId);
             Assert.Single(await db.TaskDialogueRequirements.ToListAsync());
             Assert.Empty(await db.TaskDialogueRequirementTraders.ToListAsync());
@@ -105,7 +109,7 @@ public sealed class SyncPersistenceTests
         foreach (var task in source.Json["tasks"]["data"]!["tasks"]!.AsObject().Select(x => x.Value!))
         { task["taskRequirements"] = new JsonArray(); task["traderRequirements"] = new JsonArray(); task["otherRequirements"] = new JsonArray(); }
         foreach (var item in source.Json["items"]["data"]!["items"]!.AsObject().Select(x => x.Value!)) item["buyFromTrader"] = new JsonArray();
-        foreach (var row in source.Json["barters"]["data"]!.AsArray()) row!["taskUnlock"] = null;
+        source.Json["barters"]["data"] = new JsonArray();
         await using (var db = database.Context())
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION reject_snapshot() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$; CREATE TRIGGER reject_snapshot BEFORE INSERT ON \"SourceSnapshots\" FOR EACH ROW EXECUTE FUNCTION reject_snapshot();");
         Assert.Equal("Failed", (await database.Run(source)).Status);
@@ -143,7 +147,13 @@ public sealed class SyncPersistenceTests
     private sealed class FixtureHandler : HttpMessageHandler
     {
         public Dictionary<string, JsonNode> Json { get; } = new[] { ("tasks", "tasks-base.json"), ("tasks_en", "tasks-en.json"), ("items", "items-base.json"), ("items_en", "items-en.json"), ("traders", "traders-base.json"), ("traders_en", "traders-en.json"), ("barters", "barters-base.json") }
-            .ToDictionary(x => x.Item1, x => JsonNode.Parse(UpstreamFixtures.Read(x.Item2))!);
+            .ToDictionary(x => x.Item1, x => JsonNode.Parse(UpstreamFixtures.ReadForCurrentDtos(x.Item2))!);
+        public FixtureHandler()
+        {
+            Json["crafts"] = new JsonObject { ["data"] = new JsonArray(), ["translations"] = new JsonArray() };
+            Json["hideout"] = new JsonObject { ["data"] = new JsonObject(), ["translations"] = new JsonArray("$.data.*.name") };
+            Json["hideout_en"] = new JsonObject { ["data"] = new JsonObject() };
+        }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json[request.RequestUri!.Segments.Last()].ToJsonString()) });
     }
 
@@ -167,7 +177,7 @@ public sealed class SyncPersistenceTests
         {
             await using var db = Context(); using var http = new HttpClient(handler, false);
             var client = new TarkovJsonClient(http, Options.Create(new TarkovJsonOptions()), NullLogger<TarkovJsonClient>.Instance);
-            return await new SyncService(db, client, Options.Create(options ?? new SyncOptions { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1 }), NullLogger<SyncService>.Instance).RunAsync();
+            return await new SyncService(db, client, Options.Create(options ?? new SyncOptions { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1, MinimumBarters = 0, MinimumCrafts = 0 }), NullLogger<SyncService>.Instance).RunAsync();
         }
         public async Task<long[]> OfferIds() { await using var db = Context(); return await db.TraderOffers.OrderBy(x => x.Id).Select(x => x.Id).ToArrayAsync(); }
         public async Task<string> State()

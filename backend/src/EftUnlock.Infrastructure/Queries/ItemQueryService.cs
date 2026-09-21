@@ -25,7 +25,13 @@ public sealed class ItemQueryService(UnlockDbContext db)
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Take(limit)
             .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl,
-                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id)))
+                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id) +
+                db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id) +
+                db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
+                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null) +
+                db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id && c.TaskUnlockId != null) +
+                db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
+                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
             .ToArrayAsync(ct);
         return new(items);
     }
@@ -37,14 +43,14 @@ public sealed class ItemQueryService(UnlockDbContext db)
         var item = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == itemId)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl)).SingleOrDefaultAsync(ct);
         if (item is null) return null;
-        var offers = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode && x.OfferedItemId == itemId)
+        var offers = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode && x.OfferedItemId == itemId && x.TaskUnlockId != null)
             .OrderBy(x => EF.Functions.Collate(x.Trader.Name, "C")).ThenBy(x => x.TraderId)
             .ThenBy(x => x.MinTraderLevel).ThenBy(x => x.SourceType).ThenBy(x => x.Id)
             .Select(x => new
             {
-                x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, x.TaskUnlockId,
+                x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, TaskUnlockId = x.TaskUnlockId!.Value,
                 Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
-                TaskName = x.TaskUnlock.Name, TaskTarkovId = x.TaskUnlock.TarkovId, x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl,
+                TaskName = x.TaskUnlock!.Name, TaskTarkovId = x.TaskUnlock.TarkovId, x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl,
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(), x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl)
             }).ToArrayAsync(ct);
         var taskIds = offers.Select(x => x.TaskUnlockId).Distinct().ToArray();

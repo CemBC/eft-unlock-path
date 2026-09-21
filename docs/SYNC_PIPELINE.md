@@ -34,7 +34,7 @@ flowchart TD
     K --> L[Begin DB transaction]
     L --> M[Upsert Traders/Items/Tasks]
     M --> N[Replace task requirement sets]
-    N --> O[Reconcile quest-gated unlock offers]
+    N --> O[Reconcile generalized acquisitions and owned children]
     O --> P[Commit]
     P --> Q[Invalidate application cache]
     Q --> R[Record successful SyncRun]
@@ -51,13 +51,16 @@ A safe relational write order:
 5. TaskTraderRequirements
 6. TaskGlobalVariableRequirements and TaskDialogueRequirements
 7. TaskDialogueRequirementTraders
-8. TraderOffers (quest-gated only)
+8. HideoutStations needed by crafts
+9. TraderOffers and TraderOfferCosts
+10. Crafts and CraftInputs
+11. TaskItemRewards and TaskObjectives
 
-Offers reference their singular output directly through `OfferedItemId`.
-Money-sale reconciliation uses the Phase 1.5 key in DATABASE.md. No offer costs
-or rewards tables are included in MVP.
+All references resolve during mapping. Acquisition-owned children are deleted
+before their parent, and stale acquisition parents are deleted before stale
+Tasks, Items, Traders, or HideoutStations.
 
-## Phase 1.5 reconciliation policy
+## Superseded Phase 1.5 reconciliation policy
 
 Validate the complete regular-mode candidate before touching operational data.
 Reduced repository fixtures are test inputs, never authoritative replacement
@@ -98,6 +101,52 @@ price/limit changes without ID churn, same-key money collisions with equal and
 conflicting limits, key changes/removals, barter-ID changes, gate round-tripping,
 empty gate sets, unknown types, FK failures, and transaction rollback. These are
 implementation acceptance cases, not tests implemented by this decision pass.
+
+The quest-gated-only selection and money-key coalescing in this historical
+section are superseded by the Redesign Phase 2 policy below.
+
+## Redesign Phase 2 generalized acquisition policy
+
+The client fetches ten documents: tasks, tasks English, items, items English,
+traders, traders English, barters, crafts, hideout stations, and hideout English.
+Every document contributes to the versioned source hash and successful snapshot
+metadata. Production safety floors require nonempty barter and craft collections
+in addition to the existing item/task/trader and localization floors; reduced
+tests may explicitly lower those two floors.
+
+- Map normal and quest-gated money sales. `taskUnlock` is nullable; trader,
+  currency item, and non-null task references must resolve. Preserve price,
+  buyLimit, restock amount, and output quantity without using them as identity.
+- Money sales have no upstream ID. On every changed successful snapshot, delete
+  and deterministically reinsert the complete regular-mode money-sale set. This
+  preserves collision multiplicity and removes stale rows without claiming row
+  continuity. An unchanged source hash skips reconciliation entirely.
+- Reconcile barters by `(GameMode, ExternalOfferId)`. Replace the complete cost
+  child set for all current barters, preserving decimal counts and removing stale
+  costs and offers.
+- Reconcile crafts by `(GameMode, ExternalCraftId)`. Upsert only referenced,
+  localized hideout stations; replace craft input sets; then remove stale crafts
+  and unreferenced stations. Craft inputs and station/task levels are metadata,
+  never prerequisite edges.
+- Replace task item rewards as a complete regular-mode owned set. Preserve every
+  duplicate row, keep Start and Finish states distinct, and never use source
+  array order as identity.
+- Reconcile objectives by `(TaskId, ObjectiveId)`. Persist type plus canonical
+  recursively property-sorted JSONB; arrays and scalar JSON types are preserved.
+  Objective `taskStatus` fields do not alter TaskPrerequisites.
+
+Write order is shared parents and stations, task requirement sets, dialogue
+joins, offer costs/offers, craft inputs/crafts, rewards, objectives, then stale
+stations/tasks/items/traders. All steps run inside the existing single database
+transaction and advisory-lock scope. A mapper/reference/validation error occurs
+before domain writes. A database failure rolls back generalized acquisitions and
+retains the last-known-good snapshot.
+
+Missing output/input/reward items, traders, non-null task unlocks, or referenced
+stations invalidate the candidate. The mapper creates no placeholders. The only
+intentionally optional relationship is a proven absent/null task unlock on a
+normal sale, barter, or craft. Non-quest crafts may omit `taskUnlock`; required
+collections and explicit malformed/null values remain errors.
 
 ## Failure behavior
 
@@ -176,8 +225,8 @@ Expose the time of the last successful sync in a health/status endpoint.
 
 `Infrastructure/Sync/SyncService` is a scoped, explicitly invoked service. It is
 registered in DI but has no startup, scheduled, HTTP, or public request trigger.
-It fetches all seven datasets using TarkovJsonClient, calls ImportMapper, rejects
-invalid candidates, and coalesces duplicate money keys before persistence.
+It fetches all ten datasets using TarkovJsonClient, calls ImportMapper, rejects
+invalid candidates, and preserves duplicate money rows for owned-set persistence.
 
 A PostgreSQL session advisory lock (741904031) serializes writers across processes
 from before fetch until completion. Use a dedicated scoped DbContext for a run.
@@ -191,7 +240,7 @@ connection strings are persisted; diagnostics store codes/counts.
 
 The client capture wrapper retains the full response JSON, source URL and UTC
 fetch time without expanding the upstream DTO projection. Each successful run,
-including no-change runs, stores seven SourceSnapshots. Snapshot hashes use JSON
+including no-change runs, stores ten SourceSnapshots. Snapshot hashes use JSON
 with recursively sorted object properties; array order and numeric spelling are
 preserved. A versioned hash of endpoint/hash pairs is stored in SyncRuns. A match
 against the latest Succeeded/Unchanged run skips all domain reconciliation and
@@ -209,9 +258,9 @@ There is no authoritative upstream total-count/atomic-revision manifest in the
 captured contract. Tests explicitly lower the floors for offline fixtures; never
 use those fixture settings for production replacement imports.
 
-Surviving entity/offer/requirement keys retain internal IDs. Requirements reconcile
+Surviving entity, stable barter/craft, objective, and requirement keys retain internal IDs. Requirements reconcile
 by task pair, task/condition ID, or the trader requirement policy in DATABASE.md.
 Dialogue joins reconcile by condition/trader PK. Missing relations and offers are
 deleted before missing tasks, then missing items/traders, all in the transaction.
-Only regular-mode rows are reconciled. Empty requirement and gated-offer sets are
-valid removals when the complete source passes validation.
+Only regular-mode rows are reconciled. Empty requirement and owned child sets are
+valid removals when the complete source passes validation and configured safety floors.

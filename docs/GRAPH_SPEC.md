@@ -209,3 +209,44 @@ Cycle diagnostics are logged internally with task/offer IDs. The public response
 includes the skipped-edge count and marks the graph partial when cycles were
 removed or any reachable task has additional gates. No global variable meanings,
 dialogue actions, quest grouping, or user availability are inferred.
+
+## Redesign Phase 4 generalized acquisition graph
+
+`GET /api/items/{itemId}/acquisition-path?methodId=...` resolves exactly one
+method returned by `acquisition-methods`. It runs in a repeatable-read transaction
+and reuses `PrerequisiteGraphBuilder` whenever that method has a quest root.
+The compatibility `unlock-path` route and response remain unchanged.
+
+Graph node discriminators are `Item`, `Quest`, `TraderSale`, `TraderBarter`, and
+`Craft`. Trader/craft methods get an explicit acquisition node followed by the
+single selected item node. Completion and start rewards do not get synthetic
+acquisition nodes: their source quest connects directly to the item with a
+semantic reward/start edge. The full selected acquisition method remains in the
+response, preserving reward state and quantity.
+
+Edge types are:
+
+- `QuestPrerequisite`: explicit persisted task prerequisite, including the exact
+  `requiredStatuses` array.
+- `QuestUnlocksAcquisition`: task unlock to a sale, barter, or craft node.
+- `AcquisitionProducesItem`: sale, barter, or craft node to the selected item.
+- `QuestRewardsItem`: finish-reward source task to selected item.
+- `QuestProvidesStartItem`: start-reward source task to selected item.
+
+Costs, craft inputs, trader/station levels, global-variable gates, dialogue
+gates, trader requirements, and objectives never become edges. Objectives are
+returned on quest nodes as objective ID, discriminator, and raw JSON payload;
+JSON types are preserved and traversal does not interpret them.
+
+Quest dependency depths remain exactly the existing target-relative values:
+quest root 0 and prerequisites 1 or greater. For a quest-gated trader/craft
+method, the acquisition node is depth 1 and item depth 2. For a non-quest method,
+the acquisition is depth 0 and item depth 1. For completion/start methods, the
+item is depth 1. Node type and semantic edges disambiguate equal numeric layers;
+these values are backend hints, not visual coordinates.
+
+Node IDs are deterministic response identifiers: `quest:{taskId}`,
+`acquisition:{methodId}`, and `item:{itemId}`. Quest nodes retain the builder's
+depth-descending/task-ID order, followed by the acquisition node when present
+and then the item. Prerequisite edges retain builder order, followed by the
+method-specific terminal edges. The selected item occurs once.

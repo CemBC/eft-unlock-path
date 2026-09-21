@@ -70,11 +70,85 @@ public sealed class TraderOffer
     public long TraderId { get; set; }
     public Trader Trader { get; set; } = null!;
     public int MinTraderLevel { get; set; }
-    public long TaskUnlockId { get; set; }
-    public QuestTask TaskUnlock { get; set; } = null!;
+    public long? TaskUnlockId { get; set; }
+    public QuestTask? TaskUnlock { get; set; }
     public long? CurrencyItemId { get; set; }
     public Item? CurrencyItem { get; set; }
+    public decimal OutputQuantity { get; set; } = 1;
+    public decimal? Price { get; set; }
     public int? BuyLimit { get; set; }
+    public decimal? RestockAmount { get; set; }
+    public ICollection<TraderOfferCost> Costs { get; set; } = [];
+}
+
+public sealed class TraderOfferCost
+{
+    public long Id { get; set; }
+    public long TraderOfferId { get; set; }
+    public TraderOffer TraderOffer { get; set; } = null!;
+    public long RequiredItemId { get; set; }
+    public Item RequiredItem { get; set; } = null!;
+    public decimal Quantity { get; set; }
+}
+
+public sealed class HideoutStation
+{
+    public long Id { get; set; }
+    public required string TarkovId { get; set; }
+    public string GameMode { get; set; } = "regular";
+    public required string Name { get; set; }
+}
+
+public sealed class Craft
+{
+    public long Id { get; set; }
+    public required string ExternalCraftId { get; set; }
+    public string GameMode { get; set; } = "regular";
+    public long OutputItemId { get; set; }
+    public Item OutputItem { get; set; } = null!;
+    public decimal OutputQuantity { get; set; }
+    public long? TaskUnlockId { get; set; }
+    public QuestTask? TaskUnlock { get; set; }
+    public long HideoutStationId { get; set; }
+    public HideoutStation HideoutStation { get; set; } = null!;
+    public int StationLevel { get; set; }
+    public int? DurationSeconds { get; set; }
+    public ICollection<CraftInput> Inputs { get; set; } = [];
+}
+
+public sealed class CraftInput
+{
+    public long Id { get; set; }
+    public long CraftId { get; set; }
+    public Craft Craft { get; set; } = null!;
+    public long RequiredItemId { get; set; }
+    public Item RequiredItem { get; set; } = null!;
+    public decimal Quantity { get; set; }
+    public bool IsTool { get; set; }
+}
+
+public enum TaskItemRewardState { Start, Finish }
+
+public sealed class TaskItemReward
+{
+    public long Id { get; set; }
+    public string GameMode { get; set; } = "regular";
+    public long TaskId { get; set; }
+    public QuestTask Task { get; set; } = null!;
+    public TaskItemRewardState RewardState { get; set; }
+    public long ItemId { get; set; }
+    public Item Item { get; set; } = null!;
+    public decimal Quantity { get; set; }
+}
+
+public sealed class TaskObjective
+{
+    public long Id { get; set; }
+    public long TaskId { get; set; }
+    public QuestTask Task { get; set; } = null!;
+    public required string ObjectiveId { get; set; }
+    public required string ObjectiveType { get; set; }
+    public required string RawPayload { get; set; }
 }
 
 public sealed class TaskGlobalVariableRequirement

@@ -1,7 +1,8 @@
 namespace EftUnlock.Infrastructure.Queries;
 
 public sealed record ItemSummary(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl);
-public sealed record ItemSearchEntry(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl, int QuestGatedUnlockCount);
+public sealed record ItemSearchEntry(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl,
+    int AcquisitionMethodCount, int QuestPathCount, int QuestGatedUnlockCount);
 public sealed record ItemSearchResponse(IReadOnlyList<ItemSearchEntry> Items);
 public sealed record TraderSummary(string Id, string TarkovId, string Name);
 public sealed record GlobalVariableGate(string SourceConditionId, string VariableId, string CompareMethod, decimal Value);

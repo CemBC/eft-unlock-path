@@ -129,11 +129,23 @@ Expected requirement types include:
 - `level`
 - `reputation`
 
+### Generalized acquisition strategy
+
+Redesign Phase 1 keeps `TraderOffers` as the typed table for sales and barters
+and adds parallel typed tables for crafts and task item rewards. It does not add
+a nullable, generic `AcquisitionMethods` supertable. The proven sources have
+different identities, owners, and child data, so a parent table would add joins
+without removing meaningful nulls or reconciliation differences. All typed
+tables reference the same `Items` rows, allowing any item to have many methods.
+
+`TraderOffers` is evolved in place so existing quest-gated rows and public
+offer IDs survive the migration. Existing public queries continue to select
+only rows with a task unlock until a later API redesign.
+
 ### TraderOffers
 
-Phase 1.5 decision: persist only quest-gated unlock options. A money sale and a
-barter share this table; ungated entries remain in raw snapshots and do not
-contribute to unlock counts. This is a current unlock catalog, not offer history.
+Money sales and barters share the trader, output item, loyalty level, optional
+task gate, commerce limits, and output quantity. Barter inputs use child rows.
 
 ```text
 TraderOffers
@@ -145,11 +157,14 @@ GameMode varchar NOT NULL -- regular for MVP
 OfferedItemId bigint FK -> Items.Id NOT NULL
 TraderId bigint FK -> Traders.Id NOT NULL
 MinTraderLevel int NOT NULL
-TaskUnlockId bigint FK -> Tasks.Id NOT NULL
+TaskUnlockId bigint FK -> Tasks.Id NULL
 CurrencyItemId bigint FK -> Items.Id NULL
+OutputQuantity numeric NOT NULL DEFAULT 1
+Price numeric NULL
 BuyLimit int NULL
+RestockAmount numeric NULL
 
-UNIQUE(GameMode, OfferedItemId, TraderId, MinTraderLevel, TaskUnlockId, CurrencyItemId)
+INDEX(GameMode, OfferedItemId, TraderId, MinTraderLevel, TaskUnlockId, CurrencyItemId)
     WHERE SourceType = 'MoneySale'
 UNIQUE(GameMode, ExternalOfferId) WHERE SourceType = 'Barter'
 INDEX(OfferedItemId)
@@ -167,50 +182,120 @@ All referenced entities must belong to the offer's GameMode; validate this durin
 mapping. MVP supports only regular data. Preserve external IDs on referenced
 Items, Traders and Tasks, using their internal PKs in these indexes and joins.
 
-Map OfferedItemId from the parent item of buyFromTrader[] or the barter's
+Map `OfferedItemId` from the parent item of `buyFromTrader[]` or the barter's
 offeredItem.item. CurrencyItemId maps from currencyItem, not the currency label.
 ExternalOfferId preserves the barter id; never fabricate an upstream money ID.
-BuyLimit remains nullable mutable metadata because the existing API examples
-include it. No price, priceRUB, restock, cost rows, or output quantity is needed
-for resolving an unlock path. Raw snapshots preserve those upstream facts.
+Price, BuyLimit, RestockAmount, and OutputQuantity are mutable facts and never
+participate in identity.
 
 #### Identity and reconciliation
 
-Use the six-field money key above as an **application unlock-option key**, not a
-claim of a stable upstream transaction identity. The retained Phase 0 sample has
-three quest-gated money rows and three distinct keys (zero collisions); see
-DATA_SOURCES.md for exact coverage and rows. Price, buyLimit, restock amount,
-array position, and a hash of the entire offer are excluded from identity.
+The former six-field money key is now a non-unique lookup index. The live Phase 0
+snapshot has four ungated collision groups for that tuple, and the source exposes
+no sale ID. Internal PKs distinguish rows, but are not presented as upstream
+identity. Future synchronization must reconcile the complete money-sale row set
+within an owning `(GameMode, OfferedItem, Trader)` scope. It may preserve IDs for
+unambiguous matches, but must replace ambiguous same-key members as an ownership
+set. It must not use price, limit, restock, array position, or a fabricated ID.
 
-Within an incoming snapshot, group money rows by that key. Repeated entries
-represent one unlock option for this product, even if commerce values differ.
-Keep BuyLimit only if all grouped values agree (including null); otherwise store
-null and log the conflicting source rows. Do not arbitrarily choose a first,
-minimum, maximum, or summed limit. Preserve every original row in the snapshot.
-Log all duplicate-key groups so future evidence can challenge this policy.
+Barters retain `UNIQUE(GameMode, ExternalOfferId)`. Their mutable output, trader,
+gate, level, limits, and costs update under that identity.
 
-Upsert money options by this key and barters by (GameMode, ExternalOfferId),
-retaining internal Id for keys that survive. Barter source IDs distinguish
-recipes without normalizing costs; do not collapse different barter IDs merely
-because they unlock the same item through the same task. Duplicate barter IDs
-with identical retained fields can deduplicate; conflicting retained fields fail
-validation. Cross-refresh barter-ID stability is unproven and is not required:
-a changed ID is a new row and the absent old ID is removed.
+### TraderOfferCosts
 
-Delete options absent from the complete validated snapshot for the synchronized
-mode inside the same transaction. A changed money key likewise removes the old
-option and creates a new one; do not guess continuity. Repeated snapshots produce
-no duplicates. Public offerId is the internal Id, stable while its key survives,
-not a permanent bookmark guarantee. A removed selection returns not found and
-requires refreshing unlock options. Invalidate caches after commit.
+```text
+TraderOfferCosts
+----------------
+Id bigint PK
+TraderOfferId bigint FK -> TraderOffers.Id NOT NULL
+RequiredItemId bigint FK -> Items.Id NOT NULL
+Quantity numeric NOT NULL
 
-#### Deliberate MVP simplification
+INDEX(TraderOfferId)
+INDEX(RequiredItemId)
+```
 
-Do not create TraderOfferRewards or TraderOfferCosts in Phase 2. One offered item
-FK is sufficient. CurrencyItemId exists only to distinguish money options; there
-is no commerce subsystem, price history, synthetic source ID, or source-row
-mapping table. Revisit costs/quantities only for an explicit product need. The
-raw barter fixture's fractional costs must remain intact in snapshots.
+Cost rows have no upstream child ID, so duplicate items are allowed and future
+sync replaces the cost set owned by a barter. Deleting an offer cascades to its
+cost rows; deleting a referenced item is restricted.
+
+### Crafts and hideout stations
+
+`HideoutStations` stores only the station identity and localized name needed by
+crafts. `Crafts` uses the upstream craft ID and an optional task unlock.
+
+```text
+HideoutStations(Id PK, TarkovId, GameMode, Name)
+UNIQUE(GameMode, TarkovId)
+
+Crafts
+------
+Id bigint PK
+ExternalCraftId varchar NOT NULL
+GameMode varchar NOT NULL
+OutputItemId bigint FK -> Items.Id NOT NULL
+OutputQuantity numeric NOT NULL
+TaskUnlockId bigint FK -> Tasks.Id NULL
+HideoutStationId bigint FK -> HideoutStations.Id NOT NULL
+StationLevel int NOT NULL
+DurationSeconds int NULL
+
+UNIQUE(GameMode, ExternalCraftId)
+INDEX(OutputItemId)
+INDEX(TaskUnlockId)
+INDEX(HideoutStationId)
+
+CraftInputs
+-----------
+Id bigint PK
+CraftId bigint FK -> Crafts.Id NOT NULL
+RequiredItemId bigint FK -> Items.Id NOT NULL
+Quantity numeric NOT NULL
+IsTool boolean NOT NULL
+```
+
+Craft inputs are owned metadata and cascade only when their craft is deleted.
+Ingredients and station levels are never task prerequisite edges.
+
+### Task item rewards
+
+```text
+TaskItemRewards
+---------------
+Id bigint PK
+GameMode varchar NOT NULL
+TaskId bigint FK -> Tasks.Id NOT NULL
+RewardState varchar NOT NULL -- Start | Finish
+ItemId bigint FK -> Items.Id NOT NULL
+Quantity numeric NOT NULL
+
+INDEX(TaskId)
+INDEX(ItemId)
+```
+
+Start and completion rows remain distinct through `RewardState`. No unique key
+is imposed on `(Task, RewardState, Item)`: nine live groups collide and reward
+children have no source IDs. Future sync replaces each task/state child set as a
+unit. Array order is not stored as identity. Task deletion cascades to its owned
+reward rows; item deletion is restricted.
+
+### Task objectives
+
+```text
+TaskObjectives
+--------------
+Id bigint PK
+TaskId bigint FK -> Tasks.Id NOT NULL
+ObjectiveId varchar NOT NULL
+ObjectiveType varchar NOT NULL
+RawPayload jsonb NOT NULL
+
+UNIQUE(TaskId, ObjectiveId)
+```
+
+Objective IDs are task-scoped. The discriminator is queryable while JSONB
+preserves the 20 proven polymorphic shapes without a speculative wide schema.
+Objectives cascade with their owning task and never create prerequisite edges.
 
 ### Additional task requirements
 
@@ -319,11 +404,20 @@ erDiagram
     TRADERS ||--o{ TASK_TRADER_REQUIREMENTS : referenced
 
     TRADERS ||--o{ TRADER_OFFERS : publishes
-    TASKS ||--o{ TRADER_OFFERS : unlocks
+    TASKS o|--o{ TRADER_OFFERS : optionally_unlocks
 
     ITEMS ||--o{ TRADER_OFFERS : offered_item
-
     ITEMS o|--o{ TRADER_OFFERS : money_currency
+    TRADER_OFFERS ||--o{ TRADER_OFFER_COSTS : owns
+    ITEMS ||--o{ TRADER_OFFER_COSTS : required_item
+    HIDEOUT_STATIONS ||--o{ CRAFTS : station
+    ITEMS ||--o{ CRAFTS : output_item
+    TASKS o|--o{ CRAFTS : optionally_unlocks
+    CRAFTS ||--o{ CRAFT_INPUTS : owns
+    ITEMS ||--o{ CRAFT_INPUTS : required_item
+    TASKS ||--o{ TASK_ITEM_REWARDS : owns
+    ITEMS ||--o{ TASK_ITEM_REWARDS : grants
+    TASKS ||--o{ TASK_OBJECTIVES : owns
     TASKS ||--o{ TASK_GLOBAL_VARIABLE_REQUIREMENTS : has
     TASKS ||--o{ TASK_DIALOGUE_REQUIREMENTS : has
     TASK_DIALOGUE_REQUIREMENTS ||--o{ TASK_DIALOGUE_REQUIREMENT_TRADERS : references
@@ -339,11 +433,30 @@ Recommended approach:
 1. parse and validate complete incoming data,
 2. begin transaction,
 3. upsert parent entities,
-4. replace requirement sets and reconcile offers by the keys above,
+4. replace owned child sets and reconcile source-ID acquisitions,
 5. delete stale dependents before stale parents and verify FK resolution,
 6. commit.
 
 Do not truncate production tables before successfully validating new input.
+
+Shared references from acquisitions to Items, Tasks, Traders, and
+HideoutStations use restricted deletes. Delete acquisition rows in controlled
+sync order before stale shared parents. Offer costs and craft inputs cascade
+from their acquisition owner. Task item rewards and objectives cascade from
+their owning task. These ownership cascades do not enter the prerequisite DAG;
+both TaskPrerequisite task relationships remain restricted.
+
+### Redesign Phase 1 migration compatibility
+
+`GeneralizedAcquisitionModel` alters `TaskUnlockId` to nullable, adds commerce
+columns with `OutputQuantity = 1` for existing rows, replaces the money unique
+index with a non-unique lookup index, and creates the new tables. It does not
+rewrite or renumber existing offers. Applying migrations remains explicit.
+
+The generated downgrade necessarily discards rows and tables that the old model
+cannot represent: normal offers, duplicate money rows, crafts, rewards,
+objectives, and owned costs/inputs. Treat downgrade as a data-restoring operation
+and restore a pre-migration backup when generalized data has been ingested.
 
 ### Phase 4 trader-requirement reconciliation key
 

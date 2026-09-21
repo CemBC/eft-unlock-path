@@ -8,9 +8,10 @@ document at `GET /openapi/v1.json` (OpenAPI 3.1). Generation does not access the
 database or upstream HTTP. No persistence entities are response models.
 
 JSON uses camelCase and explicit nulls. All DTO properties are present, including
-nullable fields and empty arrays. Numeric values are JSON numbers; internal IDs
-are positive decimal strings. `sourceType` is exactly `MoneySale` or `Barter`.
-No timestamps are currently exposed by the implemented routes.
+nullable fields and empty arrays. Numeric values are JSON numbers; persisted
+entity IDs are positive decimal strings. Generalized acquisition IDs use the
+opaque prefixed form documented below. `sourceType` on the compatibility unlock
+contract is exactly `MoneySale` or `Barter`. No timestamps are currently exposed.
 
 ## GET /api/items
 
@@ -37,6 +38,8 @@ Response:
       "name": "7.62x51mm M80",
       "shortName": "M80",
       "iconUrl": "https://...",
+      "acquisitionMethodCount": 4,
+      "questPathCount": 2,
       "questGatedUnlockCount": 2
     }
   ]
@@ -56,13 +59,130 @@ Repeated `search` or `limit` parameters are invalid. Repeated `offerId` paramete
 on unlock-path are also invalid. Optional offer selection behavior is unchanged:
 omitting offerId is valid only when exactly one option exists.
 
-`questGatedUnlockCount` is the number of distinct offers for this item with a known
-task unlock, matching the choices returned by `unlock-options`. It is zero when
-there are no supported quest-gated offers; quest reward items do not contribute.
+`acquisitionMethodCount` counts persisted sales, barters, crafts, finish rewards,
+and start items for the item. `questPathCount` counts those methods with a quest
+root: a non-null task unlock for trader/craft methods or the owning task for a
+reward/start method. It counts methods, not prerequisite quest nodes.
+
+`questGatedUnlockCount` remains a compatibility field. It is the number of
+persisted trader offers for this item with a task unlock, matching the choices
+returned by `unlock-options`. It is zero when there are no supported quest-gated
+offers; crafts and task item rewards do not contribute.
+
+## GET /api/items/{itemId}/acquisition-methods
+
+Returns every supported regular-mode persisted acquisition method for an item.
+Known items with no methods return 200 with zero summary counts and an empty
+`acquisitionMethods` array. Unknown items return 404. Malformed or nonpositive
+item IDs return 400. An uninitialized local dataset returns 503.
+
+The response uses an OpenAPI-documented discriminator named `type`:
+
+- `TraderSale`
+- `TraderBarter`
+- `Craft`
+- `QuestCompletionReward`
+- `QuestStartItem`
+
+Every method contains `id`, `itemId`, `itemName`, and `hasQuestPath`. Trader and
+craft methods contain nullable `taskUnlock`; reward/start methods contain a
+required `sourceTask`. These task summaries are the method's quest roots and
+contain the persisted task ID, upstream Tarkov ID, localized name, optional
+trader, minimum player level, and wiki URL. This route does not load or compute
+prerequisite edges.
+
+Identity rules are explicit:
+
+- `barter:{externalBarterId}` and `craft:{externalCraftId}` use stable upstream IDs.
+- `sale:{rowId}`, `finish:{rowId}`, and `start:{rowId}` are opaque references scoped
+  to the current persisted snapshot. The source has no collision-free child ID
+  for these rows, so clients must not treat them as permanent bookmarks across
+  successful replacement syncs.
+- Price, quantities, limits, restock values, and source array positions are never
+  encoded as identity.
+
+Type-specific fields are:
+
+- `TraderSale`: trader, minimum trader level, currency item, price, output
+  quantity, buy limit, restock amount, and nullable quest root.
+- `TraderBarter`: external barter ID, trader, minimum trader level, output
+  quantity, limits/restock metadata, costs with item summaries and quantities,
+  and nullable quest root.
+- `Craft`: external craft ID, output quantity, station summary and level,
+  duration, inputs with item summaries and quantities, and nullable quest root.
+- `QuestCompletionReward`: `rewardState: "Finish"`, quantity, and the owning
+  task as its non-null quest root.
+- `QuestStartItem`: `rewardState: "Start"`, quantity, and the owning task as its
+  non-null quest root.
+
+Methods sort first by the type order above. Sales then sort by trader, level,
+quest root, and snapshot reference; barters and crafts by external ID; reward
+methods by task name, task Tarkov ID, and snapshot reference. Costs and inputs
+sort by localized item name, item ID, and their owned-row ID. The ordering is
+deterministic for a committed snapshot. Costs and inputs are acquisition
+requirements and never quest prerequisite edges.
+
+## GET /api/items/{itemId}/acquisition-path
+
+Resolves exactly one generalized acquisition method:
+
+```text
+GET /api/items/{itemId}/acquisition-path?methodId={methodId}
+```
+
+`methodId` is required exactly once and must be an ID returned by
+`acquisition-methods`. Malformed, missing, or repeated values return 400
+`invalid_method_id`. An unknown method or a method belonging to another item
+returns 404 `acquisition_method_not_found`; an unknown item returns
+`item_not_found`. Resolution never reveals methods belonging to another item.
+
+The response contains the selected item, the full typed acquisition method,
+polymorphic `nodes`, semantic `edges`, and graph metadata. Node `nodeType` values
+are `Item`, `Quest`, `TraderSale`, `TraderBarter`, and `Craft`. Node IDs use
+`item:{itemId}`, `quest:{taskId}`, or `acquisition:{methodId}`.
+
+Edge `type` values are:
+
+- `QuestPrerequisite`
+- `QuestUnlocksAcquisition`
+- `AcquisitionProducesItem`
+- `QuestRewardsItem`
+- `QuestProvidesStartItem`
+
+Only `QuestPrerequisite` edges carry nonempty `requiredStatuses`. Costs and craft
+inputs remain typed acquisition-node metadata. Additional task gates and trader
+requirements remain quest metadata and never create edges.
+
+Trader sales, barters, and crafts with no task unlock return two nodes and one
+edge: acquisition -> item. Their graph contains no quest node. When they have a
+task unlock, the existing prerequisite DAG terminates at that unlock quest,
+which connects to the acquisition node and then the item.
+
+Completion rewards use prerequisite DAG -> source task -> item with
+`QuestRewardsItem`. Start items use prerequisite DAG -> source task -> item with
+`QuestProvidesStartItem`. Neither inserts a synthetic reward/acquisition node;
+the response's selected method retains its type, state, and quantity.
+
+Quest nodes reuse all existing graph metadata and additionally contain
+`objectives[]`. Each objective exposes its task-scoped objective ID, type, and
+raw JSON payload with JSON numbers, booleans, arrays, and objects preserved. The
+API does not interpret the 20 polymorphic objective variants.
+
+Quest dependency depths remain unchanged: root 0 and prerequisites 1+. A
+quest-gated trader/craft acquisition is depth 1 and its item depth 2. A non-quest
+acquisition is depth 0 and its item depth 1. A reward/start item is depth 1.
+`metadata` reports `hasQuestPath`, `hasAdditionalGates`, `isPartial`, and
+`skippedCycleEdgeCount`. Cycle edges are skipped exactly as in `unlock-path`.
+
+This endpoint resolves one method only. A combined all-method item graph is not
+part of Redesign Phase 4.
 
 ## GET /api/items/{itemId}/unlock-options
 
 Returns trader offers for the item that have a known task unlock.
+This is a compatibility endpoint in Redesign Phase 3; it is not redefined to
+include crafts or task rewards. New clients should use `acquisition-methods` for
+the generalized catalog.
 
 ```json
 {
@@ -316,10 +436,12 @@ and Production alike. There is no end-user authentication.
 | 400 | `invalid_limit` | Invalid, out-of-range or repeated limit |
 | 400 | `invalid_item_id` | Malformed, nonpositive or overflowing item ID |
 | 400 | `invalid_offer_id` | Malformed, nonpositive, overflowing or repeated offer ID |
+| 400 | `invalid_method_id` | Missing, malformed or repeated generalized acquisition method ID |
 | 400 | `offer_selection_required` | Multiple options and no offerId |
 | 400 | `invalid_request` | Framework-rejected malformed request |
 | 404 | `item_not_found` | Item absent from regular-mode data |
 | 404 | `unlock_option_not_found` | Option absent or not associated with the selected item |
+| 404 | `acquisition_method_not_found` | Method absent or not associated with the selected item |
 | 404 | `route_not_found` | No matching route |
 | 405 | `method_not_allowed` | Unsupported HTTP method |
 | 500 | `internal_error` | Unexpected server failure; no internal detail returned |

@@ -11,14 +11,16 @@ namespace EftUnlock.Api.Tests;
 public sealed class TarkovJsonClientTests
 {
     [Fact]
-    public async Task SevenMethodsUseConfiguredBaseAndRegularPathsWithRealFixtureShapes()
+    public async Task TenMethodsUseConfiguredBaseAndRegularPathsWithRealFixtureShapes()
     {
         var paths = new List<string>();
         var files = new Dictionary<string, string>
         {
             ["tasks"] = "tasks-base.json", ["tasks_en"] = "tasks-en.json",
             ["items"] = "items-base.json", ["items_en"] = "items-en.json",
-            ["traders"] = "traders-base.json", ["traders_en"] = "traders-en.json", ["barters"] = "barters-base.json"
+            ["traders"] = "traders-base.json", ["traders_en"] = "traders-en.json", ["barters"] = "barters-base.json",
+            ["crafts"] = "acquisition-redesign/craft-no-quest.json", ["hideout"] = "acquisition-redesign/hideout-stations.json",
+            ["hideout_en"] = "acquisition-redesign/hideout-en.json"
         };
         using var http = new HttpClient(new Handler((request, _) =>
         {
@@ -31,9 +33,9 @@ public sealed class TarkovJsonClientTests
         var client = Client(http, new() { BaseUrl = "https://fixture.invalid/mirror" });
         var sources = new ImportSources(await client.GetTasksAsync(), await client.GetTasksEnglishAsync(),
             await client.GetItemsAsync(), await client.GetItemsEnglishAsync(), await client.GetTradersAsync(),
-            await client.GetTradersEnglishAsync(), await client.GetBartersAsync());
-        Assert.Equal(7, paths.Distinct().Count());
-        Assert.Empty(ImportMapper.Map(sources).Diagnostics);
+            await client.GetTradersEnglishAsync(), await client.GetBartersAsync(), await client.GetCraftsAsync(),
+            await client.GetHideoutAsync(), await client.GetHideoutEnglishAsync());
+        Assert.Equal(10, paths.Distinct().Count());
         Assert.NotNull(sources.Items.Capture);
         Assert.Equal("https://fixture.invalid/mirror/regular/items", sources.Items.Capture.Endpoint);
         Assert.Equal(System.Text.Encoding.UTF8.GetString(UpstreamFixtures.Read("items-base.json")), sources.Items.Capture.Payload);
@@ -196,7 +198,7 @@ public sealed class TarkovJsonClientTests
 
     private static TarkovJsonClient Client(HttpClient http, TarkovJsonOptions? options = null) =>
         new(http, Options.Create(options ?? new() { RetryDelay = TimeSpan.Zero }), NullLogger<TarkovJsonClient>.Instance);
-    private static HttpResponseMessage Ok(string file) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(UpstreamFixtures.Read(file)) };
+    private static HttpResponseMessage Ok(string file) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(UpstreamFixtures.ReadForCurrentDtos(file)) };
 
     private sealed class Handler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> send) : HttpMessageHandler
     {

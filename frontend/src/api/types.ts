@@ -1,53 +1,24 @@
-﻿export type ItemSearchEntry = {
+export type ItemSearchEntry = {
   id: string
   tarkovId: string
   name: string
   shortName: string | null
   iconUrl: string | null
+  acquisitionMethodCount: number
+  questPathCount: number
   questGatedUnlockCount: number
 }
 
 export type ItemSearchResponse = { items: ItemSearchEntry[] }
 export type ItemSummary = Pick<ItemSearchEntry, 'id' | 'tarkovId' | 'name' | 'shortName' | 'iconUrl'>
 export type TraderSummary = { id: string; tarkovId: string; name: string }
-export type GlobalVariableRequirement = {
-  sourceConditionId: string
-  variableId: string
-  compareMethod: string
-  value: number
-}
+export type GlobalVariableRequirement = { sourceConditionId: string; variableId: string; compareMethod: string; value: number }
 export type DialogueRequirement = { sourceConditionId: string; traders: TraderSummary[] }
-export type AdditionalRequirements = {
-  hasAdditionalGates: boolean
-  globalVariableRequirements: GlobalVariableRequirement[]
-  dialogueRequirements: DialogueRequirement[]
-}
-export type UnlockTaskSummary = {
-  id: string
-  tarkovId: string
-  name: string
-  minPlayerLevel: number | null
-  wikiUrl: string | null
-  additionalRequirements: AdditionalRequirements
-}
-export type UnlockOption = {
-  offerId: string
-  sourceType: 'MoneySale' | 'Barter'
-  externalOfferId: string | null
-  trader: TraderSummary
-  loyaltyLevel: number
-  buyLimit: number | null
-  currencyItem: ItemSummary | null
-  unlockTask: UnlockTaskSummary
-}
+export type AdditionalRequirements = { hasAdditionalGates: boolean; globalVariableRequirements: GlobalVariableRequirement[]; dialogueRequirements: DialogueRequirement[] }
+export type UnlockTaskSummary = { id: string; tarkovId: string; name: string; minPlayerLevel: number | null; wikiUrl: string | null; additionalRequirements: AdditionalRequirements }
+export type UnlockOption = { offerId: string; sourceType: 'MoneySale' | 'Barter'; externalOfferId: string | null; trader: TraderSummary; loyaltyLevel: number; buyLimit: number | null; currencyItem: ItemSummary | null; unlockTask: UnlockTaskSummary }
 export type UnlockOptionsResponse = { item: ItemSummary; unlockOptions: UnlockOption[] }
-export type GraphTraderRequirement = {
-  sourceRequirementId: string | null
-  type: string
-  compareMethod: string
-  value: number
-  trader: TraderSummary
-}
+export type GraphTraderRequirement = { sourceRequirementId: string | null; type: string; compareMethod: string; value: number; trader: TraderSummary }
 export type QuestGraphNode = {
   id: string
   tarkovId: string
@@ -64,19 +35,34 @@ export type QuestGraphNode = {
 export type QuestGraphEdge = { fromTaskId: string; toTaskId: string; requiredStatuses: string[] }
 export type QuestGraphMetadata = { hasAdditionalGates: boolean; isPartial: boolean; skippedCycleEdgeCount: number }
 export type QuestGraph = { nodes: QuestGraphNode[]; edges: QuestGraphEdge[]; metadata: QuestGraphMetadata }
-export type GraphOfferContext = {
-  id: string
-  sourceType: 'MoneySale' | 'Barter'
-  externalOfferId: string | null
-  trader: TraderSummary
-  loyaltyLevel: number
-  buyLimit: number | null
-  currencyItem: ItemSummary | null
-}
-export type UnlockPathResponse = {
-  item: ItemSummary
-  offer: GraphOfferContext
-  unlockTask: UnlockTaskSummary
-  graph: QuestGraph
-}
+export type GraphOfferContext = { id: string; sourceType: 'MoneySale' | 'Barter'; externalOfferId: string | null; trader: TraderSummary; loyaltyLevel: number; buyLimit: number | null; currencyItem: ItemSummary | null }
+export type UnlockPathResponse = { item: ItemSummary; offer: GraphOfferContext; unlockTask: UnlockTaskSummary; graph: QuestGraph }
 export type ProblemDetails = { type: string; title: string; status: number; code: string }
+
+export type AcquisitionSummary = { acquisitionMethodCount: number; questPathCount: number }
+export type AcquisitionTaskSummary = { id: string; tarkovId: string; name: string; trader: TraderSummary | null; minPlayerLevel: number | null; wikiUrl: string | null }
+export type AcquisitionRequirement = { item: ItemSummary; quantity: number }
+export type HideoutStationSummary = { id: string; tarkovId: string; name: string }
+type AcquisitionMethodBase = { id: string; itemId: string; itemName: string; hasQuestPath: boolean }
+export type TraderSaleAcquisition = AcquisitionMethodBase & { type: 'TraderSale'; taskUnlock: AcquisitionTaskSummary | null; trader: TraderSummary; minTraderLevel: number; currencyItem: ItemSummary; price: number | null; outputQuantity: number; buyLimit: number | null; restockAmount: number | null }
+export type TraderBarterAcquisition = AcquisitionMethodBase & { type: 'TraderBarter'; taskUnlock: AcquisitionTaskSummary | null; externalBarterId: string; trader: TraderSummary; minTraderLevel: number; outputQuantity: number; buyLimit: number | null; restockAmount: number | null; costs: AcquisitionRequirement[] }
+export type CraftAcquisition = AcquisitionMethodBase & { type: 'Craft'; taskUnlock: AcquisitionTaskSummary | null; externalCraftId: string; outputQuantity: number; station: HideoutStationSummary; stationLevel: number; durationSeconds: number | null; inputs: AcquisitionRequirement[] }
+export type QuestCompletionRewardAcquisition = AcquisitionMethodBase & { type: 'QuestCompletionReward'; sourceTask: AcquisitionTaskSummary; rewardState: 'Finish'; quantity: number }
+export type QuestStartItemAcquisition = AcquisitionMethodBase & { type: 'QuestStartItem'; sourceTask: AcquisitionTaskSummary; rewardState: 'Start'; quantity: number }
+export type AcquisitionMethod = TraderSaleAcquisition | TraderBarterAcquisition | CraftAcquisition | QuestCompletionRewardAcquisition | QuestStartItemAcquisition
+export type AcquisitionMethodsResponse = { item: ItemSummary; summary: AcquisitionSummary; acquisitionMethods: AcquisitionMethod[] }
+
+export type TaskObjectiveSummary = { objectiveId: string; type: string; rawPayload: unknown }
+export type ItemAcquisitionGraphNode = { nodeType: 'Item'; id: string; dependencyDepth: number; item: ItemSummary }
+export type QuestAcquisitionGraphNode = { nodeType: 'Quest'; id: string; dependencyDepth: number; quest: QuestGraphNode; objectives: TaskObjectiveSummary[] }
+export type TraderSaleGraphAcquisition = Omit<TraderSaleAcquisition, 'type'>
+export type TraderBarterGraphAcquisition = Omit<TraderBarterAcquisition, 'type'>
+export type CraftGraphAcquisition = Omit<CraftAcquisition, 'type'>
+export type TraderSaleAcquisitionGraphNode = { nodeType: 'TraderSale'; id: string; dependencyDepth: number; acquisition: TraderSaleGraphAcquisition }
+export type TraderBarterAcquisitionGraphNode = { nodeType: 'TraderBarter'; id: string; dependencyDepth: number; acquisition: TraderBarterGraphAcquisition }
+export type CraftAcquisitionGraphNode = { nodeType: 'Craft'; id: string; dependencyDepth: number; acquisition: CraftGraphAcquisition }
+export type AcquisitionGraphNode = ItemAcquisitionGraphNode | QuestAcquisitionGraphNode | TraderSaleAcquisitionGraphNode | TraderBarterAcquisitionGraphNode | CraftAcquisitionGraphNode
+export type AcquisitionGraphEdgeType = 'QuestPrerequisite' | 'QuestUnlocksAcquisition' | 'AcquisitionProducesItem' | 'QuestRewardsItem' | 'QuestProvidesStartItem'
+export type AcquisitionGraphEdge = { id: string; fromNodeId: string; toNodeId: string; type: AcquisitionGraphEdgeType; requiredStatuses: string[] }
+export type AcquisitionGraphMetadata = { hasQuestPath: boolean; hasAdditionalGates: boolean; isPartial: boolean; skippedCycleEdgeCount: number }
+export type AcquisitionPathResponse = { item: ItemSummary; acquisitionMethod: AcquisitionMethod; nodes: AcquisitionGraphNode[]; edges: AcquisitionGraphEdge[]; metadata: AcquisitionGraphMetadata }

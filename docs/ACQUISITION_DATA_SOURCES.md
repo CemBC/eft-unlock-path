@@ -261,7 +261,7 @@ These are source findings, not final database keys.
 
 | Acquisition | Upstream identity | Candidate reconciliation scope | Mutable/non-identity fields and risks |
 |---|---|---|---|
-| money sale | none | mode + parent item + trader + min level + nullable task unlock + currency item | price, priceRUB, restock, buy limit, array index; four ungated collision groups exist, so same-key rows need coalescing or an explicit ambiguity policy |
+| money sale | none | complete mode-owned source set replacement | price, priceRUB, restock, buy limit, array index; four ungated collision groups exist, so Phase 2 preserves every row without manufacturing child identity |
 | barter | `data[].id` | mode + barter ID | trader, costs, output/count, level, task unlock, limits are mutable; no duplicate IDs observed |
 | craft | `data[].id` | mode + craft ID | recipe, output/count, station/level, duration, task unlock, edition restrictions are mutable; no duplicate IDs observed |
 | task reward/start item | no child ID | task + reward state, reconciled as a complete child set | item, quantity, attributes and array order are source facts; `(task,state,item)` collides in nine current groups, while ordinal is not a durable upstream identity |
@@ -295,19 +295,19 @@ have `gameEditions[]` with one nonempty current record. These are source metadat
 not evidence for PvE ingestion or a game-mode selector. Future identities remain
 mode-scoped because endpoint datasets can differ.
 
-## Current application gap analysis
+## Phase 2 implementation status
 
-| Capability | Current application | Redesign addition supported by evidence |
+| Capability | Current application | Remaining API/product work |
 |---|---|---|
-| all trader sales | fetches all item rows but persists only quest-gated sales; omits price/restock | retain normal and gated sales under a generalized acquisition model; decide commerce metadata contract |
-| all trader barters | fetches all barters but persists only quest-gated output/trader/level/limit | retain normal and gated barters plus offered quantity and normalized input rows |
-| quest rewards | raw task snapshot only; production DTO/mapping ignores reward items | task-scoped reward-state item relations |
-| quest-provided/start items | raw task snapshot only | separate start-reward item relation; do not merge with completion rewards |
-| quest-gated crafts | endpoint not fetched | ingest crafts, station references, inputs/output, duration, and nullable task unlock |
-| general crafts | endpoint not fetched | same craft model with absent task link |
-| hideout stations | endpoint not fetched | station identity/name source for craft display |
-| quest objectives | raw task snapshot only | task-scoped polymorphic objective preservation and localization |
-| generalized acquisition counts | search counts only persisted quest-gated trader offers | derive counts from every supported persisted acquisition type with explicit deduplication semantics |
+| all trader sales | Phase 2 persists normal and gated sales plus price, limit, and restock metadata | expose generalized methods in Phase 3 without treating internal money-row IDs as stable external IDs |
+| all trader barters | Phase 2 persists normal and gated barters, output quantities, and normalized costs | expose generalized methods in Phase 3 |
+| quest rewards | Phase 2 persists task-owned finish-reward item sets | expose completion rewards as a distinct acquisition type |
+| quest-provided/start items | Phase 2 persists task-owned start-reward item sets separately from finish rewards | expose explicit start items as a distinct acquisition type |
+| quest-gated crafts | Phase 2 persists crafts, station references, recipes, duration, and task unlocks | expose craft acquisitions and quest linkage |
+| general crafts | Phase 2 persists crafts with no task unlock | expose normal craft acquisitions |
+| hideout stations | Phase 2 persists the localized stations referenced by current crafts | include station summaries where needed by the acquisition contract |
+| quest objectives | Phase 2 persists task-scoped IDs, discriminators, and canonical raw JSONB | decide which objective details the future public contract needs |
+| generalized acquisition counts | public search still counts quest-gated trader offers only | define generalized count semantics in Phase 3 |
 
 Existing prerequisite traversal remains reusable after an acquisition method has
 a proven source task. Craft ingredients, barter inputs, trader loyalty, quest
@@ -315,24 +315,24 @@ items, reward items, and objectives are acquisition/task metadata unless a later
 graph contract deliberately introduces correctly typed non-quest nodes. They are
 never prerequisite quest edges.
 
-Redesign Phase 1 will need to represent nullable task links for all trader
-sales/barters, barter costs/output quantities, crafts/stations/recipes, task
-reward-state items, and task objectives. It must also choose a generalized
-acquisition identity/count policy. This report does not finalize tables or keys.
+Redesign Phases 1 and 2 now represent and ingest nullable task links for all
+trader sales/barters, barter costs/output quantities, crafts/stations/recipes,
+task reward-state items, and task objectives. Public acquisition identity and
+count contracts remain Phase 3 work.
 
 ## Feasibility matrix
 
-| Acquisition type | Structured source proven? | Quest link proven? | Stable identity available? | Fixture captured? | Current app supports it? |
+| Acquisition type | Structured source proven? | Quest link proven? | Stable identity available? | Fixture captured? | Phase 2 persistence supports it? |
 |---|---|---|---|---|---|
-| normal trader sale | Yes | N/A; explicit null | No source ID; candidate tuple has collisions | Yes | No |
-| quest-gated trader sale | Yes | Yes, `buyFromTrader[].taskUnlock` | No source ID; existing tuple/coalescing policy | Yes | Yes |
-| normal trader barter | Yes | N/A; explicit null | Yes, barter ID | Yes | No |
+| normal trader sale | Yes | N/A; explicit null | No source ID; candidate tuple has collisions | Yes | Yes |
+| quest-gated trader sale | Yes | Yes, `buyFromTrader[].taskUnlock` | No source ID; complete money-set replacement | Yes | Yes |
+| normal trader barter | Yes | N/A; explicit null | Yes, barter ID | Yes | Yes |
 | quest-gated trader barter | Yes | Yes, `data[].taskUnlock` | Yes, barter ID | Yes | Yes |
-| craft | Yes | Absence of `taskUnlock` distinguishes non-quest craft | Yes, craft ID | Yes | No |
-| quest-gated craft | Yes | Yes, `data[].taskUnlock` | Yes, craft ID | Yes | No |
-| quest completion reward | Yes | Owning task + `finishRewards` state | No child ID; owner-set reconciliation needed | Yes | No |
-| quest-provided/start item | Yes for `startRewards.items` | Owning task + `startRewards` state | No child ID; owner-set reconciliation needed | Yes | No |
-| quest objectives | Yes, 20 variants | Owning task | Task-scoped objective ID | Yes | No |
+| craft | Yes | Absence of `taskUnlock` distinguishes non-quest craft | Yes, craft ID | Yes | Yes |
+| quest-gated craft | Yes | Yes, `data[].taskUnlock` | Yes, craft ID | Yes | Yes |
+| quest completion reward | Yes | Owning task + `finishRewards` state | No child ID; owner-set reconciliation | Yes | Yes |
+| quest-provided/start item | Yes for `startRewards.items` | Owning task + `startRewards` state | No child ID; owner-set reconciliation | Yes | Yes |
+| quest objectives | Yes, 20 variants | Owning task | Task-scoped objective ID | Yes | Yes |
 
 ## Critical answers
 
@@ -344,10 +344,10 @@ acquisition identity/count policy. This report does not finalize tables or keys.
    inventory grants inferred from objectives, `questItems`, or wiki prose cannot
    be treated as acquisitions. No stable child identity for individual reward
    rows or money sales is supplied.
-3. **Which endpoints must future sync add?** `/regular/crafts`,
-   `/regular/hideout`, and `/regular/hideout_en`. Existing `/regular/tasks` and
-   `/regular/items` DTO/mapping must retain additional already-fetched fields;
-   no separate reward or objective endpoint is needed.
+3. **Which endpoints did Phase 2 add?** `/regular/crafts`, `/regular/hideout`,
+   and `/regular/hideout_en`. Existing `/regular/tasks` and `/regular/items`
+   mapping now retains the additional already-fetched fields; no separate reward
+   or objective endpoint is needed.
 4. **Can completion rewards and start items be distinguished?** Yes, by
    `finishRewards.items` versus `startRewards.items`; `failureOutcome.items` is
    a third distinct state.
@@ -355,10 +355,10 @@ acquisition identity/count policy. This report does not finalize tables or keys.
    `taskUnlock`. `.300 Blackout AP` -> Worst Job in the World is a current example.
 6. **Can normal trader methods be represented without invented relations?**
    Yes. Parent item/output fields and null task links directly describe them.
-7. **What must change in Redesign Phase 1?** Add generalized acquisitions with
-   nullable task links, full barter inputs/output count, crafts/stations/recipes,
-   reward-state item children, objective preservation, and generalized counts.
-   Final schema/key design remains a Phase 1 decision.
+7. **What changed in Redesign Phases 1 and 2?** Generalized persistence and sync
+   now cover nullable task links, barter inputs/output counts,
+   crafts/stations/recipes, reward-state item children, and objective
+   preservation. Generalized public identity and count behavior remains Phase 3.
 8. **What should remain metadata rather than graph nodes?** Scalar prices,
    limits/restock, station/trader levels, recipe/barter inputs unless the UI uses
    correctly typed acquisition requirement nodes, task objective details,
@@ -373,6 +373,21 @@ acquisition identity/count policy. This report does not finalize tables or keys.
     persistence, counts, and acquisition selection must eventually include
     non-quest trader methods, crafts, and task item grants.
 
-The structured evidence is sufficient to begin Redesign Phase 1. The phase must
-retain the documented ambiguities instead of manufacturing source IDs or quest
-edges.
+## Redesign Phase 1 persistence decision
+
+The implementation keeps `TraderOffers` for both sale/barter variants and adds
+parallel typed `Crafts`, `TaskItemRewards`, and `TaskObjectives` tables. This
+preserves the current offer IDs and avoids a null-heavy generic acquisition
+table. `HideoutStations`, `TraderOfferCosts`, and `CraftInputs` hold the minimum
+proven station and owned-cost facts.
+
+The old money tuple is retained only as a non-unique lookup index. Ambiguous
+money rows are representable and will be reconciled as an ownership set in the
+next sync phase. Barter and craft IDs remain unique within game mode. Task item
+rewards intentionally permit duplicate `(task, state, item)` rows and use full
+owner-set replacement. Objectives use `(TaskId, ObjectiveId)` plus a JSONB
+variant payload. The persistence model does not convert any ingredient, cost,
+objective, station level, or additional requirement into a prerequisite edge.
+
+Redesign Phase 1 establishes storage only. DTO ingestion, reconciliation, public
+acquisition APIs, graph integration, and frontend use remain later phases.

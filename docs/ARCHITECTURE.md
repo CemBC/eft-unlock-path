@@ -85,21 +85,68 @@ The app serves DB data even if upstream is unavailable.
 
 A sync is an ingestion operation, not a dependency of the request path.
 
-### 6. Unlock-option catalog, not a commerce ledger (Phase 1.5)
+### 6. Typed generalized acquisition persistence (Redesign Phase 1)
 
-Persist only quest-gated TraderOffers. Money-sale identity is the application
-key (GameMode, OfferedItem, Trader, MinTraderLevel, TaskUnlock, CurrencyItem).
-Same-key source rows become one unlock option; mutable commerce values do not
-create new identities. Barters retain their source ID as the reconciliation key
-within a mode. Upsert surviving keys and transactionally remove absent ones;
-internal offer IDs are stable only while their keys survive. See DATABASE.md
-for collision handling and constraints, and DATA_SOURCES.md for sample limits.
+Keep `TraderOffers` for money sales and barters, and add typed craft and task
+item-reward tables. This is simpler than a generic acquisition parent because
+the sources have different identities, owners, and children. Every method points
+to the shared `Items` table, so multiple trader, craft, and task branches can
+converge on one item without losing source meaning.
 
-One offered-item FK suffices. Omit operational costs, reward rows, prices and
-quantities; raw snapshots retain commerce details. Keep nullable BuyLimit as
-metadata for the existing public examples. Counts and unlock choices use the
-same persisted option set. No histories or synthetic upstream identifiers are
-required to answer the product's question.
+Trader task links are nullable for normal acquisitions. Barters and crafts use
+their upstream IDs. Money sales have no upstream ID; the old six-field unique
+key is now a non-unique lookup because current live data has four collisions.
+Ambiguous money rows and task reward/start rows are future ownership-set
+reconciliation units. Mutable price, quantity, limit, restock, and source array
+position are not identities. Existing quest-gated `TraderOffers` and internal
+IDs are preserved by the migration.
+
+Barter costs and craft inputs are normalized child rows. Hideout stations retain
+only identity and display name. Task reward state distinguishes `Start` from
+`Finish`. Task objectives retain task-scoped ID/type plus raw JSONB for their 20
+proven variants. None of these relations changes `TaskPrerequisites` or creates
+quest graph edges. See DATABASE.md and ACQUISITION_DATA_SOURCES.md.
+
+Redesign Phase 2 now populates this model transactionally. Money sales are a
+complete mode-owned set and are replaced on each changed successful snapshot;
+their internal IDs are not stable acquisition identifiers. Barters and crafts
+reconcile by mode-scoped upstream ID, with their owned costs/inputs replaced.
+Start/finish rewards are replaced as task-owned sets, while objectives reconcile
+by task-scoped objective ID and retain canonical JSONB. All references resolve
+before persistence, and all writes share the existing advisory lock and database
+transaction. Public endpoints still select quest-gated trader offers only.
+
+Redesign Phase 3 adds a read-only generalized acquisition projection beside the
+compatibility unlock endpoints. Item search reports total acquisition-method and
+quest-path counts while retaining `questGatedUnlockCount` for legacy clients.
+The acquisition endpoint reads offers, crafts, and task rewards from
+one repeatable-read snapshot using bounded set queries; costs, inputs, station,
+trader, item, and task summaries are projected without per-row database calls.
+
+Barter and craft public references use their upstream IDs. Sales and task reward
+rows have no collision-free source identity, so their prefixed references are
+explicitly scoped to the current persisted snapshot and may change after a
+successful replacement sync. The endpoint exposes quest roots but does not call
+the prerequisite graph engine.
+
+Redesign Phase 4 adds a separate single-method acquisition graph query. It
+resolves the same public method ID and, inside one repeatable-read transaction,
+reuses `PrerequisiteGraphBuilder` for the method's task unlock or source task.
+Quest metadata is loaded in bounded batches, including raw typed objective JSON.
+Trader/craft acquisition nodes carry commerce/recipe metadata; reward and start
+methods connect their real source quest directly to the one selected item node.
+Explicit semantic edges prevent costs, inputs, additional gates, and objectives
+from being mistaken for quest prerequisites. The old `unlock-path` service and
+DTO remain independent and unchanged.
+
+Redesign Phase 5 makes those generalized routes the active frontend flow. The
+React client loads acquisition methods after item selection, chooses the first
+backend-ordered method by default, and requests one acquisition graph at a
+time. XYFlow renders backend nodes and semantic edges without reconstructing
+domain relationships. A deterministic vertical barycenter layout uses backend
+quest depths for layers, while method switching preserves the selected item and
+clears pinned quest details. The legacy unlock UI components remain available
+only for compatibility tests and are no longer part of the main application.
 
 ### 7. Additional availability gates are separate facts (Phase 1.5)
 

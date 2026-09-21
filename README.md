@@ -2,7 +2,7 @@
 
 A focused Escape from Tarkov utility:
 
-> Search for a quest-gated trader item and visualize the full prerequisite quest path required to unlock the trader sale/barter offer.
+> Search for an item, compare its supported acquisition methods, and visualize the quest line behind any quest-linked method.
 
 This is **not** a general Tarkov tracker, market tool, quest guide, or item database.
 
@@ -10,10 +10,10 @@ This is **not** a general Tarkov tracker, market tool, quest guide, or item data
 
 The user should be able to:
 
-1. Search for an item that is unlocked through a trader offer.
-2. See every quest-gated offer for that item.
-3. Select an unlock option if more than one exists.
-4. See a dependency graph containing only the quests required for that target.
+1. Search for an item from the locally synchronized data.
+2. Compare trader sales, barters, crafts, completion rewards, and explicit quest-start items.
+3. Select one acquisition method without re-searching the item.
+4. See that method flow toward one target item, including its prerequisite quest DAG when it has a quest root.
 5. Inspect each quest's:
    - minimum player level,
    - trader,
@@ -35,7 +35,7 @@ The user should be able to:
 - React
 - TypeScript
 - Vite
-- `@xyflow/react` for the quest dependency graph
+- `@xyflow/react` for the acquisition and quest dependency graph
 
 ## Upstream data
 
@@ -56,11 +56,15 @@ See:
 
 ## Important domain rule
 
-We are interested in:
+The generalized product path is:
 
-`Item -> Trader Offer -> taskUnlock -> Unlock Quest -> Quest Prerequisites`
+`Item <- Acquisition Method <- optional source/unlock Task <- TaskPrerequisite DAG`
 
-We are **not** using "item is rewarded by a quest" as the main unlock relationship.
+Trader sales, trader barters, crafts, quest completion rewards, and explicit quest
+start items remain distinct acquisition methods. Only `TaskPrerequisite` records are
+quest-graph edges; costs, ingredients, objectives, trader requirements, and other
+availability gates remain metadata. The legacy trader-offer endpoints remain available
+for compatibility.
 
 ## Start here for implementation
 
@@ -77,8 +81,10 @@ Do not ask Codex to implement the whole project in one task.
 
 Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is needed for database
 operations; build, model tests, migration generation, and liveness work offline.
-The backend exposes item search, unlock options, prerequisite graphs, process
-liveness, and the generated OpenAPI document. Public reads use the local database.
+The backend exposes item search, generalized acquisition methods, compatibility
+unlock options, prerequisite graphs, process liveness, and the generated OpenAPI
+document. Public reads use the local database. Generalized methods are available
+at `GET /api/items/{itemId}/acquisition-methods`.
 
 Start the backend from the repository root:
 

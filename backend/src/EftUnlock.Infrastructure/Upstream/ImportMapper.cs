@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace EftUnlock.Infrastructure.Upstream;
 
 public static class ImportMapper
@@ -18,6 +20,10 @@ public static class ImportMapper
         private readonly List<ImportDialogueRequirement> dialogues = [];
         private readonly List<ImportDialogueTrader> dialogueTraders = [];
         private readonly List<ImportOffer> offers = [];
+        private readonly List<ImportHideoutStation> hideoutStations = [];
+        private readonly List<ImportCraft> crafts = [];
+        private readonly List<ImportTaskItemReward> rewards = [];
+        private readonly List<ImportTaskObjective> objectives = [];
 
         public ImportResult Map(ImportSources source)
         {
@@ -25,23 +31,28 @@ public static class ImportMapper
             var itemData = Data(source.Items, "items")?.Items;
             var traderData = Data(source.Traders, "traders");
             var barterData = Data(source.Barters, "barters");
+            var craftData = Data(source.Crafts, "crafts");
+            var hideoutData = Data(source.Hideout, "hideout");
             var taskEnglish = Data(source.TasksEnglish, "tasks_en");
             var itemEnglish = Data(source.ItemsEnglish, "items_en");
             var traderEnglish = Data(source.TradersEnglish, "traders_en");
-            if (taskData is null || itemData is null || traderData is null || barterData is null ||
-                taskEnglish is null || itemEnglish is null || traderEnglish is null)
+            var hideoutEnglish = Data(source.HideoutEnglish, "hideout_en");
+            if (taskData is null || itemData is null || traderData is null || barterData is null || craftData is null || hideoutData is null ||
+                taskEnglish is null || itemEnglish is null || traderEnglish is null || hideoutEnglish is null)
             {
-                Error("MissingDataset", "$", "All seven datasets and their required collections must be present.");
+                Error("MissingDataset", "$", "All ten datasets and their required collections must be present.");
                 return Result();
             }
             if (diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error)) return Result();
             taskEnglish = new(taskEnglish, StringComparer.Ordinal);
             itemEnglish = new(itemEnglish, StringComparer.Ordinal);
             traderEnglish = new(traderEnglish, StringComparer.Ordinal);
+            hideoutEnglish = new(hideoutEnglish, StringComparer.Ordinal);
 
             var taskIds = Index(taskData, x => x.Id, "tasks");
             var itemIds = Index(itemData, x => x.Id, "items");
             var traderIds = Index(traderData, x => x.Id, "traders");
+            var stationIds = Index(hideoutData, x => x.Id, "hideout");
             foreach (var (id, trader) in traderData.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 if (trader is null) continue;
@@ -59,12 +70,15 @@ public static class ImportMapper
                 {
                     var path = $"items/{id}/buyFromTrader/{index}";
                     if (sale is null) { Error("Malformed", path, "Null money offer."); continue; }
-                    if (sale.TaskUnlock is null) continue;
                     Reference(sale.Trader, traderIds, path + "/trader");
-                    Reference(sale.TaskUnlock, taskIds, path + "/taskUnlock");
+                    if (sale.TaskUnlock is not null) Reference(sale.TaskUnlock, taskIds, path + "/taskUnlock");
                     Reference(sale.CurrencyItem, itemIds, path + "/currencyItem");
-                    offers.Add(new(Mode, ImportOfferType.MoneySale, null, id, sale.Trader,
-                        sale.MinTraderLevel, sale.TaskUnlock, sale.CurrencyItem, sale.BuyLimit));
+                    Required(sale.Currency, path + "/currency");
+                    Positive(sale.Price, path + "/price");
+                    NonNegative(sale.RestockAmount, path + "/restockAmount");
+                    offers.Add(new(Mode, ImportOfferType.MoneySale, null, id, 1m, sale.Trader,
+                        sale.MinTraderLevel, sale.TaskUnlock, sale.CurrencyItem, sale.Price,
+                        sale.BuyLimit, sale.RestockAmount, []));
                 }
             }
             foreach (var (id, task) in taskData.OrderBy(x => x.Key, StringComparer.Ordinal))
@@ -97,27 +111,167 @@ public static class ImportMapper
                         requirement.RequirementType, requirement.CompareMethod, requirement.Value));
                 }
                 MapOtherRequirements(id, task.OtherRequirements, traderIds);
+                MapRewards(id, task.StartRewards, ImportTaskItemRewardState.Start, itemIds, path + "/startRewards");
+                MapRewards(id, task.FinishRewards, ImportTaskItemRewardState.Finish, itemIds, path + "/finishRewards");
+                MapObjectives(id, task.Objectives, path + "/objectives");
             }
             foreach (var (barter, index) in barterData.Select((x, i) => (x, i)))
             {
                 var path = $"barters/{index}";
                 if (barter is null) { Error("Malformed", path, "Null barter."); continue; }
-                if (barter.TaskUnlock is null) continue;
                 Required(barter.Id, path + "/id");
                 Reference(barter.OfferedItem?.Item, itemIds, path + "/offeredItem/item");
                 Reference(barter.Trader, traderIds, path + "/trader");
-                Reference(barter.TaskUnlock, taskIds, path + "/taskUnlock");
+                if (barter.TaskUnlock is not null) Reference(barter.TaskUnlock, taskIds, path + "/taskUnlock");
+                var costs = MapCosts(barter.RequiredItems, itemIds, path + "/requiredItems");
                 if (barter.OfferedItem is not null)
+                {
+                    Positive(barter.OfferedItem.Count, path + "/offeredItem/count");
+                    NonNegative(barter.RestockAmount, path + "/restockAmount");
                     offers.Add(new(Mode, ImportOfferType.Barter, barter.Id, barter.OfferedItem.Item,
-                        barter.Trader, barter.MinTraderLevel, barter.TaskUnlock, null, barter.BuyLimit));
+                        barter.OfferedItem.Count, barter.Trader, barter.MinTraderLevel, barter.TaskUnlock,
+                        null, null, barter.BuyLimit, barter.RestockAmount, costs));
+                }
+            }
+            var usedStations = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (craft, index) in craftData.Select((x, i) => (x, i)))
+            {
+                var path = $"crafts/{index}";
+                if (craft is null) { Error("Malformed", path, "Null craft."); continue; }
+                Required(craft.Id, path + "/id");
+                Reference(craft.ProductItem?.Item, itemIds, path + "/productItem/item");
+                Reference(craft.Station, stationIds, path + "/station");
+                if (craft.TaskUnlock is not null) Reference(craft.TaskUnlock, taskIds, path + "/taskUnlock");
+                var inputs = MapCraftInputs(craft.RequiredItems, itemIds, path + "/requiredItems");
+                if (craft.ProductItem is not null)
+                {
+                    Positive(craft.ProductItem.Count, path + "/productItem/count");
+                    Positive(craft.Duration, path + "/duration");
+                    NonNegative(craft.Level, path + "/level");
+                    if (stationIds.Contains(craft.Station)) usedStations.Add(craft.Station);
+                    crafts.Add(new(Mode, craft.Id, craft.ProductItem.Item, craft.ProductItem.Count, craft.TaskUnlock,
+                        craft.Station, craft.Level, craft.Duration, inputs));
+                }
+            }
+            foreach (var stationId in usedStations.Order(StringComparer.Ordinal))
+            {
+                var station = hideoutData[stationId]!;
+                hideoutStations.Add(new(stationId, Localize(station.Name, "$.data.*.name", source.Hideout.Envelope.Translations,
+                    hideoutEnglish, $"hideout/{stationId}/name")));
             }
             foreach (var group in offers.Where(x => x.MoneyKey is not null).GroupBy(x => x.MoneyKey).Where(x => x.Count() > 1))
                 Warn("DuplicateMoneyKey", $"items/{group.Key!.OfferedItemId}/buyFromTrader",
-                    $"{group.Count()} source rows share {group.Key}; retained for Phase 4 coalescing.");
+                    $"{group.Count()} source rows share {group.Key}; all rows are retained for ownership-set replacement.");
             foreach (var group in offers.Where(x => x.SourceType == ImportOfferType.Barter).GroupBy(x => x.ExternalOfferId))
-                if (group.Distinct().Count() > 1)
+                if (group.Select(BarterSignature).Distinct(StringComparer.Ordinal).Count() > 1)
                     Error("ConflictingBarter", $"barters/{group.Key}", "One external offer ID has conflicting retained facts.");
+            foreach (var group in crafts.GroupBy(x => x.ExternalCraftId, StringComparer.Ordinal))
+                if (group.Count() > 1)
+                    Error("DuplicateCraft", $"crafts/{group.Key}", "Craft IDs must be unique within a mode.");
             return Result();
+        }
+
+        private static string BarterSignature(ImportOffer offer) => JsonSerializer.Serialize(new
+        {
+            offer.OfferedItemId, offer.OutputQuantity, offer.TraderId, offer.MinTraderLevel, offer.TaskUnlockId,
+            offer.BuyLimit, offer.RestockAmount,
+            Costs = offer.Costs.OrderBy(x => x.RequiredItemId, StringComparer.Ordinal).ThenBy(x => x.Quantity)
+        });
+
+        private void MapRewards(string taskId, TaskRewardsSource source, ImportTaskItemRewardState state,
+            HashSet<string> itemIds, string path)
+        {
+            foreach (var (reward, index) in Array(source.Items, path + "/items").Select((x, i) => (x, i)))
+            {
+                var location = path + $"/items/{index}";
+                if (reward is null) { Error("Malformed", location, "Null item reward."); continue; }
+                Reference(reward.Item, itemIds, location + "/item");
+                Positive(reward.Count, location + "/count");
+                rewards.Add(new(Mode, taskId, state, reward.Item, reward.Count));
+            }
+        }
+
+        private void MapObjectives(string taskId, JsonElement[] source, string path)
+        {
+            var byId = new Dictionary<string, ImportTaskObjective>(StringComparer.Ordinal);
+            foreach (var (objective, index) in source.Select((x, i) => (x, i)))
+            {
+                var location = path + "/" + index;
+                if (objective.ValueKind != JsonValueKind.Object ||
+                    !objective.TryGetProperty("id", out var idValue) || idValue.ValueKind != JsonValueKind.String ||
+                    !objective.TryGetProperty("type", out var typeValue) || typeValue.ValueKind != JsonValueKind.String)
+                { Error("Malformed", location, "Objective must be an object with string id and type."); continue; }
+                var id = idValue.GetString();
+                var type = typeValue.GetString();
+                if (!Required(id, location + "/id") | !Required(type, location + "/type")) continue;
+                var mapped = new ImportTaskObjective(taskId, id!, type!, CanonicalJson(objective));
+                if (byId.TryGetValue(id!, out var previous))
+                {
+                    if (previous != mapped) Error("ConflictingObjective", location, "Task-scoped objective ID has conflicting payloads.");
+                }
+                else { byId.Add(id!, mapped); objectives.Add(mapped); }
+            }
+        }
+
+        private IReadOnlyList<ImportOfferCost> MapCosts(RequiredItemSource?[] source, HashSet<string> itemIds, string path) =>
+            MapRequiredItems(source, itemIds, path, (x, _) => new ImportOfferCost(x.Item, x.Count));
+
+        private IReadOnlyList<ImportCraftInput> MapCraftInputs(RequiredItemSource?[] source, HashSet<string> itemIds, string path) =>
+            MapRequiredItems(source, itemIds, path, (x, location) => new ImportCraftInput(x.Item, x.Count,
+                Tool(x.Attributes, location + "/attributes/tool")));
+
+        private IReadOnlyList<TOut> MapRequiredItems<TOut>(RequiredItemSource?[] source, HashSet<string> itemIds,
+            string path, Func<RequiredItemSource, string, TOut> map)
+        {
+            var result = new List<TOut>();
+            foreach (var (item, index) in Array(source, path).Select((x, i) => (x, i)))
+            {
+                var location = path + "/" + index;
+                if (item is null) { Error("Malformed", location, "Null required item."); continue; }
+                Reference(item.Item, itemIds, location + "/item");
+                Positive(item.Count, location + "/count");
+                result.Add(map(item, location));
+            }
+            return result;
+        }
+
+        private bool Tool(Dictionary<string, JsonElement>? attributes, string path)
+        {
+            if (attributes is null || !attributes.TryGetValue("tool", out var tool)) return false;
+            if (tool.ValueKind is JsonValueKind.True or JsonValueKind.False) return tool.GetBoolean();
+            Error("Malformed", path, "Tool attribute must be boolean.");
+            return false;
+        }
+
+        private void Positive(decimal value, string path)
+        {
+            if (value <= 0) Error("Malformed", path, "Value must be greater than zero.");
+        }
+
+        private void NonNegative(decimal value, string path)
+        {
+            if (value < 0) Error("Malformed", path, "Value must not be negative.");
+        }
+
+        private static string CanonicalJson(JsonElement element)
+        {
+            using var stream = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(stream)) WriteCanonical(element, writer);
+            return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+        }
+
+        private static void WriteCanonical(JsonElement element, Utf8JsonWriter writer)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+            {
+                writer.WriteStartObject();
+                foreach (var property in element.EnumerateObject().OrderBy(x => x.Name, StringComparer.Ordinal))
+                { writer.WritePropertyName(property.Name); WriteCanonical(property.Value, writer); }
+                writer.WriteEndObject();
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            { writer.WriteStartArray(); foreach (var value in element.EnumerateArray()) WriteCanonical(value, writer); writer.WriteEndArray(); }
+            else element.WriteTo(writer);
         }
 
         private void MapOtherRequirements(string taskId, OtherRequirementSource?[]? source, HashSet<string> traderIds)
@@ -227,6 +381,7 @@ public static class ImportMapper
         private void Warn(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Warning, code, path, message));
         private ImportResult Result() => new(diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error) ? null :
             new ImportData(Mode, items.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
-                traderRequirements.ToArray(), variables.ToArray(), dialogues.ToArray(), dialogueTraders.ToArray(), offers.ToArray()), diagnostics.ToArray());
+                traderRequirements.ToArray(), variables.ToArray(), dialogues.ToArray(), dialogueTraders.ToArray(), offers.ToArray(),
+                hideoutStations.ToArray(), crafts.ToArray(), rewards.ToArray(), objectives.ToArray()), diagnostics.ToArray());
     }
 }
