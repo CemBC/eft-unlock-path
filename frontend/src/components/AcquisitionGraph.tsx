@@ -5,6 +5,7 @@ import type { AcquisitionPathResponse, QuestAcquisitionGraphNode } from '../api/
 import { toAcquisitionFlowGraph } from '../graph/toAcquisitionFlowGraph'
 import { AcquisitionNode, AcquisitionQuestNode, ItemTargetNode } from './AcquisitionNodes'
 import { AcquisitionQuestDetails } from './AcquisitionQuestDetails'
+import { minimumPlayerLevel } from './acquisitionPresentation'
 
 const nodeTypes: NodeTypes = { quest: AcquisitionQuestNode, item: ItemTargetNode, acquisition: AcquisitionNode }
 
@@ -30,7 +31,7 @@ function AcquisitionGraphView({ result }: { result: AcquisitionPathResponse }) {
     <div className="graph-workspace">
       <div className="graph-column">
         <p className="sr-only" id="acquisition-graph-help">Use Tab to focus quest nodes. Press Enter or Space to pin quest details.</p>
-        <div className="quest-preview" role="status" aria-label="Quest preview">{preview ? <><strong>{preview.quest.name}</strong><span>{preview.quest.trader?.name ?? 'Trader not listed'}</span><span>{preview.quest.minPlayerLevel === null ? 'Minimum level not listed' : `Player Lv ${preview.quest.minPlayerLevel}`}</span>{preview.quest.hasTraderRequirements && <span>Trader requirements</span>}</> : <span className="quiet">Hover or focus a quest for a preview. Click to pin details.</span>}</div>
+        <div className="quest-preview" role="status" aria-label="Quest preview">{preview ? <><strong>{preview.quest.name}</strong><span>{preview.quest.trader?.name ?? 'Trader not listed'}</span><span>{minimumPlayerLevel(preview.quest.minPlayerLevel) ? `Player ${minimumPlayerLevel(preview.quest.minPlayerLevel)}` : 'Minimum level not specified'}</span>{preview.quest.traderRequirements.length > 0 && <span>{preview.quest.traderRequirements.length} trader requirement{preview.quest.traderRequirements.length === 1 ? '' : 's'}</span>}</> : <span className="quiet">Hover or focus a quest for a preview. Click to pin details.</span>}</div>
         <div className="graph-viewport acquisition-viewport" role="region" aria-label="Interactive acquisition graph" aria-describedby="acquisition-graph-help">
           <ReactFlow nodes={nodes} edges={flow.edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: .24, minZoom: .08, maxZoom: 1 }} minZoom={.05} maxZoom={1.7} nodesConnectable={false} nodesDraggable={false} nodesFocusable={false} edgesFocusable={false} deleteKeyCode={null} elementsSelectable onNodeClick={(_, node) => { if (node.data.graphNode.nodeType === 'Quest') setSelectedNodeId(node.id) }} onPaneClick={() => setSelectedNodeId(null)}>
             <Background color="#33423b" gap={28} size={1} /><Controls showInteractive={false} />

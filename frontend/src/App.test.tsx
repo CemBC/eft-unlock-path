@@ -30,6 +30,12 @@ const search = async (term: string) => { fireEvent.change(screen.getByRole('sear
 const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 8; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
+  it('states the supported game mode and disables unsupported PvE', () => {
+    render(<App />)
+    expect(screen.getByText('Regular PvP').getAttribute('aria-current')).toBe('true')
+    expect((screen.getByRole('button', { name: 'PvE unavailable' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('shows generalized search counts and supports keyboard selection', async () => {
     vi.mocked(searchItems).mockResolvedValue({ items: [itemA, itemB] })
     vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
@@ -66,7 +72,7 @@ describe('generalized acquisition flow', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Craft.*Workbench/ }))
     expect(screen.queryByTestId('acquisition-graph')).toBeNull()
     expect(screen.getByText('Loading acquisition path…')).toBeDefined()
-    expect(screen.getByText('2 × Roubles')).toBeDefined()
+    expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === '2 × Roubles')).toBeDefined()
     await act(async () => { finishCraft?.(graph(craft)) })
     expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(craft.id)
   })
