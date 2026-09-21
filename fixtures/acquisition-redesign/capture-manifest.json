@@ -1,0 +1,355 @@
+{
+  "purpose": "Synthetic deterministic fixtures for parser, mapping, and persistence regression tests.",
+  "captureDateLocal": "2026-01-01",
+  "timezone": "Europe/Istanbul",
+  "fixtures": [
+    {
+      "file": "trader-sale-no-quest.json",
+      "sourceUrl": "https://example.invalid/synthetic/39e708cf58fc",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "601c668bb3c8f08ae09ed80ff9016876f28b9bee857d2db74b5e228f050212a1",
+      "fixtureSha256": "601c668bb3c8f08ae09ed80ff9016876f28b9bee857d2db74b5e228f050212a1",
+      "relevantUpstreamIds": {
+        "items": [
+          "67d3ed3271c17ff82e0a5b0b"
+        ],
+        "traders": [
+          "54cb57776803fa99248b456e"
+        ],
+        "currencies": [
+          "5449016a4bdc2d6f028b456f"
+        ]
+      }
+    },
+    {
+      "file": "trader-sale-quest-gated.json",
+      "sourceUrl": "https://example.invalid/synthetic/6bc644fcde25",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "bdc0205aca253ab10fd8042733e358af970b51887fd7df8e4f9e98c2f173da9d",
+      "fixtureSha256": "bdc0205aca253ab10fd8042733e358af970b51887fd7df8e4f9e98c2f173da9d",
+      "relevantUpstreamIds": {
+        "items": [
+          "5aafbde786f774389d0cbc0f"
+        ],
+        "traders": [
+          "5a7c2eca46aef81a7ca2145d"
+        ],
+        "tasks": [
+          "5ac345dc86f774288030817f"
+        ],
+        "currencies": [
+          "5449016a4bdc2d6f028b456f"
+        ]
+      }
+    },
+    {
+      "file": "multi-acquisition-item.json",
+      "sourceUrl": "https://example.invalid/synthetic/b3e831d9b23a",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "5d11c5fd2d8c6bdb25addc8ee9e2c0160f830645299f4d1316228e5c00c2bc5c",
+      "fixtureSha256": "5d11c5fd2d8c6bdb25addc8ee9e2c0160f830645299f4d1316228e5c00c2bc5c",
+      "relevantUpstreamIds": {
+        "items": [
+          "5fc275cf85fd526b824a571a"
+        ],
+        "traders": [
+          "5c0647fdd443bc2504c2d371"
+        ]
+      }
+    },
+    {
+      "file": "barter-no-quest.json",
+      "sourceUrl": "https://example.invalid/synthetic/0fb815c00126",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "dce716a0427c5cf18fd91a00621f105e5cd6dae0c9e29572c5126f7875cfc0b3",
+      "fixtureSha256": "dce716a0427c5cf18fd91a00621f105e5cd6dae0c9e29572c5126f7875cfc0b3",
+      "relevantUpstreamIds": {
+        "barters": [
+          "6aacf0d4321213603307e8ff2-5fc275cf85fd526b824a571a"
+        ],
+        "items": [
+          "5fc275cf85fd526b824a571a",
+          "5734758f24597738025ee253"
+        ],
+        "traders": [
+          "58330581ace78e27b8b10cee"
+        ]
+      }
+    },
+    {
+      "file": "barter-quest-gated.json",
+      "sourceUrl": "https://example.invalid/synthetic/8b53fc3e83e3",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3f23946b044931ba2077728f6dc1b60eabf1e949ab8e607f2067f85eb4093487",
+      "fixtureSha256": "3f23946b044931ba2077728f6dc1b60eabf1e949ab8e607f2067f85eb4093487",
+      "relevantUpstreamIds": {
+        "barters": [
+          "6aacf114321213603308074b5"
+        ],
+        "items": [
+          "5aafbde786f774389d0cbc0f",
+          "60391a8b3364dc22b04d0ce5",
+          "5d6fc78386f77449d825f9dc"
+        ],
+        "traders": [
+          "5a7c2eca46aef81a7ca2145d"
+        ],
+        "tasks": [
+          "60e71d6d7fcf9c556f325055"
+        ]
+      }
+    },
+    {
+      "file": "craft-no-quest.json",
+      "sourceUrl": "https://example.invalid/synthetic/3f8c10d7401e",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "54e5e1d7d64a82357242429e4d00da3ea7a73880f10817c5117d32861f0b3abf",
+      "fixtureSha256": "54e5e1d7d64a82357242429e4d00da3ea7a73880f10817c5117d32861f0b3abf",
+      "relevantUpstreamIds": {
+        "crafts": [
+          "6558d7894626375d6735670c"
+        ],
+        "items": [
+          "5fc275cf85fd526b824a571a",
+          "5fc382c1016cce60e8341b20",
+          "5d6fc87386f77449db3db94e",
+          "544fb5454bdc2df8738b456a"
+        ],
+        "stations": [
+          "5d484fda654e7600681d9315"
+        ]
+      }
+    },
+    {
+      "file": "craft-quest-gated.json",
+      "sourceUrl": "https://example.invalid/synthetic/061d062bd74c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "b04c49fdd4ec20ea67c0bc3a95c704568d50ca13c210d6d029fc07c1b8cb61cc",
+      "fixtureSha256": "b04c49fdd4ec20ea67c0bc3a95c704568d50ca13c210d6d029fc07c1b8cb61cc",
+      "relevantUpstreamIds": {
+        "crafts": [
+          "655b4669b71eeb7c4168c625"
+        ],
+        "items": [
+          "5fd20ff893a8961fc660a954",
+          "64b8725c4b75259c590fa899",
+          "5d6fc78386f77449d825f9dc",
+          "590c2e1186f77425357b6124"
+        ],
+        "stations": [
+          "5d484fda654e7600681d9315"
+        ],
+        "tasks": [
+          "63a9b229813bba58a50c9ee5"
+        ]
+      }
+    },
+    {
+      "file": "quest-reward.json",
+      "sourceUrl": "https://example.invalid/synthetic/8396fa230eab",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "5dc1af777edbbf91439f489cf4253e332ffc47525f0b69030a37c7ac00928eab",
+      "fixtureSha256": "5dc1af777edbbf91439f489cf4253e332ffc47525f0b69030a37c7ac00928eab",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "63ab180c87413d64ae0ac20a"
+        ],
+        "items": [
+          "5449016a4bdc2d6f028b456f",
+          "5af0454c86f7746bf20992e8",
+          "5e8488fa988a8701445df1e4"
+        ]
+      }
+    },
+    {
+      "file": "quest-provided-item.json",
+      "sourceUrl": "https://example.invalid/synthetic/ba9b591d19df",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "95f05032c6b78f345a2b5bb2fa13638653a5bffb490bf11c93913318acc8d645",
+      "fixtureSha256": "95f05032c6b78f345a2b5bb2fa13638653a5bffb490bf11c93913318acc8d645",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "625d7005a4eb80027c4f2e09",
+          "5d25e4ca86f77409dd5cdf2c"
+        ],
+        "items": [
+          "62e910aaf957f2915e0a5e36",
+          "70726573657400000000007e",
+          "70726573657400000000007d",
+          "5fc275cf85fd526b824a571a"
+        ]
+      }
+    },
+    {
+      "file": "craft-unlock-task.json",
+      "sourceUrl": "https://example.invalid/synthetic/332f91d14fc9",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "362a136365194d8a83bc084150d438589db55ae03f7c89a7864ec4863348f8f7",
+      "fixtureSha256": "362a136365194d8a83bc084150d438589db55ae03f7c89a7864ec4863348f8f7",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "63a9b229813bba58a50c9ee5"
+        ],
+        "items": [
+          "5fd20ff893a8961fc660a954"
+        ],
+        "stations": [
+          "5d484fda654e7600681d9315"
+        ]
+      }
+    },
+    {
+      "file": "trader-unlock-tasks.json",
+      "sourceUrl": "https://example.invalid/synthetic/6fab13b1d5f5",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3ab34d00c481a0d42d658da4a68bd2382bdf8e0a6db5fcdcaa12b326be160e49",
+      "fixtureSha256": "3ab34d00c481a0d42d658da4a68bd2382bdf8e0a6db5fcdcaa12b326be160e49",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "5ac345dc86f774288030817f",
+          "60e71d6d7fcf9c556f325055"
+        ]
+      }
+    },
+    {
+      "file": "task-objectives.json",
+      "sourceUrl": "https://example.invalid/synthetic/bc0b07532c1c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "425199134dcaab1cbe2dc8a3ddcd57e5c9c1a267b6572a01d712f96bbb781509",
+      "fixtureSha256": "425199134dcaab1cbe2dc8a3ddcd57e5c9c1a267b6572a01d712f96bbb781509",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "63a9b229813bba58a50c9ee5",
+          "59c9392986f7742f6923add2",
+          "657315ddab5a49b71f098853",
+          "657315e270bb0b8dba00cc48",
+          "5b4795fb86f7745876267770",
+          "5a27bbf886f774333a418eeb",
+          "657315e4a6af4ab4b50f3459",
+          "666314b8312343839d032d24",
+          "669fa3a3ad7f1eac2607ed48"
+        ],
+        "objectiveTypes": [
+          "shoot",
+          "findItem",
+          "visit",
+          "giveItem",
+          "extract",
+          "plantItem",
+          "mark",
+          "findQuestItem",
+          "giveQuestItem",
+          "useItem",
+          "plantQuestItem"
+        ]
+      }
+    },
+    {
+      "file": "items-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/d53f4a34748b",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "885f9c5c42c2f175c6c72310b23d10c2696f12b0fac777af5d6e5e24a7d16fc7",
+      "fixtureSha256": "885f9c5c42c2f175c6c72310b23d10c2696f12b0fac777af5d6e5e24a7d16fc7",
+      "relevantUpstreamIds": {
+        "items": [
+          "67d3ed3271c17ff82e0a5b0b",
+          "5aafbde786f774389d0cbc0f",
+          "5e8488fa988a8701445df1e4",
+          "5fc275cf85fd526b824a571a",
+          "5fd20ff893a8961fc660a954",
+          "62e910aaf957f2915e0a5e36",
+          "5449016a4bdc2d6f028b456f",
+          "5734758f24597738025ee253",
+          "60391a8b3364dc22b04d0ce5",
+          "5d6fc78386f77449d825f9dc",
+          "5fc382c1016cce60e8341b20",
+          "5d6fc87386f77449db3db94e",
+          "544fb5454bdc2df8738b456a",
+          "64b8725c4b75259c590fa899",
+          "590c2e1186f77425357b6124"
+        ]
+      }
+    },
+    {
+      "file": "tasks-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/1f734810b56c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "4e1119323a071f598371983ac1d64b0ef1547eb4cc388876629ad9558c400b4e",
+      "fixtureSha256": "4e1119323a071f598371983ac1d64b0ef1547eb4cc388876629ad9558c400b4e",
+      "relevantUpstreamIds": {
+        "tasks": [
+          "5ac345dc86f774288030817f",
+          "60e71d6d7fcf9c556f325055",
+          "63ab180c87413d64ae0ac20a",
+          "625d7005a4eb80027c4f2e09",
+          "5d25e4ca86f77409dd5cdf2c",
+          "63a9b229813bba58a50c9ee5",
+          "59c9392986f7742f6923add2",
+          "657315ddab5a49b71f098853",
+          "657315e270bb0b8dba00cc48",
+          "5b4795fb86f7745876267770",
+          "5a27bbf886f774333a418eeb",
+          "657315e4a6af4ab4b50f3459",
+          "666314b8312343839d032d24",
+          "669fa3a3ad7f1eac2607ed48"
+        ]
+      }
+    },
+    {
+      "file": "traders.json",
+      "sourceUrl": "https://example.invalid/synthetic/4b0ca3c13426",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "495b862be0f9ad157fce68286a45c5b51e2c69bb827ca89c054e5d897923bb79",
+      "fixtureSha256": "495b862be0f9ad157fce68286a45c5b51e2c69bb827ca89c054e5d897923bb79",
+      "relevantUpstreamIds": {
+        "traders": [
+          "54cb57776803fa99248b456e",
+          "5a7c2eca46aef81a7ca2145d",
+          "5935c25fb3acc3127c3d8cd9",
+          "5c0647fdd443bc2504c2d371",
+          "58330581ace78e27b8b10cee"
+        ]
+      }
+    },
+    {
+      "file": "traders-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/c4f31aa83eed",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "f927391bcc12e14bf17f5c6a489b73951520ce90f6f4bb3c3f1117e7480f0857",
+      "fixtureSha256": "f927391bcc12e14bf17f5c6a489b73951520ce90f6f4bb3c3f1117e7480f0857",
+      "relevantUpstreamIds": {
+        "traders": [
+          "54cb57776803fa99248b456e",
+          "5a7c2eca46aef81a7ca2145d",
+          "5935c25fb3acc3127c3d8cd9",
+          "5c0647fdd443bc2504c2d371",
+          "58330581ace78e27b8b10cee"
+        ]
+      }
+    },
+    {
+      "file": "hideout-stations.json",
+      "sourceUrl": "https://example.invalid/synthetic/035c5c07216e",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "cce28fa792b8f12860020ef291e1c73d421a48152d34de2b2c4b9b994c16bda6",
+      "fixtureSha256": "cce28fa792b8f12860020ef291e1c73d421a48152d34de2b2c4b9b994c16bda6",
+      "relevantUpstreamIds": {
+        "stations": [
+          "5d484fda654e7600681d9315"
+        ]
+      }
+    },
+    {
+      "file": "hideout-en.json",
+      "sourceUrl": "https://example.invalid/synthetic/28d78331dc08",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3db2c738bde815216c51e9f34a7c5b952fab9bab6b8b04db1916374be8a114a3",
+      "fixtureSha256": "3db2c738bde815216c51e9f34a7c5b952fab9bab6b8b04db1916374be8a114a3",
+      "relevantUpstreamIds": {
+        "stations": [
+          "5d484fda654e7600681d9315"
+        ]
+      }
+    }
+  ]
+}

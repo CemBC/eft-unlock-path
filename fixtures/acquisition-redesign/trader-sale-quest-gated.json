@@ -1,0 +1,45 @@
+{
+  "data": {
+    "items": {
+      "5aafbde786f774389d0cbc0f": {
+        "id": "5aafbde786f774389d0cbc0f",
+        "name": "5aafbde786f774389d0cbc0f Name",
+        "shortName": "5aafbde786f774389d0cbc0f ShortName",
+        "normalizedName": "Synthetic 004",
+        "iconLink": "https://example.invalid/synthetic/1e8fb803ba64",
+        "gridImageLink": "https://example.invalid/synthetic/d7fe9ded4920",
+        "types": [
+          "barter",
+          "container",
+          "markedOnly"
+        ],
+        "categories": [
+          "5795f317245977243854e041",
+          "566162e44bdc2d3f298b4573",
+          "54009119af1c881c07000029"
+        ],
+        "handbookCategories": [
+          "5b5f6fa186f77409407a7eb7",
+          "5b47574386f77428ca22b33f"
+        ],
+        "buyFromTrader": [
+          {
+            "trader": "5a7c2eca46aef81a7ca2145d",
+            "price": 203190,
+            "priceRUB": 203190,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 2,
+            "taskUnlock": "5ac345dc86f774288030817f",
+            "restockAmount": 250000,
+            "buyLimit": 2
+          }
+        ]
+      }
+    }
+  },
+  "translations": [
+    "$.data.items.*.name",
+    "$.data.items.*.shortName"
+  ]
+}

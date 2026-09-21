@@ -1,0 +1,45 @@
+{
+  "data": {
+    "tasks": {
+      "5ac345dc86f774288030817f": {
+        "id": "5ac345dc86f774288030817f",
+        "name": "5ac345dc86f774288030817f name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/1ed2261950b5",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3cf4f0a9f9fe8ad8d54dea",
+            "type": "globalVariable",
+            "variableId": "6a3c0fefbea2d2ad581c090b",
+            "compareMethod": ">=",
+            "value": 5
+          }
+        ]
+      },
+      "60e71d6d7fcf9c556f325055": {
+        "id": "60e71d6d7fcf9c556f325055",
+        "name": "60e71d6d7fcf9c556f325055 name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/22406263051e",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "otherRequirements": [
+          {
+            "id": "6a3c061d1cf21218265e4589",
+            "type": "globalVariable",
+            "variableId": "6a3171c927ca9591bf4db1c4",
+            "compareMethod": ">=",
+            "value": 3
+          }
+        ]
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name"
+  ]
+}
