@@ -113,3 +113,13 @@ can be resolved using Phase 0's `traders-base.json` / `traders-en.json` context;
 this is not a claim that both captures are an atomic upstream snapshot.
 No variable-to-task mappings or community corrections were added. See
 `docs/DATA_SOURCES.md` for evidence limits and the proposed partial-path handling.
+
+## Tasks schema-drift capture: 2026-09-21
+
+`schema-drift-2026-09-21/tasks-missing-other-requirements.json` is a reduced
+record copied from `https://json.tarkov.dev/regular/tasks` on 2026-09-21. The
+full response SHA-256 was
+`83F3B27DEB0C9B53DC89E5E1E4981AD77D0DD2484BC42B356F43E517842F8F6B`.
+The live response contained 515 tasks; 14 omitted the `otherRequirements`
+member instead of returning an empty array. The reduced fixture preserves that
+omission and the retained task fields without inventing an empty source value.
