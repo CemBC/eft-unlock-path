@@ -24,13 +24,13 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             {
                 x.Id, x.SourceType, x.ExternalOfferId, x.OutputQuantity, x.MinTraderLevel, x.Price,
                 x.BuyLimit, x.RestockAmount,
-                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
+                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(),
                     x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl),
                 QuestRoot = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(
                     x.TaskUnlock.Id.ToString(), x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                     x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
-                        x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name),
+                        x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                     x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
                 Costs = x.Costs.OrderBy(c => EF.Functions.Collate(c.RequiredItem.Name, "C"))
                     .ThenBy(c => c.RequiredItemId).ThenBy(c => c.Id)
@@ -50,7 +50,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
                 QuestRoot = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(
                     x.TaskUnlock.Id.ToString(), x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                     x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
-                        x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name),
+                        x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                     x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
                 Inputs = x.Inputs.OrderBy(i => EF.Functions.Collate(i.RequiredItem.Name, "C"))
                     .ThenBy(i => i.RequiredItemId).ThenBy(i => i.Id)
@@ -66,7 +66,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
                 x.Id, x.RewardState, x.Quantity,
                 Task = new AcquisitionTaskSummary(x.Task.Id.ToString(), x.Task.TarkovId, x.Task.Name,
                     x.Task.Trader == null ? null : new TraderSummary(x.Task.Trader.Id.ToString(),
-                        x.Task.Trader.TarkovId, x.Task.Trader.Name),
+                        x.Task.Trader.TarkovId, x.Task.Trader.Name, x.Task.Trader.ImageUrl),
                     x.Task.MinPlayerLevel, x.Task.WikiUrl)
             }).ToArrayAsync(ct);
 

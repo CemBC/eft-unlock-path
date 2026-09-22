@@ -28,10 +28,12 @@ public sealed class ItemEndpointTests
         await database.Import();
         await using (var db = database.Context())
         {
-            db.Items.AddRange(new Item { TarkovId = "sort-z", Name = "zeta needle", UpdatedAt = DateTimeOffset.UtcNow },
-                new Item { TarkovId = "sort-a", Name = "Alpha needle", UpdatedAt = DateTimeOffset.UtcNow },
-                new Item { TarkovId = "sort-b", Name = "alpha needle", UpdatedAt = DateTimeOffset.UtcNow },
-                new Item { TarkovId = "literal", Name = "100%_literal", UpdatedAt = DateTimeOffset.UtcNow },
+            db.Items.AddRange(new Item { TarkovId = "sort-z", Name = "zeta needle", Category = "ammo", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sort-a", Name = "Alpha needle", Category = "ammo", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sort-b", Name = "alpha needle", Category = "barter", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "literal", Name = "100%_literal", Category = "barter", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "browse-a", Name = "Alpha browse item", Category = "browseType", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "browse-b", Name = "Beta browse item", Category = "browseType", UpdatedAt = DateTimeOffset.UtcNow },
                 new Item { TarkovId = "other-mode", Name = "Ammunition case", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow });
             for (var i = 0; i < 55; i++) db.Items.Add(new Item { TarkovId = $"bounded-{i}", Name = $"bounded {i:D2}", UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync();
@@ -47,6 +49,13 @@ public sealed class ItemEndpointTests
         Assert.Equal(ammo, Assert.Single((await Search(http, "  Ammunition case  ")).Items));
         var sorted = await Search(http, "needle");
         Assert.Equal(new[] { "Alpha needle", "alpha needle", "zeta needle" }, sorted.Items.Select(x => x.Name));
+        var browse = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=browseType"))!;
+        Assert.Equal(new[] { "Alpha browse item", "Beta browse item" }, browse.Items.Select(x => x.Name));
+        Assert.All(browse.Items, x => Assert.Equal("browseType", x.Category));
+        Assert.Contains("ammo", browse.Categories); Assert.Contains("barter", browse.Categories); Assert.Contains("browseType", browse.Categories);
+        var categoryAndText = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=needle&category=ammo"))!;
+        Assert.Equal(new[] { "Alpha needle", "zeta needle" }, categoryAndText.Items.Select(x => x.Name));
+        Assert.Empty((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=unknown"))!.Items);
         Assert.All(sorted.Items, x => Assert.Equal(0, x.QuestGatedUnlockCount));
         Assert.Equal(sorted.Items, (await Search(http, "needle")).Items);
         Assert.Single((await Search(http, "%_")).Items);
@@ -54,7 +63,7 @@ public sealed class ItemEndpointTests
         Assert.Equal(20, (await Search(http, "bounded")).Items.Count);
         Assert.Equal(50, (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=bounded&limit=50"))!.Items.Count);
         Assert.Equal("Alpha needle", Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=needle&limit=1"))!.Items).Name);
-        foreach (var url in new[] { "/api/items", "/api/items?search=%20", "/api/items?search=a&limit=0", "/api/items?search=a&limit=51", "/api/items?search=a&limit=oops", "/api/items?search=" + new string('x', 101) })
+        foreach (var url in new[] { "/api/items?category=%20", "/api/items?search=a&limit=0", "/api/items?search=a&limit=51", "/api/items?search=a&limit=oops", "/api/items?search=" + new string('x', 101) })
             await Problem(http, url, HttpStatusCode.BadRequest);
         Assert.Equal(0, outage.Calls);
     }

@@ -12,6 +12,37 @@ const option = {
     additionalRequirements: { hasAdditionalGates: false, globalVariableRequirements: [], dialogueRequirements: [] } },
 }
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+const asRecord = (value: unknown): Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error('Expected test object')
+  return value as Record<string, unknown>
+}
+
+const questBarterPath = () => {
+  const path = structuredClone(ammunitionCasePath)
+  const response = asRecord(path)
+  const sale = asRecord(response.acquisitionMethod)
+  const barter = {
+    type: 'TraderBarter', id: 'barter:ammo-case-quest', itemId: sale.itemId, itemName: sale.itemName,
+    hasQuestPath: true, taskUnlock: sale.taskUnlock, externalBarterId: 'ammo-case-quest', trader: sale.trader,
+    minTraderLevel: 2, outputQuantity: 1, buyLimit: null, restockAmount: null,
+    costs: [{ item: sale.currencyItem, quantity: 2 }],
+  }
+  response.acquisitionMethod = barter
+  const nodes = response.nodes as unknown[]
+  const questNode = asRecord(nodes[0])
+  const quest = asRecord(questNode.quest)
+  const trader = asRecord(quest.trader)
+  trader.imageUrl = 'https://assets.tarkov.dev/mechanic.webp'
+  questNode.objectives = [{ objectiveId: 'plant-ammo-case', type: 'plantItem', rawPayload: { count: 1, items: ['5449016a4bdc2d6f028b456f'] }, referencedItems: [sale.currencyItem] }]
+  questNode.completionRewards = [{ item: sale.currencyItem, quantity: 165000 }]
+  questNode.startItems = [{ item: response.item, quantity: 1 }]
+  nodes[1] = { nodeType: 'TraderBarter', id: 'acquisition:barter:ammo-case-quest', dependencyDepth: 1, acquisition: { ...barter, type: undefined } }
+  response.edges = [
+    { id: 'quest-unlocks-barter', fromNodeId: 'quest:79', toNodeId: 'acquisition:barter:ammo-case-quest', type: 'QuestUnlocksAcquisition', requiredStatuses: [] },
+    { id: 'barter-produces-item', fromNodeId: 'acquisition:barter:ammo-case-quest', toNodeId: 'item:983', type: 'AcquisitionProducesItem', requiredStatuses: [] },
+  ]
+  return path
+}
 
 
 describe('typed API client', () => {
@@ -24,6 +55,57 @@ describe('typed API client', () => {
     expect(path.acquisitionMethod).toMatchObject({ type: 'TraderSale', price: null, restockAmount: null })
   })
 
+  it('normalizes only absent richer quest-detail collections from the failing Ammunition case response', async () => {
+    const legacyResponse = structuredClone(ammunitionCasePath)
+    const nodes = asRecord(legacyResponse).nodes as unknown[]
+    const questRecord = asRecord(nodes[0])
+    questRecord.objectives = [{ objectiveId: 'plant-ammo-case', type: 'plantItem', rawPayload: { count: 1, items: ['590c2e1186f77425357b6124'] } }]
+    delete questRecord.completionRewards
+    delete questRecord.startItems
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(legacyResponse)))
+    const path = await getAcquisitionPath('983', 'sale:91')
+    const parsedQuest = path.nodes.find((node) => node.nodeType === 'Quest')
+    expect(parsedQuest).toMatchObject({ completionRewards: [], startItems: [], objectives: [{ referencedItems: [] }] })
+  })
+
+  it('parses a quest-gated Ammunition case barter with all richer quest-detail fields', async () => {
+    const response = questBarterPath()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(response)))
+    const path = await getAcquisitionPath('983', 'barter:ammo-case-quest')
+    const quest = path.nodes.find((node) => node.nodeType === 'Quest')
+    expect(path.acquisitionMethod.type).toBe('TraderBarter')
+    expect(quest?.objectives[0]?.referencedItems).toHaveLength(1)
+    expect(quest?.completionRewards).toHaveLength(1)
+    expect(quest?.startItems).toHaveLength(1)
+    expect(quest?.quest.trader?.imageUrl).toContain('mechanic.webp')
+  })
+
+  it('keeps a direct non-quest TraderBarter valid without entering quest-node validation', async () => {
+    const response = questBarterPath()
+    const body = asRecord(response)
+    const method = asRecord(body.acquisitionMethod)
+    method.taskUnlock = null
+    method.hasQuestPath = false
+    const nodes = body.nodes as unknown[]
+    nodes.splice(0, 1)
+    asRecord(nodes[0]).dependencyDepth = 0
+    asRecord(nodes[1]).dependencyDepth = 1
+    body.edges = [{ id: 'barter-produces-item', fromNodeId: 'acquisition:barter:ammo-case-quest', toNodeId: 'item:983', type: 'AcquisitionProducesItem', requiredStatuses: [] }]
+    body.metadata = { hasQuestPath: false, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 }
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(response)))
+    await expect(getAcquisitionPath('983', 'barter:ammo-case-quest')).resolves.toMatchObject({ nodes: [{ nodeType: 'TraderBarter' }, { nodeType: 'Item' }] })
+  })
+
+  it('still rejects present-but-invalid richer quest-detail fields', async () => {
+    const response = questBarterPath()
+    const questNode = asRecord((asRecord(response).nodes as unknown[])[0])
+    questNode.completionRewards = null
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(response)))
+    await expect(getAcquisitionPath('983', 'barter:ammo-case-quest')).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+
   it('keeps the working .338 Lapua Magnum FMJ QuestStartItem path valid', async () => {
     const sourceTask = { id: '358', tarkovId: '5c0bd94186f7747a727f09b2', name: 'Hunting Trip', trader: { id: '5', tarkovId: '5c0647fdd443bc2504c2d371', name: 'Jaeger' }, minPlayerLevel: 33, wikiUrl: 'https://escapefromtarkov.fandom.com/wiki/Hunting_Trip' }
     const startMethod = { type: 'QuestStartItem', id: 'start:358', itemId: '2269', itemName: '.338 Lapua Magnum FMJ', hasQuestPath: true, sourceTask, rewardState: 'Start', quantity: 5 }
@@ -33,7 +115,7 @@ describe('typed API client', () => {
       item: { id: '2269', tarkovId: '5fc382a9d724d907e2077dab', name: '.338 Lapua Magnum FMJ', shortName: 'FMJ', iconUrl: null },
       acquisitionMethod: startMethod,
       nodes: [
-        { nodeType: 'Quest', id: 'quest:358', dependencyDepth: 0, quest, objectives: [] },
+        { nodeType: 'Quest', id: 'quest:358', dependencyDepth: 0, quest, objectives: [], completionRewards: [], startItems: [{ item: { id: '2269', tarkovId: '5fc382a9d724d907e2077dab', name: '.338 Lapua Magnum FMJ', shortName: 'FMJ', iconUrl: null }, quantity: 5 }] },
         { nodeType: 'Item', id: 'item:2269', dependencyDepth: 1, item: { id: '2269', tarkovId: '5fc382a9d724d907e2077dab', name: '.338 Lapua Magnum FMJ', shortName: 'FMJ', iconUrl: null } },
       ],
       edges: [{ id: 'quest-provides-start-item:358:2269', fromNodeId: 'quest:358', toNodeId: 'item:2269', type: 'QuestProvidesStartItem', requiredStatuses: [] }],
@@ -43,12 +125,13 @@ describe('typed API client', () => {
     await expect(getAcquisitionPath('2269', 'start:358')).resolves.toEqual(path)
   })
 
-  it('searches with a bounded request and supports abort signals', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(ok({ items: [item] }))
+  it('searches with a bounded categorized request and supports abort signals', async () => {
+    const categorized = { ...item, category: 'ammo' }
+    const fetchMock = vi.fn().mockResolvedValue(ok({ items: [categorized], categories: ['ammo', 'barter'] }))
     vi.stubGlobal('fetch', fetchMock)
     const controller = new AbortController()
-    await expect(searchItems('M80 & case', controller.signal)).resolves.toEqual({ items: [item] })
-    expect(fetchMock).toHaveBeenCalledWith('/api/items?search=M80+%26+case&limit=20', expect.objectContaining({ method: 'GET', signal: controller.signal }))
+    await expect(searchItems('M80 & case', controller.signal, 'ammo')).resolves.toEqual({ items: [categorized], categories: ['ammo', 'barter'] })
+    expect(fetchMock).toHaveBeenCalledWith('/api/items?search=M80+%26+case&limit=20&category=ammo', expect.objectContaining({ method: 'GET', signal: controller.signal }))
     expect(fetchMock.mock.calls[0]![1].headers.Accept).toContain('application/problem+json')
   })
 

@@ -62,10 +62,13 @@ public static class ImportMapper
             foreach (var (id, item) in itemData.OrderBy(x => x.Key, StringComparer.Ordinal))
             {
                 if (item is null) continue;
+                foreach (var (type, index) in item.Types.Select((value, index) => (value, index)))
+                    Required(type, $"items/{id}/types/{index}");
+                var category = item.Types.FirstOrDefault();
                 items.Add(new(id, Localize(item.Name, "$.data.items.*.name", source.Items.Envelope.Translations,
                     itemEnglish, $"items/{id}/name"), item.ShortName is null ? null :
                     Localize(item.ShortName, "$.data.items.*.shortName", source.Items.Envelope.Translations,
-                        itemEnglish, $"items/{id}/shortName"), item.IconLink));
+                        itemEnglish, $"items/{id}/shortName"), item.IconLink, category));
                 foreach (var (sale, index) in Array(item.BuyFromTrader, $"items/{id}/buyFromTrader").Select((x, i) => (x, i)))
                 {
                     var path = $"items/{id}/buyFromTrader/{index}";

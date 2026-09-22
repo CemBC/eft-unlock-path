@@ -1,0 +1,54 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { searchItems } from '../api/client'
+import type { ItemSearchEntry } from '../api/types'
+import { ItemSearch } from './ItemSearch'
+
+vi.mock('../api/client', async (loadOriginal) => {
+  const actual = await loadOriginal<typeof import('../api/client')>()
+  return { ...actual, searchItems: vi.fn() }
+})
+
+const alpha: ItemSearchEntry = { id: '1', tarkovId: 'alpha', name: 'Alpha item', shortName: 'Alpha', iconUrl: null, category: 'ammo', acquisitionMethodCount: 2, questPathCount: 1, questGatedUnlockCount: 1 }
+const beta: ItemSearchEntry = { id: '2', tarkovId: 'beta', name: 'Beta item', shortName: 'Beta', iconUrl: null, category: 'barter', acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers() })
+const flush = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(251) }) }
+
+describe('ItemSearch browse and categories', () => {
+  it('browses an alphabetic bounded response without requiring text', async () => {
+    vi.mocked(searchItems).mockResolvedValue({ items: [alpha, beta], categories: ['ammo', 'barter', 'specialSlot'] })
+    render(<ItemSearch onSelect={vi.fn()} />)
+    await flush()
+    expect(searchItems).toHaveBeenCalledWith('', expect.any(AbortSignal), null)
+    fireEvent.focus(screen.getByRole('searchbox', { name: 'Item name' }))
+    expect(screen.getByRole('button', { name: 'Special Slot' })).toBeDefined()
+    const results = screen.getAllByRole('button', { name: /item.*method/i })
+    expect(results.map((result) => result.textContent)).toEqual([
+      expect.stringContaining('Alpha item'),
+      expect.stringContaining('Beta item'),
+    ])
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Item name' }), { key: 'ArrowDown' })
+    fireEvent.keyDown(results[0]!, { key: 'Escape' })
+    expect(screen.queryByRole('list', { name: 'Matching items' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Item name' }))
+  })
+
+  it('combines a real category with text and restores All', async () => {
+    vi.mocked(searchItems)
+      .mockResolvedValueOnce({ items: [alpha, beta], categories: ['ammo', 'barter'] })
+      .mockResolvedValueOnce({ items: [alpha], categories: ['ammo', 'barter'] })
+      .mockResolvedValueOnce({ items: [alpha], categories: ['ammo', 'barter'] })
+      .mockResolvedValueOnce({ items: [alpha, beta], categories: ['ammo', 'barter'] })
+    render(<ItemSearch onSelect={vi.fn()} />)
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'Ammo' })); await flush()
+    expect(searchItems).toHaveBeenLastCalledWith('', expect.any(AbortSignal), 'ammo')
+    expect(screen.getByRole('button', { name: 'Ammo' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'alpha' } }); await flush()
+    expect(searchItems).toHaveBeenLastCalledWith('alpha', expect.any(AbortSignal), 'ammo')
+    fireEvent.click(screen.getByRole('button', { name: 'All' })); await flush()
+    expect(searchItems).toHaveBeenLastCalledWith('alpha', expect.any(AbortSignal), null)
+  })
+})

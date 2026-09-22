@@ -3,7 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace EftUnlock.Infrastructure.Queries;
 
-public sealed record TaskObjectiveSummary(string ObjectiveId, string Type, JsonElement RawPayload);
+public sealed record TaskObjectiveSummary(string ObjectiveId, string Type, JsonElement RawPayload,
+    IReadOnlyList<ItemSummary> ReferencedItems);
+public sealed record QuestItemGrantSummary(ItemSummary Item, decimal Quantity);
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "nodeType")]
 [JsonDerivedType(typeof(AcquisitionItemGraphNode), "Item")]
@@ -16,7 +18,8 @@ public abstract record AcquisitionGraphNode(string Id, int DependencyDepth);
 public sealed record AcquisitionItemGraphNode(string Id, int DependencyDepth, ItemSummary Item)
     : AcquisitionGraphNode(Id, DependencyDepth);
 public sealed record AcquisitionQuestGraphNode(string Id, int DependencyDepth, QuestGraphNode Quest,
-    IReadOnlyList<TaskObjectiveSummary> Objectives) : AcquisitionGraphNode(Id, DependencyDepth);
+    IReadOnlyList<TaskObjectiveSummary> Objectives, IReadOnlyList<QuestItemGrantSummary> CompletionRewards,
+    IReadOnlyList<QuestItemGrantSummary> StartItems) : AcquisitionGraphNode(Id, DependencyDepth);
 public sealed record TraderSaleGraphNode(string Id, int DependencyDepth, TraderSaleAcquisition Acquisition)
     : AcquisitionGraphNode(Id, DependencyDepth);
 public sealed record TraderBarterGraphNode(string Id, int DependencyDepth, TraderBarterAcquisition Acquisition)

@@ -26,17 +26,19 @@ public static class ItemEndpoints
             .WithDescription("Uses persisted option IDs. Omit offerId only when the item has one option. Additional gates remain metadata; cycles are skipped and counted, never interpreted as requirements.")
             .Produces<UnlockPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
 
-        Document(app.MapGet("/api/items", async (string? search, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
+        Document(app.MapGet("/api/items", async (string? search, string? category, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
-            if (request.Query["search"].Count > 1 || string.IsNullOrWhiteSpace(search) || search.Trim().Length > ItemQueryService.MaximumSearchLength)
-                return ApiErrors.Problem(400, "invalid_search", "Search must contain 1-100 characters after trimming");
+            if (request.Query["search"].Count > 1 || (search?.Trim().Length ?? 0) > ItemQueryService.MaximumSearchLength)
+                return ApiErrors.Problem(400, "invalid_search", "Search must contain no more than 100 characters after trimming");
+            if (request.Query["category"].Count > 1 || category is { Length: > 50 } || (category is not null && string.IsNullOrWhiteSpace(category)))
+                return ApiErrors.Problem(400, "invalid_category", "Category must contain 1-50 characters when supplied");
             var count = ItemQueryService.DefaultLimit;
             if (request.Query["limit"].Count > 1 || (limit is not null && !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out count)) || count is < 1 or > ItemQueryService.MaximumLimit)
                 return ApiErrors.Problem(400, "invalid_limit", "Limit must be an integer from 1 to 50");
             if (!await queries.IsReadyAsync(ct)) return NotReady();
-            return Results.Ok(await queries.SearchAsync(search, count, ct));
-        }).WithName("SearchItems").WithSummary("Search regular-mode item names")
-            .WithDescription("Case-insensitive literal substring search in local data. Stable ordering; includes zero-unlock items. questGatedUnlockCount matches distinct persisted options.")
+            return Results.Ok(await queries.SearchAsync(search, category, count, ct));
+        }).WithName("SearchItems").WithSummary("Browse or search regular-mode items")
+            .WithDescription("An empty search browses alphabetically. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
             .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
 
         Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, ItemQueryService queries, CancellationToken ct) =>

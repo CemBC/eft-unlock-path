@@ -35,6 +35,15 @@ describe('AcquisitionMethodSelector', () => {
     expect(screen.getByText(/receive this quest-provided item/)).toBeDefined()
   })
 
+  it('keeps quest-gated barter costs and unlock context visible together', () => {
+    const questBarter: AcquisitionMethod = { ...barter, id: 'barter:quest', hasQuestPath: true, taskUnlock: sourceTask }
+    render(<AcquisitionMethodDetails method={questBarter} />)
+    expect(screen.getByText('Quest-linked path')).toBeDefined()
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'Barter with Skier LL2 after Signal')).toBeDefined()
+    expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === '3 × Circuit board')).toBeDefined()
+    expect(screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent === '1.5 × Bolts')).toBeDefined()
+  })
+
   it('keeps trader-sale commerce separate from its quest unlock context', () => {
     render(<AcquisitionMethodDetails method={sale} />)
     expect(screen.getByText('Trader sale')).toBeDefined()

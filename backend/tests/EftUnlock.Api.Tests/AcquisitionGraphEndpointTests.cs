@@ -44,7 +44,7 @@ public sealed class AcquisitionGraphEndpointTests
             db.TaskTraderRequirements.Add(new() { Task = shared, Trader = trader, RequirementType = "reputation", CompareMethod = ">=", Value = 0.5m });
             db.TaskGlobalVariableRequirements.Add(new() { Task = shared, SourceConditionId = "global", VariableId = "opaque", CompareMethod = ">=", Value = 2 });
             db.TaskDialogueRequirements.Add(new() { Task = shared, SourceConditionId = "dialogue", Traders = [new() { Trader = trader }] });
-            db.TaskObjectives.Add(new() { Task = shared, ObjectiveId = "objective", ObjectiveType = "shoot", RawPayload = "{\"count\":2,\"type\":\"shoot\",\"variant\":{\"headshots\":true}}" });
+            db.TaskObjectives.Add(new() { Task = shared, ObjectiveId = "objective", ObjectiveType = "shoot", RawPayload = "{\"count\":2,\"items\":[\"ingredient\"],\"type\":\"shoot\",\"variant\":{\"headshots\":true}}" });
 
             var normalSale = new TraderOffer { SourceType = OfferSourceType.MoneySale, OfferedItem = item, Trader = trader, MinTraderLevel = 1, CurrencyItem = currency, Price = 100 };
             var gatedSale = new TraderOffer { SourceType = OfferSourceType.MoneySale, OfferedItem = item, Trader = trader, MinTraderLevel = 2, CurrencyItem = currency, Price = 200, TaskUnlock = root };
@@ -100,6 +100,11 @@ public sealed class AcquisitionGraphEndpointTests
             var objective = Assert.Single(shared.Objectives);
             Assert.Equal("shoot", objective.Type);
             Assert.True(objective.RawPayload.GetProperty("variant").GetProperty("headshots").GetBoolean());
+            Assert.Equal("Part", Assert.Single(objective.ReferencedItems).Name);
+            var rootQuest = quests.Single(x => x.Quest.TarkovId == "root");
+            Assert.Equal(5m, Assert.Single(rootQuest.CompletionRewards).Quantity);
+            Assert.Equal(6m, Assert.Single(rootQuest.StartItems).Quantity);
+            Assert.Equal("Graph target", Assert.Single(rootQuest.CompletionRewards).Item.Name);
             Assert.Equal(new[] { "complete", "active" }, Assert.Single(graph.Edges,
                 x => x.Type == "QuestPrerequisite" && x.ToNodeId == "quest:" + quests.Single(q => q.Quest.TarkovId == "root").Quest.Id &&
                     x.FromNodeId == "quest:" + quests.Single(q => q.Quest.TarkovId == "left").Quest.Id).RequiredStatuses);
