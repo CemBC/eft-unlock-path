@@ -80,6 +80,9 @@ public sealed record ItemSource
     public required string Name { get; init; }
     public string? ShortName { get; init; }
     public string? IconLink { get; init; }
+    // Current item payloads expose an ordered set of semantic type tags. Older
+    // reduced fixtures predate this field, so omission remains compatible.
+    public string[] Types { get; init; } = [];
     public required MoneySaleSource?[] BuyFromTrader { get; init; }
 }
 

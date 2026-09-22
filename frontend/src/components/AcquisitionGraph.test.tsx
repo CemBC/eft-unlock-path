@@ -27,7 +27,10 @@ const trader = { id: '2', tarkovId: 'trader-2', name: 'Mechanic' }
 const task = { id: '9', tarkovId: 'task-9', name: 'The Worst Job in the World', dependencyDepth: 0, minPlayerLevel: 24, trader, traderRequirements: [{ sourceRequirementId: 'rep', type: 'reputation', compareMethod: '>=', value: .3, trader }, { sourceRequirementId: 'loyalty', type: 'level', compareMethod: '>=', value: 2, trader }], wikiUrl: 'https://example.com/quest', isUnlockTask: true, additionalRequirements: { hasAdditionalGates: true, globalVariableRequirements: [{ sourceConditionId: 'condition', variableId: 'opaque', compareMethod: '>=', value: 2 }], dialogueRequirements: [{ sourceConditionId: 'dialogue', traders: [trader] }] }, hasTraderRequirements: true }
 const craft = { id: 'craft:1', type: 'Craft' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, taskUnlock: { id: task.id, tarkovId: task.tarkovId, name: task.name, trader, minPlayerLevel: task.minPlayerLevel, wikiUrl: task.wikiUrl }, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '3', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [] }
 const response: AcquisitionPathResponse = { item, acquisitionMethod: craft, nodes: [
-  { nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: task, objectives: [{ objectiveId: 'objective-1', type: 'visit', rawPayload: { id: 'objective-1', zone: { id: 'raw-zone' } } }] },
+  { nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: task, objectives: [
+    { objectiveId: 'objective-1', type: 'giveItem', rawPayload: { id: 'objective-1', count: 3, items: [item.tarkovId] }, referencedItems: [item] },
+    { objectiveId: 'objective-2', type: 'futureVariant', rawPayload: { id: 'objective-2', variant: { opaque: true } }, referencedItems: [] },
+  ], completionRewards: [{ item, quantity: 2 }], startItems: [{ item, quantity: 1 }] },
   { nodeType: 'Craft', id: 'acquisition:craft:1', dependencyDepth: 1, acquisition: craft },
   { nodeType: 'Item', id: 'item:1', dependencyDepth: 2, item },
 ], edges: [
@@ -58,8 +61,13 @@ describe('AcquisitionGraph', () => {
     expect(quest.getAttribute('aria-pressed')).toBe('true')
     const panel = within(screen.getByRole('complementary', { name: 'Quest details' }))
     expect(panel.getByRole('heading', { name: task.name })).toBeDefined()
-    expect(panel.getByText('Visit a location')).toBeDefined()
-    expect(panel.getByText(/does not provide a simple display description/)).toBeDefined()
+    expect(panel.getByText('Hand over an item')).toBeDefined()
+    expect(panel.getByText('Hand over 3 × .300 Blackout AP')).toBeDefined()
+    expect(panel.getByText('Complete this source-defined objective.')).toBeDefined()
+    expect(panel.getAllByText('Source objective details')).toHaveLength(2)
+    expect(panel.getByRole('heading', { name: /Rewards/ })).toBeDefined()
+    expect(panel.getByRole('heading', { name: /Initial equipment/ })).toBeDefined()
+    expect(panel.getAllByText('.300 Blackout AP')).toHaveLength(2)
     expect(panel.getByText('opaque')).toBeDefined()
     expect(panel.getByText(/Loyalty level >= 2/)).toBeDefined()
     expect(panel.getByText(/Reputation >= 0.3/)).toBeDefined()

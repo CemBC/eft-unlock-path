@@ -22,9 +22,9 @@ internal static class ImportReconciler
         foreach (var x in data.Items)
         {
             if (!items.TryGetValue(x.TarkovId, out var row)) { row = new Item { TarkovId = x.TarkovId, Name = x.Name, GameMode = mode }; db.Add(row); items.Add(x.TarkovId, row); }
-            if (row.UpdatedAt == default || row.Name != x.Name || row.ShortName != x.ShortName || row.IconUrl != x.IconUrl)
+            if (row.UpdatedAt == default || row.Name != x.Name || row.ShortName != x.ShortName || row.IconUrl != x.IconUrl || row.Category != x.Category)
                 row.UpdatedAt = DateTimeOffset.UtcNow;
-            row.Name = x.Name; row.ShortName = x.ShortName; row.IconUrl = x.IconUrl;
+            row.Name = x.Name; row.ShortName = x.ShortName; row.IconUrl = x.IconUrl; row.Category = x.Category;
         }
         await db.SaveChangesAsync(ct);
         foreach (var x in data.Tasks)

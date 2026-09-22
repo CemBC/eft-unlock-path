@@ -24,7 +24,7 @@ All internal IDs are positive decimal strings; `tarkovId` is the upstream ID.
 Query:
 
 ```text
-?search=m80&limit=20
+?search=m80&category=ammo&limit=20
 ```
 
 Response:
@@ -38,24 +38,28 @@ Response:
       "name": "7.62x51mm M80",
       "shortName": "M80",
       "iconUrl": "https://...",
+      "category": "ammo",
       "acquisitionMethodCount": 4,
       "questPathCount": 2,
       "questGatedUnlockCount": 2
     }
-  ]
+  ],
+  "categories": ["ammo", "barter", "gun"]
 }
 ```
 
-The endpoint may eventually filter to only items with quest-gated trader offers.
-
-`search` is required, trimmed, and must contain 1–100 characters. Matching is a
+`search` is optional, trimmed, and must contain at most 100 characters. An empty
+search browses the bounded result set alphabetically. A non-empty search is a
 case-insensitive literal substring of the item name; `%`, `_`, and backslash are
-not wildcard syntax. `limit` defaults to 20 and must be an integer from 1 to 50.
-Invalid input returns 400 Problem Details. Results sort by lowercase name using
-PostgreSQL C collation, then original name with C collation, then internal ID.
-No matches return 200 with `items: []`. Items with zero unlocks remain searchable.
+not wildcard syntax. `category` is optional and must exactly match a persisted
+upstream item type; it combines with text search. `categories` lists the distinct
+available regular-mode categories for picker chips. `limit` defaults to 20 and
+must be an integer from 1 to 50. Invalid input returns 400 Problem Details.
+Results sort by lowercase name using PostgreSQL C collation, then original name
+with C collation, then internal ID. No matches return 200 with `items: []`. Items
+with zero acquisition methods remain browseable.
 
-Repeated `search` or `limit` parameters are invalid. Repeated `offerId` parameters
+Repeated `search`, `category`, or `limit` parameters are invalid. Repeated `offerId` parameters
 on unlock-path are also invalid. Optional offer selection behavior is unchanged:
 omitting offerId is valid only when exactly one option exists.
 
@@ -164,9 +168,12 @@ Completion rewards use prerequisite DAG -> source task -> item with
 the response's selected method retains its type, state, and quantity.
 
 Quest nodes reuse all existing graph metadata and additionally contain
-`objectives[]`. Each objective exposes its task-scoped objective ID, type, and
-raw JSON payload with JSON numbers, booleans, arrays, and objects preserved. The
-API does not interpret the 20 polymorphic objective variants.
+`objectives[]`, `completionRewards[]`, and `startItems[]`. Each item grant has an
+item summary and quantity; completion and start semantics stay separate. Each
+objective exposes its task-scoped objective ID, type, raw JSON payload, and
+`referencedItems[]` resolved from structured `items`/`questItem` IDs when those
+IDs exist in the item catalog. JSON numbers, booleans, arrays, and objects remain
+preserved. The API does not interpret the 20 polymorphic objective variants.
 
 Quest dependency depths remain unchanged: root 0 and prerequisites 1+. A
 quest-gated trader/craft acquisition is depth 1 and its item depth 2. A non-quest

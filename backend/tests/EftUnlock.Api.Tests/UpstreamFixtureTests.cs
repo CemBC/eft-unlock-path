@@ -169,6 +169,15 @@ public sealed class UpstreamFixtureTests
         AssertError(ImportMapper.Map(source), "MissingTranslationPath");
     }
 
+    [Fact]
+    public void MapsPrimaryStructuredItemTypeAsCategory()
+    {
+        var source = UpstreamFixtures.Sources();
+        source.Items.Envelope.Data.Items[Ammo] = source.Items.Envelope.Data.Items[Ammo]! with { Types = ["ammo", "noFlea"] };
+        var item = ImportMapper.Map(source).Data!.Items.Single(x => x.TarkovId == Ammo);
+        Assert.Equal("ammo", item.Category);
+    }
+
     [Theory]
     [InlineData("task")]
     [InlineData("trader")]

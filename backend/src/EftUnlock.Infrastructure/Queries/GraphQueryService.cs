@@ -19,7 +19,7 @@ public sealed class GraphQueryService(UnlockDbContext db, ILogger<GraphQueryServ
             .OrderBy(x => x.Id).Take(2).Select(x => new
             {
                 x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, TaskUnlockId = x.TaskUnlockId!.Value,
-                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
+                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(), x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl)
             }).ToArrayAsync(ct);
         if (options.Length == 0) return new(GraphQueryStatus.OfferNotFound);
@@ -35,11 +35,11 @@ public sealed class GraphQueryService(UnlockDbContext db, ILogger<GraphQueryServ
         var ids = graph.Depths.Keys.ToArray();
         var tasks = await db.Tasks.AsNoTracking().Where(x => x.GameMode == "regular" && ids.Contains(x.Id))
             .Select(x => new { x.Id, x.TarkovId, x.Name, x.MinPlayerLevel, x.WikiUrl,
-                Trader = x.Trader == null ? null : new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name) }).ToDictionaryAsync(x => x.Id, ct);
+                Trader = x.Trader == null ? null : new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl) }).ToDictionaryAsync(x => x.Id, ct);
         var traderRequirements = await db.TaskTraderRequirements.AsNoTracking().Where(x => ids.Contains(x.TaskId))
             .OrderBy(x => x.TaskId).ThenBy(x => x.Id)
             .Select(x => new { x.TaskId, Requirement = new GraphTraderRequirement(x.SourceRequirementId, x.RequirementType, x.CompareMethod, x.Value,
-                new TraderSummary(x.TraderId.ToString(), x.Trader.TarkovId, x.Trader.Name)) }).ToArrayAsync(ct);
+                new TraderSummary(x.TraderId.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl)) }).ToArrayAsync(ct);
         var globals = await db.TaskGlobalVariableRequirements.AsNoTracking().Where(x => ids.Contains(x.TaskId))
             .OrderBy(x => EF.Functions.Collate(x.SourceConditionId, "C"))
             .Select(x => new { x.TaskId, Gate = new GlobalVariableGate(x.SourceConditionId, x.VariableId, x.CompareMethod, x.Value) }).ToArrayAsync(ct);
@@ -47,7 +47,7 @@ public sealed class GraphQueryService(UnlockDbContext db, ILogger<GraphQueryServ
             .OrderBy(x => EF.Functions.Collate(x.SourceConditionId, "C"))
             .Select(x => new { x.TaskId, x.SourceConditionId,
                 Traders = x.Traders.OrderBy(t => EF.Functions.Collate(t.Trader.Name, "C")).ThenBy(t => t.TraderId)
-                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name)).ToArray() }).ToArrayAsync(ct);
+                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name, t.Trader.ImageUrl)).ToArray() }).ToArrayAsync(ct);
         var tradersByTask = traderRequirements.ToLookup(x => x.TaskId, x => x.Requirement);
         var globalsByTask = globals.ToLookup(x => x.TaskId, x => x.Gate);
         var dialoguesByTask = dialogues.ToLookup(x => x.TaskId, x => new DialogueGate(x.SourceConditionId, x.Traders));

@@ -1,8 +1,8 @@
 ﻿import type { ItemSearchEntry } from '../api/types'
 
-type SearchResultsProps = { items: ItemSearchEntry[]; onSelect: (item: ItemSearchEntry) => void }
+type SearchResultsProps = { items: ItemSearchEntry[]; onSelect: (item: ItemSearchEntry) => void; onDismiss?: () => void }
 
-export function SearchResults({ items, onSelect }: SearchResultsProps) {
+export function SearchResults({ items, onSelect, onDismiss }: SearchResultsProps) {
   if (items.length === 0) return <p className="quiet" role="status">No matching items found.</p>
 
   return (
@@ -17,7 +17,7 @@ export function SearchResults({ items, onSelect }: SearchResultsProps) {
               const next = event.key === 'ArrowDown' ? Math.min(index + 1, items.length - 1) : index - 1
               if (next < 0) document.getElementById('item-search')?.focus()
               else document.getElementById(`search-result-${next}`)?.focus()
-            } else if (event.key === 'Escape') document.getElementById('item-search')?.focus()
+            } else if (event.key === 'Escape') { document.getElementById('item-search')?.focus(); onDismiss?.() }
           }}>
             {item.iconUrl && <img src={item.iconUrl} alt="" loading="lazy" />}
             <span className="item-result-copy"><strong>{item.name}</strong>{item.shortName && <span>{item.shortName}</span>}</span>

@@ -234,9 +234,11 @@ Edge types are:
 - `QuestProvidesStartItem`: start-reward source task to selected item.
 
 Costs, craft inputs, trader/station levels, global-variable gates, dialogue
-gates, trader requirements, and objectives never become edges. Objectives are
-returned on quest nodes as objective ID, discriminator, and raw JSON payload;
-JSON types are preserved and traversal does not interpret them.
+gates, trader requirements, objectives, and task item grants never become edges.
+Objectives are returned on quest nodes as objective ID, discriminator, and raw
+JSON payload; JSON types are preserved and traversal does not interpret them.
+Persisted completion rewards and explicit start items are returned as separate
+quest-node metadata lists with item summaries and quantities.
 
 Quest dependency depths remain exactly the existing target-relative values:
 quest root 0 and prerequisites 1 or greater. For a quest-gated trader/craft

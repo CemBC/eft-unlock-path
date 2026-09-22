@@ -16,7 +16,7 @@ export function AcquisitionQuestNode({ id, data, selected }: NodeProps<Acquisiti
       onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); data.onSelectQuest?.(id) } }}
       onMouseEnter={() => data.onHoverQuest?.(id)} onMouseLeave={() => data.onHoverQuest?.(null)} onFocus={() => data.onFocusQuest?.(id)} onBlur={() => data.onFocusQuest?.(null)}>
       <span className="node-kind">Quest</span><strong>{task.name}</strong>
-      {task.trader && <span className="node-subtitle">{task.trader.name}</span>}
+      {task.trader && <span className="node-trader-line">{task.trader.imageUrl && <img src={task.trader.imageUrl} alt="" />}<span>{task.trader.name}</span></span>}
       <span className="node-badges">{level && <span>{level}</span>}{traderRequirementCount > 0 && <span>{traderRequirementCount} trader req.</span>}{additionalGateCount > 0 && <span>{additionalGateCount} extra gate{additionalGateCount === 1 ? '' : 's'}</span>}</span>
     </button>
     <Handle type="source" position={Position.Bottom} aria-label="Quest output" />
@@ -44,7 +44,9 @@ export function AcquisitionNode({ data }: NodeProps<AcquisitionFlowNode>) {
     <article className={`acquisition-method-node ${node.nodeType.toLowerCase()}`} aria-label={`${acquisitionTypeLabel(node.nodeType)} acquisition`}>
       <span className="node-kind">Acquisition step</span>
       <strong>{acquisitionTypeLabel(node.nodeType)}</strong>
-      <span className="node-subtitle">{node.nodeType === 'Craft' ? node.acquisition.station.name : node.acquisition.trader.name}</span>
+      {node.nodeType === 'TraderSale' && <span className="node-subtitle">{node.acquisition.trader.name} LL{node.acquisition.minTraderLevel} · {node.acquisition.price === null ? 'Price not listed' : `${node.acquisition.price} ${node.acquisition.currencyItem.shortName ?? node.acquisition.currencyItem.name}`}</span>}
+      {node.nodeType === 'TraderBarter' && <><span className="node-subtitle">{node.acquisition.trader.name} LL{node.acquisition.minTraderLevel}</span><span className="node-cost-preview">{node.acquisition.costs.map((cost) => `${cost.quantity}× ${cost.item.shortName ?? cost.item.name}`).join(' · ')}</span></>}
+      {node.nodeType === 'Craft' && <span className="node-subtitle">{node.acquisition.station.name} level {node.acquisition.stationLevel} · {node.acquisition.inputs.length} input{node.acquisition.inputs.length === 1 ? '' : 's'}</span>}
       {method.hasQuestPath && <span className="quest-path-badge">Unlocked by quest</span>}
     </article>
     <Handle type="source" position={Position.Bottom} aria-label="Item output" />

@@ -25,10 +25,10 @@ describe('toAcquisitionFlowGraph', () => {
   it('preserves branching, shared ancestors, status data, and deterministic vertical layers', () => {
     const gated = { ...sale, id: 'sale:gated', hasQuestPath: true, taskUnlock: { id: '40', tarkovId: 'task-40', name: 'Quest 40', trader, minPlayerLevel: null, wikiUrl: null } }
     const nodes: AcquisitionPathResponse['nodes'] = [
-      { nodeType: 'Quest', id: 'quest:1', dependencyDepth: 2, quest: quest('1', 2), objectives: [] },
-      { nodeType: 'Quest', id: 'quest:2', dependencyDepth: 1, quest: quest('2', 1), objectives: [] },
-      { nodeType: 'Quest', id: 'quest:3', dependencyDepth: 1, quest: quest('3', 1), objectives: [] },
-      { nodeType: 'Quest', id: 'quest:40', dependencyDepth: 0, quest: quest('40', 0, true), objectives: [] },
+      { nodeType: 'Quest', id: 'quest:1', dependencyDepth: 2, quest: quest('1', 2), objectives: [], completionRewards: [], startItems: [] },
+      { nodeType: 'Quest', id: 'quest:2', dependencyDepth: 1, quest: quest('2', 1), objectives: [], completionRewards: [], startItems: [] },
+      { nodeType: 'Quest', id: 'quest:3', dependencyDepth: 1, quest: quest('3', 1), objectives: [], completionRewards: [], startItems: [] },
+      { nodeType: 'Quest', id: 'quest:40', dependencyDepth: 0, quest: quest('40', 0, true), objectives: [], completionRewards: [], startItems: [] },
       { nodeType: 'TraderSale', id: 'acquisition:sale:gated', dependencyDepth: 1, acquisition: gated },
       { nodeType: 'Item', id: 'item:1', dependencyDepth: 2, item },
     ]
@@ -54,7 +54,7 @@ describe('toAcquisitionFlowGraph', () => {
       const reward = type === 'QuestRewardsItem'
         ? { id: 'reward:1', type: 'QuestCompletionReward' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask: { id: '9', tarkovId: 'task-9', name: 'Reward quest', trader, minPlayerLevel: null, wikiUrl: null }, rewardState: 'Finish' as const, quantity: 1 }
         : { id: 'start:1', type: 'QuestStartItem' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask: { id: '9', tarkovId: 'task-9', name: 'Start quest', trader, minPlayerLevel: null, wikiUrl: null }, rewardState: 'Start' as const, quantity: 1 }
-      const flow = toAcquisitionFlowGraph(base([{ nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: quest('9', 0, true), objectives: [] }, { nodeType: 'Item', id: 'item:1', dependencyDepth: 1, item }], [{ id: type, fromNodeId: 'quest:9', toNodeId: 'item:1', type, requiredStatuses: [] }], reward))
+      const flow = toAcquisitionFlowGraph(base([{ nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: quest('9', 0, true), objectives: [], completionRewards: [], startItems: [] }, { nodeType: 'Item', id: 'item:1', dependencyDepth: 1, item }], [{ id: type, fromNodeId: 'quest:9', toNodeId: 'item:1', type, requiredStatuses: [] }], reward))
       expect(flow.nodes.filter((node) => node.type === 'acquisition')).toHaveLength(0)
       expect(flow.edges[0]?.data?.semanticType).toBe(type)
       expect(flow.edges[0]?.label).toBe(type === 'QuestRewardsItem' ? 'Quest reward' : 'Provided at quest start')

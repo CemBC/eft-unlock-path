@@ -92,13 +92,13 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                 .Select(x => new
                 {
                     x.Id, x.OutputQuantity, x.MinTraderLevel, x.Price, x.BuyLimit, x.RestockAmount, x.TaskUnlockId,
-                    Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
+                    Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
                     Currency = new ItemSummary(x.CurrencyItem!.Id.ToString(), x.CurrencyItem.TarkovId,
                         x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl),
                     Task = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(x.TaskUnlock.Id.ToString(),
                         x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                         x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
-                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name),
+                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                         x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl)
                 }).SingleOrDefaultAsync(ct);
             return row is null ? null : new(new TraderSaleAcquisition(methodId, item.Id, item.Name,
@@ -114,11 +114,11 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                 .Select(x => new
                 {
                     x.ExternalOfferId, x.OutputQuantity, x.MinTraderLevel, x.BuyLimit, x.RestockAmount, x.TaskUnlockId,
-                    Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
+                    Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
                     Task = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(x.TaskUnlock.Id.ToString(),
                         x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                         x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
-                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name),
+                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                         x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
                     Costs = x.Costs.OrderBy(c => EF.Functions.Collate(c.RequiredItem.Name, "C"))
                         .ThenBy(c => c.RequiredItemId).ThenBy(c => c.Id)
@@ -143,7 +143,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                     Task = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(x.TaskUnlock.Id.ToString(),
                         x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                         x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
-                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name),
+                            x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                         x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
                     Inputs = x.Inputs.OrderBy(i => EF.Functions.Collate(i.RequiredItem.Name, "C"))
                         .ThenBy(i => i.RequiredItemId).ThenBy(i => i.Id)
@@ -170,7 +170,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                 x.TaskId, x.Quantity,
                 Task = new AcquisitionTaskSummary(x.Task.Id.ToString(), x.Task.TarkovId, x.Task.Name,
                     x.Task.Trader == null ? null : new TraderSummary(x.Task.Trader.Id.ToString(),
-                        x.Task.Trader.TarkovId, x.Task.Trader.Name), x.Task.MinPlayerLevel, x.Task.WikiUrl)
+                        x.Task.Trader.TarkovId, x.Task.Trader.Name, x.Task.Trader.ImageUrl), x.Task.MinPlayerLevel, x.Task.WikiUrl)
             }).SingleOrDefaultAsync(ct);
         if (reward is null) return null;
         AcquisitionMethod method = finish
@@ -193,14 +193,14 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             .Select(x => new
             {
                 x.Id, x.TarkovId, x.Name, x.MinPlayerLevel, x.WikiUrl,
-                Trader = x.Trader == null ? null : new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name)
+                Trader = x.Trader == null ? null : new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl)
             }).ToDictionaryAsync(x => x.Id, ct);
         var requirements = await db.TaskTraderRequirements.AsNoTracking().Where(x => ids.Contains(x.TaskId))
             .OrderBy(x => x.TaskId).ThenBy(x => x.Id)
             .Select(x => new
             {
                 x.TaskId, Requirement = new GraphTraderRequirement(x.SourceRequirementId, x.RequirementType,
-                    x.CompareMethod, x.Value, new TraderSummary(x.TraderId.ToString(), x.Trader.TarkovId, x.Trader.Name))
+                    x.CompareMethod, x.Value, new TraderSummary(x.TraderId.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl))
             }).ToArrayAsync(ct);
         var globals = await db.TaskGlobalVariableRequirements.AsNoTracking().Where(x => ids.Contains(x.TaskId))
             .OrderBy(x => EF.Functions.Collate(x.SourceConditionId, "C"))
@@ -212,16 +212,42 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             {
                 x.TaskId, x.SourceConditionId,
                 Traders = x.Traders.OrderBy(t => EF.Functions.Collate(t.Trader.Name, "C")).ThenBy(t => t.TraderId)
-                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name)).ToArray()
+                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name, t.Trader.ImageUrl)).ToArray()
             }).ToArrayAsync(ct);
         var objectiveRows = await db.TaskObjectives.AsNoTracking().Where(x => ids.Contains(x.TaskId))
             .OrderBy(x => x.TaskId).ThenBy(x => EF.Functions.Collate(x.ObjectiveId, "C"))
             .Select(x => new { x.TaskId, x.ObjectiveId, Type = x.ObjectiveType, x.RawPayload }).ToArrayAsync(ct);
+        var rewardRows = await db.TaskItemRewards.AsNoTracking().Where(x => ids.Contains(x.TaskId))
+            .OrderBy(x => x.TaskId).ThenBy(x => x.RewardState)
+            .ThenBy(x => EF.Functions.Collate(x.Item.Name, "C")).ThenBy(x => x.ItemId).ThenBy(x => x.Id)
+            .Select(x => new
+            {
+                x.TaskId, x.RewardState,
+                Grant = new QuestItemGrantSummary(
+                    new ItemSummary(x.Item.Id.ToString(), x.Item.TarkovId, x.Item.Name, x.Item.ShortName, x.Item.IconUrl),
+                    x.Quantity)
+            }).ToArrayAsync(ct);
+        var parsedObjectives = objectiveRows.Select(x => new
+        {
+            x.TaskId, x.ObjectiveId, x.Type, RawPayload = ParseJson(x.RawPayload)
+        }).ToArray();
+        var objectiveItemIds = parsedObjectives.SelectMany(x => ObjectiveItemIds(x.RawPayload))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var objectiveItems = await db.Items.AsNoTracking()
+            .Where(x => x.GameMode == Mode && objectiveItemIds.Contains(x.TarkovId))
+            .OrderBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
+            .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
+            .ToDictionaryAsync(x => x.TarkovId, StringComparer.Ordinal, ct);
         var requirementsByTask = requirements.ToLookup(x => x.TaskId, x => x.Requirement);
         var globalsByTask = globals.ToLookup(x => x.TaskId, x => x.Gate);
         var dialoguesByTask = dialogues.ToLookup(x => x.TaskId, x => new DialogueGate(x.SourceConditionId, x.Traders));
-        var objectivesByTask = objectiveRows.ToLookup(x => x.TaskId, x => new TaskObjectiveSummary(
-            x.ObjectiveId, x.Type, ParseJson(x.RawPayload)));
+        var objectivesByTask = parsedObjectives.ToLookup(x => x.TaskId, x => new TaskObjectiveSummary(
+            x.ObjectiveId, x.Type, x.RawPayload, ObjectiveItemIds(x.RawPayload)
+                .Distinct(StringComparer.Ordinal).Where(objectiveItems.ContainsKey).Select(id => objectiveItems[id]).ToArray()));
+        var completionRewardsByTask = rewardRows.Where(x => x.RewardState == TaskItemRewardState.Finish)
+            .ToLookup(x => x.TaskId, x => x.Grant);
+        var startItemsByTask = rewardRows.Where(x => x.RewardState == TaskItemRewardState.Start)
+            .ToLookup(x => x.TaskId, x => x.Grant);
         var nodes = graph.Depths.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Select(pair =>
         {
             var task = tasks[pair.Key];
@@ -229,7 +255,8 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                 pair.Value, task.MinPlayerLevel, task.Trader, requirementsByTask[task.Id].ToArray(), task.WikiUrl,
                 task.Id == rootId, new(globalsByTask[task.Id].ToArray(), dialoguesByTask[task.Id].ToArray()));
             return new AcquisitionQuestGraphNode(NodeId("quest", quest.Id), pair.Value, quest,
-                objectivesByTask[task.Id].ToArray());
+                objectivesByTask[task.Id].ToArray(), completionRewardsByTask[task.Id].ToArray(),
+                startItemsByTask[task.Id].ToArray());
         }).ToArray();
         var edges = graph.Edges.Select(x => new AcquisitionGraphEdge(
             EdgeId("quest-prerequisite", x.RequiredTaskId.ToString(CultureInfo.InvariantCulture), x.TaskId.ToString(CultureInfo.InvariantCulture)),
@@ -249,6 +276,15 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
     {
         using var document = JsonDocument.Parse(json);
         return document.RootElement.Clone();
+    }
+    private static IEnumerable<string> ObjectiveItemIds(JsonElement payload)
+    {
+        if (payload.ValueKind != JsonValueKind.Object) yield break;
+        if (payload.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            foreach (var item in items.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.String && item.GetString() is { Length: > 0 } id) yield return id;
+        if (payload.TryGetProperty("questItem", out var questItem) && questItem.ValueKind == JsonValueKind.String &&
+            questItem.GetString() is { Length: > 0 } questItemId) yield return questItemId;
     }
     private static string NodeId(string kind, string id) => kind + ":" + id;
     private static string EdgeId(string kind, string from, string to) => kind + ":" + from + ":" + to;

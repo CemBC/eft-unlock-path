@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -22,8 +22,8 @@ const nullable = <T>(value: unknown, check: (candidate: unknown) => candidate is
 const arrayOf = <T>(value: unknown, check: (candidate: unknown) => candidate is T): value is T[] => Array.isArray(value) && value.every(check)
 
 const isItemSummary = (value: unknown): value is ItemSummary => isRecord(value) && isString(value.id) && isString(value.tarkovId) && isString(value.name) && nullable(value.shortName, isString) && nullable(value.iconUrl, isString)
-const isItemSearchEntry = (value: unknown): value is ItemSearchEntry => isItemSummary(value) && isNumber((value as Record<string, unknown>).acquisitionMethodCount) && isNumber((value as Record<string, unknown>).questPathCount) && isNumber((value as Record<string, unknown>).questGatedUnlockCount)
-const isTrader = (value: unknown): value is TraderSummary => isRecord(value) && isString(value.id) && isString(value.tarkovId) && isString(value.name)
+const isItemSearchEntry = (value: unknown): value is ItemSearchEntry => isItemSummary(value) && (!('category' in value) || nullable(value.category, isString)) && isNumber((value as Record<string, unknown>).acquisitionMethodCount) && isNumber((value as Record<string, unknown>).questPathCount) && isNumber((value as Record<string, unknown>).questGatedUnlockCount)
+const isTrader = (value: unknown): value is TraderSummary => isRecord(value) && isString(value.id) && isString(value.tarkovId) && isString(value.name) && (!('imageUrl' in value) || nullable(value.imageUrl, isString))
 const isAdditionalRequirements = (value: unknown): value is AdditionalRequirements => isRecord(value) && isBoolean(value.hasAdditionalGates)
   && arrayOf(value.globalVariableRequirements, (gate): gate is AdditionalRequirements['globalVariableRequirements'][number] => isRecord(gate) && isString(gate.sourceConditionId) && isString(gate.variableId) && isString(gate.compareMethod) && isNumber(gate.value))
   && arrayOf(value.dialogueRequirements, (gate): gate is AdditionalRequirements['dialogueRequirements'][number] => isRecord(gate) && isString(gate.sourceConditionId) && arrayOf(gate.traders, isTrader))
@@ -32,7 +32,7 @@ const isUnlockOption = (value: unknown): value is UnlockOption => isRecord(value
 const isGraphNode = (value: unknown): value is QuestGraphNode => isRecord(value) && isString(value.id) && isString(value.tarkovId) && isString(value.name) && isNumber(value.dependencyDepth) && nullable(value.minPlayerLevel, isNumber) && nullable(value.trader, isTrader)
   && arrayOf(value.traderRequirements, (requirement): requirement is QuestGraphNode['traderRequirements'][number] => isRecord(requirement) && nullable(requirement.sourceRequirementId, isString) && isString(requirement.type) && isString(requirement.compareMethod) && isNumber(requirement.value) && isTrader(requirement.trader))
   && nullable(value.wikiUrl, isString) && isBoolean(value.isUnlockTask) && isAdditionalRequirements(value.additionalRequirements) && isBoolean(value.hasTraderRequirements)
-const isItemSearchResponse = (value: unknown): value is ItemSearchResponse => isRecord(value) && arrayOf(value.items, isItemSearchEntry)
+const isItemSearchResponse = (value: unknown): value is ItemSearchResponse => isRecord(value) && arrayOf(value.items, isItemSearchEntry) && (!('categories' in value) || arrayOf(value.categories, isString))
 const isUnlockOptionsResponse = (value: unknown): value is UnlockOptionsResponse => isRecord(value) && isItemSummary(value.item) && arrayOf(value.unlockOptions, isUnlockOption)
 const isUnlockPathResponse = (value: unknown): value is UnlockPathResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.offer) && isString(value.offer.id) && (value.offer.sourceType === 'MoneySale' || value.offer.sourceType === 'Barter') && nullable(value.offer.externalOfferId, isString) && isTrader(value.offer.trader) && isNumber(value.offer.loyaltyLevel) && nullable(value.offer.buyLimit, isNumber) && nullable(value.offer.currencyItem, isItemSummary) && isUnlockTask(value.unlockTask)
   && isRecord(value.graph) && arrayOf(value.graph.nodes, isGraphNode)
@@ -55,12 +55,14 @@ const isAcquisitionMethod = (value: unknown): value is AcquisitionMethod => {
   return false
 }
 const isAcquisitionMethodsResponse = (value: unknown): value is AcquisitionMethodsResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.summary) && isNumber(value.summary.acquisitionMethodCount) && isNumber(value.summary.questPathCount) && arrayOf(value.acquisitionMethods, isAcquisitionMethod)
-const isObjective = (value: unknown): value is TaskObjectiveSummary => isRecord(value) && isString(value.objectiveId) && isString(value.type) && 'rawPayload' in value
+const isObjective = (value: unknown): value is TaskObjectiveSummary => isRecord(value) && isString(value.objectiveId) && isString(value.type) && 'rawPayload' in value && arrayOf(value.referencedItems, isItemSummary)
+const isItemGrant = (value: unknown): value is QuestItemGrantSummary => isRecord(value) && isItemSummary(value.item) && isNumber(value.quantity)
 const hasMatchingOptionalType = (value: Record<string, unknown>, type: 'TraderSale' | 'TraderBarter' | 'Craft'): boolean => !('type' in value) || value.type === type
 const isAcquisitionGraphNode = (value: unknown): value is AcquisitionGraphNode => {
   if (!isRecord(value) || !isString(value.id) || !isNumber(value.dependencyDepth) || !isString(value.nodeType)) return false
   if (value.nodeType === 'Item') return isItemSummary(value.item)
   if (value.nodeType === 'Quest') return isGraphNode(value.quest) && arrayOf(value.objectives, isObjective)
+    && arrayOf(value.completionRewards, isItemGrant) && arrayOf(value.startItems, isItemGrant)
   if (value.nodeType === 'TraderSale') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'TraderSale') && isTraderSaleFields(value.acquisition)
   if (value.nodeType === 'TraderBarter') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'TraderBarter') && isTraderBarterFields(value.acquisition)
   if (value.nodeType === 'Craft') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'Craft') && isCraftFields(value.acquisition)
@@ -71,7 +73,23 @@ const isAcquisitionPathResponse = (value: unknown): value is AcquisitionPathResp
   && arrayOf(value.edges, (edge): edge is AcquisitionPathResponse['edges'][number] => isRecord(edge) && isString(edge.id) && isString(edge.fromNodeId) && isString(edge.toNodeId) && isString(edge.type) && edgeTypes.has(edge.type) && arrayOf(edge.requiredStatuses, isString))
   && isRecord(value.metadata) && isBoolean(value.metadata.hasQuestPath) && isBoolean(value.metadata.hasAdditionalGates) && isBoolean(value.metadata.isPartial) && isNumber(value.metadata.skippedCycleEdgeCount)
 
-async function get<T>(path: string, validate: (value: unknown) => value is T, signal?: AbortSignal): Promise<T> {
+function normalizeAcquisitionPath(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.nodes)) return value
+  return { ...value, nodes: value.nodes.map((candidate) => {
+    if (!isRecord(candidate) || candidate.nodeType !== 'Quest') return candidate
+    const objectives = Array.isArray(candidate.objectives) ? candidate.objectives.map((objective) =>
+      isRecord(objective) && !('referencedItems' in objective) ? { ...objective, referencedItems: [] } : objective) : candidate.objectives
+    return {
+      ...candidate,
+      objectives,
+      completionRewards: 'completionRewards' in candidate ? candidate.completionRewards : [],
+      startItems: 'startItems' in candidate ? candidate.startItems : [],
+    }
+  }) }
+}
+
+async function get<T>(path: string, validate: (value: unknown) => value is T, signal?: AbortSignal,
+  normalize: (value: unknown) => unknown = (value) => value): Promise<T> {
   let response: Response
   try {
     response = await fetch(`${apiBaseUrl}${path}`, { method: 'GET', headers: { Accept: 'application/json, application/problem+json' }, signal })
@@ -85,7 +103,7 @@ async function get<T>(path: string, validate: (value: unknown) => value is T, si
     throw new ApiClientError({ type: typeof problem.type === 'string' ? problem.type : 'about:blank', title: typeof problem.title === 'string' ? problem.title : `Request failed (${response.status})`, status: typeof problem.status === 'number' ? problem.status : response.status, code: typeof problem.code === 'string' ? problem.code : 'request_failed' })
   }
   try {
-    const body: unknown = await response.json()
+    const body = normalize(await response.json())
     if (!validate(body)) throw new Error('Unexpected response shape')
     return body
   } catch {
@@ -93,8 +111,12 @@ async function get<T>(path: string, validate: (value: unknown) => value is T, si
   }
 }
 
-export const searchItems = (search: string, signal?: AbortSignal): Promise<ItemSearchResponse> => get(`/api/items?${new URLSearchParams({ search, limit: '20' })}`, isItemSearchResponse, signal)
+export const searchItems = (search: string, signal?: AbortSignal, category?: string | null): Promise<ItemSearchResponse> => {
+  const query = new URLSearchParams({ search, limit: '20' })
+  if (category) query.set('category', category)
+  return get(`/api/items?${query}`, isItemSearchResponse, signal)
+}
 export const getUnlockOptions = (itemId: string, signal?: AbortSignal): Promise<UnlockOptionsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-options`, isUnlockOptionsResponse, signal)
 export const getUnlockPath = (itemId: string, offerId: string, signal?: AbortSignal): Promise<UnlockPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-path?${new URLSearchParams({ offerId })}`, isUnlockPathResponse, signal)
 export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal): Promise<AcquisitionMethodsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-methods`, isAcquisitionMethodsResponse, signal)
-export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams({ methodId })}`, isAcquisitionPathResponse, signal)
+export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams({ methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)

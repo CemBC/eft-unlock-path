@@ -32,6 +32,8 @@
         "hasTraderRequirements": false
       },
       "objectives": [],
+      "completionRewards": [],
+      "startItems": [],
       "id": "quest:79",
       "dependencyDepth": 0
     },

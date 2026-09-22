@@ -8,7 +8,7 @@ public sealed record ImportResult(ImportData? Data, IReadOnlyList<ImportDiagnost
 }
 
 // All IDs below are external IDs. Phase 4 resolves internal relational keys.
-public sealed record ImportItem(string TarkovId, string Name, string? ShortName, string? IconUrl);
+public sealed record ImportItem(string TarkovId, string Name, string? ShortName, string? IconUrl, string? Category = null);
 public sealed record ImportTrader(string TarkovId, string Name, string? ImageUrl);
 public sealed record ImportTask(string TarkovId, string Name, string? TraderId, int? MinPlayerLevel, string? Faction, string? WikiUrl);
 public sealed record ImportPrerequisite(string TaskId, string RequiredTaskId, IReadOnlyList<string> RequiredStatuses);

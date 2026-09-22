@@ -4,14 +4,15 @@ export type ItemSearchEntry = {
   name: string
   shortName: string | null
   iconUrl: string | null
+  category?: string | null
   acquisitionMethodCount: number
   questPathCount: number
   questGatedUnlockCount: number
 }
 
-export type ItemSearchResponse = { items: ItemSearchEntry[] }
+export type ItemSearchResponse = { items: ItemSearchEntry[]; categories?: string[] }
 export type ItemSummary = Pick<ItemSearchEntry, 'id' | 'tarkovId' | 'name' | 'shortName' | 'iconUrl'>
-export type TraderSummary = { id: string; tarkovId: string; name: string }
+export type TraderSummary = { id: string; tarkovId: string; name: string; imageUrl?: string | null }
 export type GlobalVariableRequirement = { sourceConditionId: string; variableId: string; compareMethod: string; value: number }
 export type DialogueRequirement = { sourceConditionId: string; traders: TraderSummary[] }
 export type AdditionalRequirements = { hasAdditionalGates: boolean; globalVariableRequirements: GlobalVariableRequirement[]; dialogueRequirements: DialogueRequirement[] }
@@ -52,9 +53,10 @@ export type QuestStartItemAcquisition = AcquisitionMethodBase & { type: 'QuestSt
 export type AcquisitionMethod = TraderSaleAcquisition | TraderBarterAcquisition | CraftAcquisition | QuestCompletionRewardAcquisition | QuestStartItemAcquisition
 export type AcquisitionMethodsResponse = { item: ItemSummary; summary: AcquisitionSummary; acquisitionMethods: AcquisitionMethod[] }
 
-export type TaskObjectiveSummary = { objectiveId: string; type: string; rawPayload: unknown }
+export type TaskObjectiveSummary = { objectiveId: string; type: string; rawPayload: unknown; referencedItems: ItemSummary[] }
+export type QuestItemGrantSummary = { item: ItemSummary; quantity: number }
 export type ItemAcquisitionGraphNode = { nodeType: 'Item'; id: string; dependencyDepth: number; item: ItemSummary }
-export type QuestAcquisitionGraphNode = { nodeType: 'Quest'; id: string; dependencyDepth: number; quest: QuestGraphNode; objectives: TaskObjectiveSummary[] }
+export type QuestAcquisitionGraphNode = { nodeType: 'Quest'; id: string; dependencyDepth: number; quest: QuestGraphNode; objectives: TaskObjectiveSummary[]; completionRewards: QuestItemGrantSummary[]; startItems: QuestItemGrantSummary[] }
 export type TraderSaleGraphAcquisition = Omit<TraderSaleAcquisition, 'type'>
 export type TraderBarterGraphAcquisition = Omit<TraderBarterAcquisition, 'type'>
 export type CraftGraphAcquisition = Omit<CraftAcquisition, 'type'>

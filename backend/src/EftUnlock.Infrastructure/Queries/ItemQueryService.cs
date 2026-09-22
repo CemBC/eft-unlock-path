@@ -14,17 +14,26 @@ public sealed class ItemQueryService(UnlockDbContext db)
 
     public Task<bool> IsReadyAsync(CancellationToken ct) => db.Items.AsNoTracking().AnyAsync(x => x.GameMode == Mode, ct);
 
-    public async Task<ItemSearchResponse> SearchAsync(string search, int limit, CancellationToken ct)
+    public async Task<ItemSearchResponse> SearchAsync(string? search, string? category, int limit, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(search) || search.Trim().Length > MaximumSearchLength || limit is < 1 or > MaximumLimit)
+        var term = search?.Trim() ?? string.Empty;
+        if (term.Length > MaximumSearchLength || limit is < 1 or > MaximumLimit)
             throw new ArgumentException("Invalid search or result limit.");
-        // Treat LIKE metacharacters as literal user input.
-        var pattern = "%" + search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-        var items = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && EF.Functions.ILike(x.Name, pattern, "\\"))
+        var categories = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Category != null)
+            .Select(x => x.Category!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
+        var query = db.Items.AsNoTracking().Where(x => x.GameMode == Mode);
+        if (term.Length > 0)
+        {
+            // Treat LIKE metacharacters as literal user input.
+            var pattern = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            query = query.Where(x => EF.Functions.ILike(x.Name, pattern, "\\"));
+        }
+        if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
+        var items = await query
             .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Take(limit)
-            .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl,
+            .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category,
                 db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id) +
                 db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id) +
                 db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
@@ -33,7 +42,7 @@ public sealed class ItemQueryService(UnlockDbContext db)
                 db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
                 db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
             .ToArrayAsync(ct);
-        return new(items);
+        return new(items, categories);
     }
 
     public async Task<UnlockOptionsResponse?> GetUnlockOptionsAsync(long itemId, CancellationToken ct)
@@ -49,7 +58,7 @@ public sealed class ItemQueryService(UnlockDbContext db)
             .Select(x => new
             {
                 x.Id, x.SourceType, x.ExternalOfferId, x.MinTraderLevel, x.BuyLimit, TaskUnlockId = x.TaskUnlockId!.Value,
-                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name),
+                Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
                 TaskName = x.TaskUnlock!.Name, TaskTarkovId = x.TaskUnlock.TarkovId, x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl,
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(), x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl)
             }).ToArrayAsync(ct);
@@ -64,7 +73,7 @@ public sealed class ItemQueryService(UnlockDbContext db)
             {
                 x.TaskId, x.SourceConditionId,
                 Traders = x.Traders.OrderBy(t => EF.Functions.Collate(t.Trader.Name, "C")).ThenBy(t => t.TraderId)
-                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name)).ToArray()
+                    .Select(t => new TraderSummary(t.TraderId.ToString(), t.Trader.TarkovId, t.Trader.Name, t.Trader.ImageUrl)).ToArray()
             }).ToArrayAsync(ct);
         var globalsByTask = variables.ToLookup(x => x.TaskId, x => x.Gate);
         var dialoguesByTask = dialogues.ToLookup(x => x.TaskId, x => new DialogueGate(x.SourceConditionId, x.Traders));

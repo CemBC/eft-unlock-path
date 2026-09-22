@@ -68,7 +68,7 @@ export default function App() {
   return <main className="app-shell">
     <header className="top-bar"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
     <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading}>
-      {!item && <div className="entrance-state"><p className="eyebrow">Acquisition paths</p><h1>Find how an item is obtained.</h1><p>Search for an item to compare trader sales, barters, crafts, and quest-linked paths.</p></div>}
+      {!item && <div className="entrance-state" role="status"><p>Select an item above to map its acquisition paths.</p></div>}
       {item && <>
         <div className="selection-toolbar">
           <div className="selected-result-context">

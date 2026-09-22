@@ -548,7 +548,10 @@ Redesign Phase 2 writer replaces the complete mode-owned money set rather than
 coalescing rows or manufacturing identity. Barter and craft IDs are stable keys;
 their child sets are owned replacements. Reward rows preserve duplicates and
 state. Objective JSON is recursively property-sorted while retaining array order
-and scalar JSON types. No category mapping is invented from uncaptured fields.
+and scalar JSON types. The item source's ordered `types[]` field is captured; its
+first value is persisted as the item's compact browse category. The API exposes
+that source value and the frontend only humanizes its label. Empty or omitted
+`types` remains an uncategorized item rather than receiving an invented category.
 
 Mapper success establishes shapes and reference consistency, not replacement
 completeness. SyncService applies configured floors, raw snapshot retention,
