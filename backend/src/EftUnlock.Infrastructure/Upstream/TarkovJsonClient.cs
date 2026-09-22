@@ -46,6 +46,8 @@ public sealed class TarkovJsonClient
     }
 
     public Task<SourceDocument<TasksSource>> GetTasksAsync(CancellationToken cancellationToken = default) => Fetch<TasksSource>("tasks", cancellationToken);
+    public Task<SourceDocument<MapsSource>> GetMapsAsync(CancellationToken cancellationToken = default) => Fetch<MapsSource>("maps", cancellationToken);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetMapsEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("maps_en", cancellationToken);
     public Task<SourceDocument<ItemsSource>> GetItemsAsync(CancellationToken cancellationToken = default) => Fetch<ItemsSource>("items", cancellationToken);
     public Task<SourceDocument<Dictionary<string, TraderSource?>>> GetTradersAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, TraderSource?>>("traders", cancellationToken);
     public Task<SourceDocument<BarterSource?[]>> GetBartersAsync(CancellationToken cancellationToken = default) => Fetch<BarterSource?[]>("barters", cancellationToken);

@@ -1,0 +1,707 @@
+{
+  "data": {
+    "tasks": {
+      "5ac345dc86f774288030817f": {
+        "id": "5ac345dc86f774288030817f",
+        "name": "5ac345dc86f774288030817f name",
+        "trader": "5a7c2eca46aef81a7ca2145d",
+        "wikiLink": "https://example.invalid/synthetic/1ed2261950b5",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "objectives": [
+          {
+            "id": "5ac7a4ba86f77409f3423628",
+            "description": "5ac7a4ba86f77409f3423628",
+            "type": "plantItem",
+            "count": 1,
+            "optional": false,
+            "items": [
+              "590c2e1186f77425357b6124"
+            ],
+            "dogTagLevel": 0,
+            "maxDurability": 100,
+            "minDurability": 0,
+            "foundInRaid": false,
+            "zones": [
+              {
+                "id": "place_SADOVOD_01_1",
+                "map": "55f2d3fd4bdc2d5f408b4567",
+                "position": {
+                  "x": 68.19,
+                  "y": 1.06,
+                  "z": -7.38
+                },
+                "outline": [
+                  {
+                    "x": 67.69,
+                    "y": 0.06,
+                    "z": -8.38
+                  },
+                  {
+                    "x": 67.69,
+                    "y": 0.06,
+                    "z": -6.38
+                  },
+                  {
+                    "x": 68.69,
+                    "y": 0.06,
+                    "z": -6.38
+                  },
+                  {
+                    "x": 68.69,
+                    "y": 0.06,
+                    "z": -8.38
+                  }
+                ],
+                "top": 2.06,
+                "bottom": 0.06
+              },
+              {
+                "id": "place_SADOVOD_01_1",
+                "map": "55f2d3fd4bdc2d5f408b4567",
+                "position": {
+                  "x": 68.19,
+                  "y": 1.06,
+                  "z": -7.38
+                },
+                "outline": [
+                  {
+                    "x": 67.69,
+                    "y": 0.06,
+                    "z": -8.38
+                  },
+                  {
+                    "x": 67.69,
+                    "y": 0.06,
+                    "z": -6.38
+                  },
+                  {
+                    "x": 68.69,
+                    "y": 0.06,
+                    "z": -6.38
+                  },
+                  {
+                    "x": 68.69,
+                    "y": 0.06,
+                    "z": -8.38
+                  }
+                ],
+                "top": 2.06,
+                "bottom": 0.06
+              },
+              {
+                "id": "place_SADOVOD_01_1",
+                "map": "59fc81d786f774390775787e",
+                "position": {
+                  "x": 68.193,
+                  "y": 1.059,
+                  "z": -7.383
+                },
+                "size": {
+                  "x": 1,
+                  "y": 2,
+                  "z": 2
+                },
+                "outline": [
+                  {
+                    "x": 67.693,
+                    "y": 1.059,
+                    "z": -8.382999
+                  },
+                  {
+                    "x": 68.693,
+                    "y": 1.059,
+                    "z": -8.382999
+                  },
+                  {
+                    "x": 68.693,
+                    "y": 1.059,
+                    "z": -6.383
+                  },
+                  {
+                    "x": 67.693,
+                    "y": 1.059,
+                    "z": -6.383
+                  }
+                ],
+                "top": 2.059,
+                "bottom": 0.0590000153,
+                "terrainElevation": 1.059
+              },
+              {
+                "id": "place_SADOVOD_01_1",
+                "map": "59fc81d786f774390775787e",
+                "position": {
+                  "x": 68.193,
+                  "y": 1.059,
+                  "z": -7.383
+                },
+                "size": {
+                  "x": 1,
+                  "y": 2,
+                  "z": 2
+                },
+                "outline": [
+                  {
+                    "x": 67.693,
+                    "y": 1.059,
+                    "z": -8.382999
+                  },
+                  {
+                    "x": 68.693,
+                    "y": 1.059,
+                    "z": -8.382999
+                  },
+                  {
+                    "x": 68.693,
+                    "y": 1.059,
+                    "z": -6.383
+                  },
+                  {
+                    "x": 67.693,
+                    "y": 1.059,
+                    "z": -6.383
+                  }
+                ],
+                "top": 2.059,
+                "bottom": 0.0590000153,
+                "terrainElevation": 1.059
+              }
+            ],
+            "maps": [
+              "55f2d3fd4bdc2d5f408b4567",
+              "59fc81d786f774390775787e"
+            ]
+          },
+          {
+            "id": "5ac7a51a86f774738a4ffc96",
+            "description": "5ac7a51a86f774738a4ffc96",
+            "type": "plantItem",
+            "count": 1,
+            "optional": false,
+            "items": [
+              "590c2e1186f77425357b6124"
+            ],
+            "dogTagLevel": 0,
+            "maxDurability": 100,
+            "minDurability": 0,
+            "foundInRaid": false,
+            "zones": [
+              {
+                "id": "place_SADOVOD_01_2",
+                "map": "55f2d3fd4bdc2d5f408b4567",
+                "position": {
+                  "x": 60.08,
+                  "y": 1.09,
+                  "z": -48.39
+                },
+                "outline": [
+                  {
+                    "x": 59.58,
+                    "y": 0.09,
+                    "z": -49.39
+                  },
+                  {
+                    "x": 59.58,
+                    "y": 0.09,
+                    "z": -47.39
+                  },
+                  {
+                    "x": 60.58,
+                    "y": 0.09,
+                    "z": -47.39
+                  },
+                  {
+                    "x": 60.58,
+                    "y": 0.09,
+                    "z": -49.39
+                  }
+                ],
+                "top": 2.09,
+                "bottom": 0.09
+              },
+              {
+                "id": "place_SADOVOD_01_2",
+                "map": "55f2d3fd4bdc2d5f408b4567",
+                "position": {
+                  "x": 60.08,
+                  "y": 1.09,
+                  "z": -48.39
+                },
+                "outline": [
+                  {
+                    "x": 59.58,
+                    "y": 0.09,
+                    "z": -49.39
+                  },
+                  {
+                    "x": 59.58,
+                    "y": 0.09,
+                    "z": -47.39
+                  },
+                  {
+                    "x": 60.58,
+                    "y": 0.09,
+                    "z": -47.39
+                  },
+                  {
+                    "x": 60.58,
+                    "y": 0.09,
+                    "z": -49.39
+                  }
+                ],
+                "top": 2.09,
+                "bottom": 0.09
+              },
+              {
+                "id": "place_SADOVOD_01_2",
+                "map": "59fc81d786f774390775787e",
+                "position": {
+                  "x": 60.076,
+                  "y": 1.093,
+                  "z": -48.389
+                },
+                "size": {
+                  "x": 1,
+                  "y": 2,
+                  "z": 2
+                },
+                "outline": [
+                  {
+                    "x": 59.576,
+                    "y": 1.093,
+                    "z": -49.389
+                  },
+                  {
+                    "x": 60.576,
+                    "y": 1.093,
+                    "z": -49.389
+                  },
+                  {
+                    "x": 60.576,
+                    "y": 1.093,
+                    "z": -47.389
+                  },
+                  {
+                    "x": 59.576,
+                    "y": 1.093,
+                    "z": -47.389
+                  }
+                ],
+                "top": 2.093,
+                "bottom": 0.0930000544,
+                "terrainElevation": 1.093
+              },
+              {
+                "id": "place_SADOVOD_01_2",
+                "map": "59fc81d786f774390775787e",
+                "position": {
+                  "x": 60.076,
+                  "y": 1.093,
+                  "z": -48.389
+                },
+                "size": {
+                  "x": 1,
+                  "y": 2,
+                  "z": 2
+                },
+                "outline": [
+                  {
+                    "x": 59.576,
+                    "y": 1.093,
+                    "z": -49.389
+                  },
+                  {
+                    "x": 60.576,
+                    "y": 1.093,
+                    "z": -49.389
+                  },
+                  {
+                    "x": 60.576,
+                    "y": 1.093,
+                    "z": -47.389
+                  },
+                  {
+                    "x": 59.576,
+                    "y": 1.093,
+                    "z": -47.389
+                  }
+                ],
+                "top": 2.093,
+                "bottom": 0.0930000544,
+                "terrainElevation": 1.093
+              }
+            ],
+            "maps": [
+              "55f2d3fd4bdc2d5f408b4567",
+              "59fc81d786f774390775787e"
+            ]
+          }
+        ],
+        "failConditions": [],
+        "startRewards": {
+          "traderStanding": [],
+          "items": [],
+          "offerUnlock": [],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "finishRewards": {
+          "traderStanding": [
+            {
+              "standing": 0.25,
+              "trader": "5a7c2eca46aef81a7ca2145d"
+            }
+          ],
+          "items": [
+            {
+              "item": "61bf7b6302b3924be92fa8c3",
+              "count": 2,
+              "attributes": {}
+            },
+            {
+              "item": "5449016a4bdc2d6f028b456f",
+              "count": 165000,
+              "attributes": {}
+            }
+          ],
+          "offerUnlock": [
+            {
+              "id": "6a66994d9fd75b78ff17833a",
+              "level": 2,
+              "item": "5aafbde786f774389d0cbc0f",
+              "count": 1,
+              "contains": [],
+              "attributes": [],
+              "trader": "5a7c2eca46aef81a7ca2145d"
+            }
+          ],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "failureOutcome": {
+          "traderStanding": [],
+          "items": [],
+          "offerUnlock": [],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "restartable": false,
+        "experience": 10000,
+        "factionName": "Any",
+        "neededKeys": [],
+        "availableDelaySecondsMin": 0,
+        "availableDelaySecondsMax": 0,
+        "otherRequirements": [
+          {
+            "id": "6a3cf4f0a9f9fe8ad8d54dea",
+            "type": "globalVariable",
+            "variableId": "6a3c0fefbea2d2ad581c090b",
+            "compareMethod": ">=",
+            "value": 5
+          }
+        ],
+        "normalizedName": "Synthetic 1056",
+        "kappaRequired": false,
+        "lightkeeperRequired": false,
+        "taskImageLink": "https://example.invalid/synthetic/09a725403f9e",
+        "map": "55f2d3fd4bdc2d5f408b4567"
+      },
+      "5d25e4ca86f77409dd5cdf2c": {
+        "id": "5d25e4ca86f77409dd5cdf2c",
+        "name": "5d25e4ca86f77409dd5cdf2c name",
+        "trader": "5c0647fdd443bc2504c2d371",
+        "wikiLink": "https://example.invalid/synthetic/3a8d9d15b2e4",
+        "minPlayerLevel": 0,
+        "taskRequirements": [],
+        "traderRequirements": [],
+        "objectives": [
+          {
+            "id": "5fd8aa3206fb3a6b8154a2c3",
+            "description": "5fd8aa3206fb3a6b8154a2c3",
+            "type": "shoot",
+            "count": 20,
+            "optional": false,
+            "shotType": "kill",
+            "bodyParts": [],
+            "usingWeapon": [
+              "55801eed4bdc2d89578b4588",
+              "673cab3e03c6a20581028bc1",
+              "627e14b21713922ded6f2c15",
+              "5bfea6e90db834001b7347f3",
+              "588892092459774ac91d4b11",
+              "5df24cf80dee1b22f862e9bc",
+              "67c6de3ce39861860909e8e5",
+              "5de652c31b7e3716273428be",
+              "5bfd297f0db834001a669119",
+              "5ae08f0a5acfc408fb1398a1"
+            ],
+            "usingWeaponMods": [
+              [
+                "5b2388675acfc4771e1be0be"
+              ]
+            ],
+            "distance": {
+              "compareMethod": ">=",
+              "value": 40
+            },
+            "timeFromHour": 0,
+            "timeUntilHour": 0,
+            "wearing": [],
+            "notWearing": [],
+            "enemyHealthEffect": null,
+            "targetNames": [
+              "bossKojaniy",
+              "bossBullyBlackDiv",
+              "bossGluhar",
+              "bossKilla",
+              "bossKillaAgro",
+              "bossKnight",
+              "bossKolontay",
+              "bossPartisan",
+              "bossSanitar",
+              "bossStormtrooper",
+              "bossTagilla",
+              "followerBigPipe",
+              "followerBirdEye",
+              "sectantPredvestnik",
+              "bossZryachiy",
+              "bossWedgeLab"
+            ],
+            "playerHealthEffect": null,
+            "zones": [],
+            "maps": [
+              "5704e3c2d2720bac5b8b4567"
+            ]
+          }
+        ],
+        "failConditions": [],
+        "startRewards": {
+          "traderStanding": [],
+          "items": [
+            {
+              "item": "70726573657400000000007e",
+              "count": 1,
+              "attributes": {}
+            },
+            {
+              "item": "70726573657400000000007d",
+              "count": 1,
+              "attributes": {}
+            },
+            {
+              "item": "5fc275cf85fd526b824a571a",
+              "count": 30,
+              "attributes": {}
+            }
+          ],
+          "offerUnlock": [],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "finishRewards": {
+          "traderStanding": [
+            {
+              "standing": 1.5,
+              "trader": "5c0647fdd443bc2504c2d371"
+            }
+          ],
+          "items": [
+            {
+              "item": "5449016a4bdc2d6f028b456f",
+              "count": 400000,
+              "attributes": {}
+            }
+          ],
+          "offerUnlock": [
+            {
+              "id": "6a5ffcc01754b7752a8cccd2",
+              "level": 4,
+              "item": "62973e474bb5ab23071c2a70",
+              "count": 1,
+              "contains": [
+                {
+                  "item": "627e14b21713922ded6f2c15",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "628120fd5631d45211793c9f",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "62811e2510e26c1f344e6554",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "62811f828193841aca4a45c3",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "6281204f308cb521f87a8f9b",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "6281209662cba23f6c4d7a19",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "628120c21d5df4475f46a337",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "628120d309427b40ab14e76d",
+                  "count": 2,
+                  "attributes": []
+                },
+                {
+                  "item": "628120dd308cb521f87a8fa1",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "6281212a09427b40ab14e770",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "62811fbf09427b40ab14e767",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "628121434fa03b6b6c35dc6a",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "62812081d23f207deb0ab216",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "628120621d5df4475f46a335",
+                  "count": 1,
+                  "attributes": []
+                },
+                {
+                  "item": "62811cd7308cb521f87a8f99",
+                  "count": 1,
+                  "attributes": []
+                }
+              ],
+              "attributes": [],
+              "trader": "5c0647fdd443bc2504c2d371"
+            }
+          ],
+          "skillLevelReward": [
+            {
+              "level": 4,
+              "skill": "Sniper"
+            }
+          ],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "failureOutcome": {
+          "traderStanding": [],
+          "items": [],
+          "offerUnlock": [],
+          "skillLevelReward": [],
+          "traderUnlock": [],
+          "craftUnlock": [],
+          "achievement": [],
+          "customization": [],
+          "traderDialogueUnlock": [],
+          "locationUnlock": []
+        },
+        "restartable": false,
+        "experience": 65000,
+        "factionName": "Any",
+        "neededKeys": [],
+        "availableDelaySecondsMin": 0,
+        "availableDelaySecondsMax": 0,
+        "otherRequirements": [
+          {
+            "id": "6a4533d03f35ccf23f3fe818",
+            "type": "globalVariable",
+            "variableId": "6a43a16dde81644a7951f31b",
+            "compareMethod": ">=",
+            "value": 1
+          }
+        ],
+        "normalizedName": "Synthetic 1059",
+        "kappaRequired": false,
+        "lightkeeperRequired": false,
+        "taskImageLink": "https://example.invalid/synthetic/7fc13f27e9ba",
+        "map": "5704e3c2d2720bac5b8b4567"
+      }
+    }
+  },
+  "translations": [
+    "$.data.tasks.*.name",
+    "$.data.tasks.*.objectives[*].description",
+    "$.data.tasks.*.objectives[*].exitName",
+    "$.data.tasks.*.objectives[*].exitStatus[*]",
+    "$.data.tasks.*.objectives[*].zones[*].name",
+    "$.data.tasks.*.objectives[*].targetNames[*]",
+    "$.data.tasks.*.objectives[*]..bodyParts[*]",
+    "Synthetic fixture description 439. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 440. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 441. This original test narrative validates parsing without redistributing game text.",
+    "$.data.questItems.*.name",
+    "$.data.questItems.*.shortName",
+    "$.data.questItems.*.description",
+    "$.data.achievements.*.name",
+    "$.data.achievements.*.description",
+    "$.data.achievements.*.side",
+    "$.data.achievements.*.rarity",
+    "$.data.prestige[*].name",
+    "$.data.prestige[*].conditions[*].description",
+    "$.data.prestige[*].transferSettings[*].name",
+    "$.data.prestige.*.rewards.customization.*.name",
+    "$.data.prestige.*.rewards.customization.*.customizationTypeName",
+    "$.data.story.*.name",
+    "$.data.story.*.tasks.*.name",
+    "$.data.story.*.tasks.*.objectives[*].description",
+    "$.data.story.*.tasks.*.objectives[*].exitName",
+    "$.data.story.*.tasks.*.objectives[*].exitStatus[*]",
+    "$.data.story.*.tasks.*.objectives[*].zones[*].name",
+    "$.data.story.*.tasks.*.objectives[*].targetNames[*]",
+    "$.data.story.*.tasks.*.objectives[*]..bodyParts[*]",
+    "Synthetic fixture description 442. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 443. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 444. This original test narrative validates parsing without redistributing game text."
+  ]
+}

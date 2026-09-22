@@ -31,7 +31,13 @@ public static class SyncCandidate
     public static ImportData Prepare(ImportResult result)
     {
         if (!result.IsValid || result.Diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error))
-            throw new InvalidDataException("Mapper rejected candidate: " + string.Join(",", result.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error).Select(x => x.Code).Distinct()));
+        {
+            var errors = result.Diagnostics.Where(x => x.Severity == DiagnosticSeverity.Error).ToArray();
+            var details = errors.Take(5).Select(x => $"{x.Code} at {x.Path}" +
+                (x.Code == "Malformed" ? $": {x.Message}" : ""));
+            throw new InvalidDataException($"Mapper rejected candidate ({errors.Length} errors): " +
+                string.Join("; ", details) + (errors.Length > 5 ? $"; and {errors.Length - 5} more" : ""));
+        }
         var data = result.Data!;
         if (data.GameMode != "regular" || data.Items.Count == 0 || data.Tasks.Count == 0 || data.Traders.Count == 0)
             throw new InvalidDataException("Incomplete regular replacement candidate.");

@@ -37,6 +37,10 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("varchar");
 
+                    b.PrimitiveCollection<string[]>("GameEditions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<string>("GameMode")
                         .IsRequired()
                         .HasColumnType("varchar");

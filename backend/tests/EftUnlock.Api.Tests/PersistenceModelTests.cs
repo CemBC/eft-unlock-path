@@ -130,7 +130,7 @@ public sealed class PersistenceModelTests
     public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Equal(2, db.Database.GetMigrations().Count());
+        Assert.Equal(3, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -141,6 +141,7 @@ public sealed class PersistenceModelTests
         Assert.Contains("DROP INDEX \"UX_TraderOffers_MoneySaleIdentity\"", sql);
         Assert.Contains("CREATE INDEX \"IX_TraderOffers_MoneySaleLookup\"", sql);
         Assert.Contains("CREATE TABLE \"Crafts\"", sql);
+        Assert.Contains("\"GameEditions\" text[] NOT NULL", sql);
         Assert.Contains("CREATE TABLE \"TaskItemRewards\"", sql);
         Assert.Contains("\"RawPayload\" jsonb NOT NULL", sql);
         Assert.Contains("WHERE \"SourceType\" = 'MoneySale'", sql);

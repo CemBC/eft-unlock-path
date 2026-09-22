@@ -1,0 +1,391 @@
+{
+  "taskCount": 515,
+  "taskFields": [
+    "availableDelaySecondsMax",
+    "availableDelaySecondsMin",
+    "experience",
+    "factionName",
+    "failConditions",
+    "failureOutcome",
+    "finishRewards",
+    "gameMode",
+    "id",
+    "kappaRequired",
+    "lightkeeperRequired",
+    "map",
+    "minPlayerLevel",
+    "name",
+    "neededKeys",
+    "normalizedName",
+    "objectives",
+    "otherRequirements",
+    "requiredPrestige",
+    "restartable",
+    "startRewards",
+    "taskImageLink",
+    "taskRequirements",
+    "trader",
+    "traderRequirements",
+    "wikiLink"
+  ],
+  "objectives": {
+    "visit": 209,
+    "giveItem": 304,
+    "shoot": 196,
+    "extract": 86,
+    "findQuestItem": 110,
+    "giveQuestItem": 99,
+    "findItem": 138,
+    "plantItem": 126,
+    "mark": 83,
+    "experience": 2,
+    "taskStatus": 9,
+    "traderLevel": 10,
+    "buildWeapon": 30,
+    "useItem": 9,
+    "skill": 6,
+    "plantQuestItem": 13,
+    "globalVariable": 4,
+    "sellItem": 5,
+    "traderStanding": 1,
+    "dialogue": 1
+  },
+  "objectiveFields": {
+    "buildWeapon": [
+      "buildAttributes",
+      "containsAll",
+      "containsCategory",
+      "count",
+      "description",
+      "id",
+      "item",
+      "maps",
+      "optional",
+      "type",
+      "zones"
+    ],
+    "dialogue": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "traders",
+      "type",
+      "zones"
+    ],
+    "experience": [
+      "bodyParts",
+      "count",
+      "description",
+      "effects",
+      "healthEffect",
+      "id",
+      "maps",
+      "optional",
+      "type",
+      "zones"
+    ],
+    "extract": [
+      "bodyParts",
+      "count",
+      "description",
+      "effects",
+      "exitName",
+      "exitStatus",
+      "healthEffect",
+      "id",
+      "maps",
+      "optional",
+      "type"
+    ],
+    "findItem": [
+      "count",
+      "description",
+      "dogTagLevel",
+      "foundInRaid",
+      "id",
+      "items",
+      "maps",
+      "maxDurability",
+      "minDurability",
+      "optional",
+      "type",
+      "zones"
+    ],
+    "findQuestItem": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "possibleLocations",
+      "questItem",
+      "requiredKeys",
+      "type"
+    ],
+    "giveItem": [
+      "count",
+      "description",
+      "dogTagLevel",
+      "foundInRaid",
+      "id",
+      "items",
+      "maxDurability",
+      "minDurability",
+      "optional",
+      "type"
+    ],
+    "giveQuestItem": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "questItem",
+      "type"
+    ],
+    "globalVariable": [
+      "count",
+      "description",
+      "globalVariable",
+      "id",
+      "maps",
+      "optional",
+      "type",
+      "zones"
+    ],
+    "mark": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "markerItem",
+      "optional",
+      "requiredKeys",
+      "type",
+      "zones"
+    ],
+    "plantItem": [
+      "count",
+      "description",
+      "dogTagLevel",
+      "foundInRaid",
+      "id",
+      "items",
+      "maps",
+      "maxDurability",
+      "minDurability",
+      "optional",
+      "requiredKeys",
+      "type",
+      "zones"
+    ],
+    "plantQuestItem": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "questItem",
+      "requiredKeys",
+      "type",
+      "zones"
+    ],
+    "sellItem": [
+      "count",
+      "description",
+      "dogTagLevel",
+      "foundInRaid",
+      "id",
+      "items",
+      "maps",
+      "maxDurability",
+      "minDurability",
+      "optional",
+      "type",
+      "zones"
+    ],
+    "shoot": [
+      "bodyParts",
+      "count",
+      "description",
+      "distance",
+      "effects",
+      "enemyHealthEffect",
+      "healthEffect",
+      "id",
+      "maps",
+      "notWearing",
+      "optional",
+      "playerHealthEffect",
+      "shotType",
+      "targetNames",
+      "timeFromHour",
+      "timeUntilHour",
+      "type",
+      "usingWeapon",
+      "usingWeaponMods",
+      "wearing",
+      "zones"
+    ],
+    "skill": [
+      "description",
+      "id",
+      "level",
+      "maps",
+      "optional",
+      "skill",
+      "type",
+      "zones"
+    ],
+    "taskStatus": [
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "status",
+      "task",
+      "type",
+      "zones"
+    ],
+    "traderLevel": [
+      "description",
+      "id",
+      "level",
+      "optional",
+      "trader",
+      "type"
+    ],
+    "traderStanding": [
+      "compareMethod",
+      "description",
+      "id",
+      "optional",
+      "trader",
+      "type",
+      "value"
+    ],
+    "useItem": [
+      "compareMethod",
+      "count",
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "type",
+      "useAny",
+      "zones"
+    ],
+    "visit": [
+      "description",
+      "id",
+      "maps",
+      "optional",
+      "requiredKeys",
+      "type",
+      "zones"
+    ]
+  },
+  "additionalGates": {
+    "dialogue": 12,
+    "globalVariable": 164
+  },
+  "traderRequirements": {
+    "level": 112,
+    "reputation": 12
+  },
+  "prerequisiteStatuses": {
+    "complete": 224,
+    "active": 22,
+    "failed": 6
+  },
+  "prerequisiteShapes": {
+    "status,task": 237,
+    "notes,status,task": 1
+  },
+  "maximumPrerequisites": 6,
+  "maximumTraderRequirements": 8,
+  "rewardFields": {
+    "traderStanding": 358,
+    "items": 539,
+    "offerUnlock": 151,
+    "craftUnlock": 36,
+    "customization": 12,
+    "traderUnlock": 2,
+    "skillLevelReward": 46,
+    "achievement": 4,
+    "traderDialogueUnlock": 1
+  },
+  "modeFlags": [
+    {
+      "id": "6761ff17cdc36bd66102e9d0",
+      "gameMode": [
+        "regular"
+      ],
+      "requiredPrestige": "672df12f97f0469cea52f55e"
+    },
+    {
+      "id": "6848100b00afffa81f09e365",
+      "gameMode": [
+        "regular"
+      ],
+      "requiredPrestige": "672df4281ab8d9c8849a0c88"
+    },
+    {
+      "id": "67e993f5ed537409f009da75",
+      "gameMode": [
+        "regular"
+      ]
+    },
+    {
+      "id": "68481881f43abfdda2058369",
+      "gameMode": [
+        "regular"
+      ],
+      "requiredPrestige": "683da91d6f472cfa738c52f2"
+    }
+  ],
+  "acquisitions": {
+    "sales": 2673,
+    "barters": 855,
+    "crafts": 214,
+    "saleShapes": {
+      "buyLimit,currency,currencyItem,minTraderLevel,price,priceRUB,restockAmount,taskUnlock,trader": 2673
+    },
+    "barterShapes": {
+      "buyLimit,id,minTraderLevel,offeredItem,requiredItems,restockAmount,taskUnlock,trader": 855
+    },
+    "craftShapes": {
+      "duration,gameEditions,id,level,productItem,requiredItems,requiredQuestItems,station": 181,
+      "duration,gameEditions,id,level,productItem,requiredItems,requiredQuestItems,station,taskUnlock": 33
+    },
+    "costAttributes": {
+      "": 1113,
+      "minLevel": 15
+    },
+    "craftInputAttributes": {
+      "tool": 172,
+      "": 531,
+      "functional": 4
+    },
+    "gatedSales": 101,
+    "gatedBarters": 66,
+    "gatedCrafts": 33
+  },
+  "globalVariableDictionaryEntries": [
+    {
+      "id": "6a3c0fefbea2d2ad581c090b",
+      "taskLocale": null,
+      "mapLocale": null,
+      "itemLocale": null
+    },
+    {
+      "id": "6a43a16dde81644a7951f31b",
+      "taskLocale": null,
+      "mapLocale": null,
+      "itemLocale": null
+    }
+  ]
+}

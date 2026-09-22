@@ -30,7 +30,8 @@ public sealed record ImportOffer(string GameMode, ImportOfferType SourceType, st
 public sealed record ImportHideoutStation(string TarkovId, string Name);
 public sealed record ImportCraftInput(string RequiredItemId, decimal Quantity, bool IsTool);
 public sealed record ImportCraft(string GameMode, string ExternalCraftId, string OutputItemId, decimal OutputQuantity,
-    string? TaskUnlockId, string HideoutStationId, int StationLevel, int? DurationSeconds, IReadOnlyList<ImportCraftInput> Inputs);
+    string? TaskUnlockId, string HideoutStationId, int StationLevel, int? DurationSeconds,
+    IReadOnlyList<string> GameEditions, IReadOnlyList<ImportCraftInput> Inputs);
 public enum ImportTaskItemRewardState { Start, Finish }
 public sealed record ImportTaskItemReward(string GameMode, string TaskId, ImportTaskItemRewardState RewardState, string ItemId, decimal Quantity);
 public sealed record ImportTaskObjective(string TaskId, string ObjectiveId, string ObjectiveType, string RawPayload);

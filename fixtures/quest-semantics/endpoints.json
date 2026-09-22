@@ -1,0 +1,92 @@
+{
+  "data": {
+    "endpoints": [
+      {
+        "name": "Synthetic 085",
+        "path": "/{{gameMode}}/barters",
+        "description": "Synthetic fixture description 033. This original test narrative validates parsing without redistributing game text.",
+        "translations": false
+      },
+      {
+        "name": "Synthetic 086",
+        "path": "/{{gameMode}}/crafts",
+        "description": "Synthetic fixture description 034. This original test narrative validates parsing without redistributing game text.",
+        "translations": false
+      },
+      {
+        "name": "Synthetic 087",
+        "path": "/{{gameMode}}/hideout",
+        "description": "Synthetic fixture description 035. This original test narrative validates parsing without redistributing game text.",
+        "translations": true
+      },
+      {
+        "name": "Synthetic 088",
+        "path": "/{{gameMode}}/items",
+        "description": "Synthetic fixture description 036. This original test narrative validates parsing without redistributing game text.",
+        "translations": true
+      },
+      {
+        "name": "Synthetic 089",
+        "path": "/{{gameMode}}/maps",
+        "description": "Synthetic fixture description 037. This original test narrative validates parsing without redistributing game text.",
+        "translations": true
+      },
+      {
+        "name": "Synthetic 090",
+        "path": "/{{gameMode}}/prices/{{itemId}}",
+        "description": "Synthetic fixture description 038. This original test narrative validates parsing without redistributing game text.",
+        "translations": false
+      },
+      {
+        "name": "Synthetic 091",
+        "path": "/status",
+        "description": "Synthetic fixture description 039. This original test narrative validates parsing without redistributing game text.",
+        "translations": false
+      },
+      {
+        "name": "Synthetic 092",
+        "path": "/{{gameMode}}/tasks",
+        "description": "Synthetic fixture description 040. This original test narrative validates parsing without redistributing game text.",
+        "translations": true
+      },
+      {
+        "name": "Synthetic 093",
+        "path": "/{{gameMode}}/traders",
+        "description": "Synthetic 093",
+        "translations": true
+      },
+      {
+        "name": "Synthetic 093",
+        "path": "/pvp-season/info",
+        "description": "Synthetic fixture description 041. This original test narrative validates parsing without redistributing game text.",
+        "translations": true
+      }
+    ],
+    "gameModes": [
+      "regular",
+      "pve",
+      "pvp-season"
+    ],
+    "languages": [
+      "cs",
+      "de",
+      "en",
+      "es",
+      "fr",
+      "hu",
+      "id",
+      "it",
+      "ja",
+      "ko",
+      "pl",
+      "pt",
+      "ro",
+      "ru",
+      "sk",
+      "th",
+      "tr",
+      "vn",
+      "zh"
+    ]
+  }
+}

@@ -46,6 +46,7 @@ public sealed record RewardItemSource
 {
     public required string Item { get; init; }
     public required decimal Count { get; init; }
+    public required Dictionary<string, JsonElement> Attributes { get; init; }
 }
 
 public sealed record PrerequisiteSource
@@ -137,12 +138,26 @@ public sealed record CraftSource
     public required string Station { get; init; }
     public required int Level { get; init; }
     public required int Duration { get; init; }
+    public required string[] GameEditions { get; init; }
     // Current non-quest crafts omit taskUnlock; an explicit string links the craft to a task.
     public string? TaskUnlock { get; init; }
     public required OfferedItemSource ProductItem { get; init; }
 }
 
 public sealed record HideoutStationSource
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+}
+
+// Display dictionaries only; map gameplay and boss equipment remain outside the domain model.
+public sealed record MapsSource
+{
+    public required Dictionary<string, NamedReferenceSource> Maps { get; init; }
+    public required Dictionary<string, NamedReferenceSource> Mobs { get; init; }
+}
+
+public sealed record NamedReferenceSource
 {
     public required string Id { get; init; }
     public required string Name { get; init; }

@@ -29,7 +29,7 @@ public sealed record TraderBarterAcquisition(string Id, string ItemId, string It
 public sealed record CraftAcquisition(string Id, string ItemId, string ItemName, bool HasQuestPath,
     AcquisitionTaskSummary? TaskUnlock, string ExternalCraftId, decimal OutputQuantity,
     HideoutStationSummary Station, int StationLevel, int? DurationSeconds,
-    IReadOnlyList<AcquisitionRequirement> Inputs)
+    IReadOnlyList<string> GameEditions, IReadOnlyList<AcquisitionRequirement> Inputs)
     : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
 
 public sealed record QuestCompletionRewardAcquisition(string Id, string ItemId, string ItemName,

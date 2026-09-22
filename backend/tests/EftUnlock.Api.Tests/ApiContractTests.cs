@@ -39,7 +39,7 @@ public sealed class ApiContractTests
             x!["name"]!.GetValue<string>() == "X-Admin-Token" && x["in"]!.GetValue<string>() == "header");
         Assert.NotNull(paths["/health/ready"]!["get"]!["responses"]!["503"]);
         var search = paths["/api/items"]!["get"]!["parameters"]!.AsArray();
-        Assert.True(search.Single(x => x!["name"]!.GetValue<string>() == "search")!["required"]!.GetValue<bool>());
+        Assert.False(search.Single(x => x!["name"]!.GetValue<string>() == "search")!["required"]?.GetValue<bool>() ?? false);
         Assert.Equal(50, search.Single(x => x!["name"]!.GetValue<string>() == "limit")!["schema"]!["maximum"]!.GetValue<int>());
         var graph = paths["/api/items/{itemId}/unlock-path"]!["get"]!;
         Assert.NotNull(graph["responses"]!["404"]);
@@ -62,8 +62,14 @@ public sealed class ApiContractTests
         Assert.Contains(schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["taskUnlock"]!["oneOf"]!.AsArray(),
             x => x?["type"]?.GetValue<string>() == "null");
         Assert.NotNull(schemas["AcquisitionMethodQuestCompletionRewardAcquisition"]!["properties"]!["sourceTask"]!["$ref"]);
+        Assert.Contains("gameEditions", schemas["AcquisitionMethodCraftAcquisition"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal("nodeType", schemas["AcquisitionGraphNode"]!["discriminator"]!["propertyName"]!.GetValue<string>());
         Assert.Equal(5, schemas["AcquisitionGraphNode"]!["anyOf"]!.AsArray().Count);
+        Assert.NotNull(schemas["TaskObjectiveSummary"]!["properties"]!["presentation"]);
+        Assert.NotNull(schemas["ObjectivePresentation"]!["properties"]!["weaponModGroups"]);
+        Assert.NotNull(schemas["QuestRequirementSummary"]!["properties"]!["additionalGates"]);
+        Assert.Contains("resolved", schemas["PresentedGate"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
+        Assert.Contains("startItems", schemas["AcquisitionGraphNodeAcquisitionQuestGraphNode"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal(new[] { "AcquisitionProducesItem", "QuestPrerequisite", "QuestProvidesStartItem", "QuestRewardsItem", "QuestUnlocksAcquisition" },
             schemas["AcquisitionGraphEdge"]!["properties"]!["type"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()).Order());
         Assert.Contains("acquisitionMethodCount", schemas["ItemSearchEntry"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
@@ -173,7 +179,7 @@ public sealed class ApiContractTests
         Assert.Null(cycle["offer"]!["externalOfferId"]);
         Assert.Contains("\"externalOfferId\":null", cycleJson);
         Assert.Equal(cycleJson, await http.GetStringAsync(url + "/unlock-path?offerId=" + money.OfferId));
-        await Error(http, "/api/items?search=%20", HttpStatusCode.BadRequest, "invalid_search");
+        Assert.Equal(await http.GetStringAsync("/api/items"), await http.GetStringAsync("/api/items?search=%20"));
         await Error(http, "/api/items?search=" + new string('a', 101), HttpStatusCode.BadRequest, "invalid_search");
         foreach (var limit in new[] { "0", "51", "bad", "99999999999" })
             await Error(http, "/api/items?search=case&limit=" + limit, HttpStatusCode.BadRequest, "invalid_limit");

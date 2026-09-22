@@ -113,6 +113,7 @@ public sealed class Craft
     public HideoutStation HideoutStation { get; set; } = null!;
     public int StationLevel { get; set; }
     public int? DurationSeconds { get; set; }
+    public string[] GameEditions { get; set; } = [];
     public ICollection<CraftInput> Inputs { get; set; } = [];
 }
 

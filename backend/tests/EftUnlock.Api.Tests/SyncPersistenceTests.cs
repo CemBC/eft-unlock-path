@@ -35,7 +35,7 @@ public sealed class SyncPersistenceTests
             Assert.Equal(7, await db.Items.CountAsync());
             Assert.Equal(20, await db.Tasks.CountAsync());
             Assert.Equal(6, await db.TraderOffers.CountAsync());
-            Assert.Equal(10, await db.SourceSnapshots.CountAsync());
+            Assert.Equal(12, await db.SourceSnapshots.CountAsync());
             Assert.All(await db.SourceSnapshots.ToListAsync(), x => { Assert.StartsWith("https://json.tarkov.dev/regular/", x.Endpoint); Assert.Equal(64, x.Hash.Length); Assert.NotEqual(default, x.FetchedAt); });
             var expected = SyncCandidate.Prepare(ImportMapper.Map(UpstreamFixtures.Sources()));
             var taskIds = await db.Tasks.ToDictionaryAsync(x => x.TarkovId, x => x.Id);
@@ -153,6 +153,8 @@ public sealed class SyncPersistenceTests
             Json["crafts"] = new JsonObject { ["data"] = new JsonArray(), ["translations"] = new JsonArray() };
             Json["hideout"] = new JsonObject { ["data"] = new JsonObject(), ["translations"] = new JsonArray("$.data.*.name") };
             Json["hideout_en"] = new JsonObject { ["data"] = new JsonObject() };
+            Json["maps"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps.json"))!;
+            Json["maps_en"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps-en.json"))!;
         }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json[request.RequestUri!.Segments.Last()].ToJsonString()) });
     }

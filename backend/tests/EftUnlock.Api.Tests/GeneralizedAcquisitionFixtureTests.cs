@@ -47,7 +47,7 @@ internal static class AcquisitionFixtures
             .Distinct(StringComparer.Ordinal))
             AddContextItem(items, itemEnglish, id);
 
-        // Preserve a real collision shape without assigning either row a fabricated identity.
+        // Preserve a real money-sale collision shape without assigning either row a fabricated identity.
         var collisionItem = items["67d3ed3271c17ff82e0a5b0b"]!;
         items[collisionItem.Id] = collisionItem with { BuyFromTrader = [collisionItem.BuyFromTrader[0], collisionItem.BuyFromTrader[0]] };
 
@@ -69,7 +69,9 @@ internal static class AcquisitionFixtures
             ["items"] = Node(source.Items.Envelope), ["items_en"] = Node(source.ItemsEnglish.Envelope),
             ["traders"] = Node(source.Traders.Envelope), ["traders_en"] = Node(source.TradersEnglish.Envelope),
             ["barters"] = Node(source.Barters.Envelope), ["crafts"] = Node(source.Crafts.Envelope),
-            ["hideout"] = Node(source.Hideout.Envelope), ["hideout_en"] = Node(source.HideoutEnglish.Envelope)
+            ["hideout"] = Node(source.Hideout.Envelope), ["hideout_en"] = Node(source.HideoutEnglish.Envelope),
+            ["maps"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps.json"))!,
+            ["maps_en"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps-en.json"))!
         };
     }
 
@@ -95,7 +97,10 @@ internal static class AcquisitionFixtures
 
     private static RewardItemSource?[] Rewards(JsonNode fixture, string taskId, string state) =>
         fixture["data"]!["tasks"]![taskId]![state]!["items"]!.AsArray().Select(x => new RewardItemSource
-        { Item = x!["item"]!.GetValue<string>(), Count = x["count"]!.GetValue<decimal>() }).Cast<RewardItemSource?>().ToArray();
+        {
+            Item = x!["item"]!.GetValue<string>(), Count = x["count"]!.GetValue<decimal>(),
+            Attributes = x["attributes"]!.Deserialize<Dictionary<string, JsonElement>>()!
+        }).Cast<RewardItemSource?>().ToArray();
 
     private static JsonElement[] Objectives(JsonNode fixture, string taskId) =>
         fixture["data"]!["tasks"]![taskId]!["objectives"]!.AsArray().Select(x =>
@@ -104,6 +109,68 @@ internal static class AcquisitionFixtures
 
 public sealed class GeneralizedAcquisitionFixtureTests
 {
+    [Fact]
+    public void ExactDuplicateTaskItemRewardsCollapseWithoutInventingHiddenSemantics()
+    {
+        const string taskId = "665eeca92f7aedcc900b0437";
+        const string itemId = "66507eabf5ddb0818b085b68";
+        var source = AcquisitionFixtures.Sources();
+        source.Items.Envelope.Data.Items[itemId] = new()
+        { Id = itemId, Name = itemId, ShortName = null, IconLink = null, BuyFromTrader = [] };
+        source.ItemsEnglish.Envelope.Data[itemId] = "2A2-(b-TG) stimulant injector";
+        var reward = new RewardItemSource { Item = itemId, Count = 6, Attributes = [] };
+        source.Tasks.Envelope.Data.Tasks[taskId] = new()
+        {
+            Id = taskId, Name = taskId, Trader = null, TaskRequirements = [], TraderRequirements = [],
+            OtherRequirements = [], StartRewards = new() { Items = [] },
+            FinishRewards = new() { Items = [reward, reward] }, Objectives = []
+        };
+        source.TasksEnglish.Envelope.Data[taskId] = "Thirsty - Secrets";
+
+        var result = ImportMapper.Map(source);
+
+        Assert.True(result.IsValid, string.Join(";", result.Diagnostics));
+        var mapped = Assert.Single(result.Data!.TaskItemRewards, x =>
+            x.TaskId == taskId && x.ItemId == itemId && x.RewardState == ImportTaskItemRewardState.Finish);
+        Assert.Equal(6, mapped.Quantity);
+        Assert.Contains(result.Diagnostics, x => x.Code == "DuplicateTaskItemReward" &&
+            x.Path == $"tasks/{taskId}/finishRewards/items/1");
+
+        source.Tasks.Envelope.Data.Tasks[taskId] = source.Tasks.Envelope.Data.Tasks[taskId]! with
+        {
+            FinishRewards = new() { Items = [reward with
+            {
+                Attributes = new() { ["futureQualifier"] = JsonDocument.Parse("true").RootElement.Clone() }
+            }] }
+        };
+        var unsupported = ImportMapper.Map(source);
+        Assert.False(unsupported.IsValid);
+        Assert.Contains(unsupported.Diagnostics, x => x.Code == "UnsupportedRewardAttributes" &&
+            x.Path == $"tasks/{taskId}/finishRewards/items/0/attributes");
+    }
+
+    [Fact]
+    public void EditionRestrictedAndUnrestrictedCraftsRemainDistinct()
+    {
+        var source = AcquisitionFixtures.Sources();
+        var craft = source.Crafts.Envelope.Data.First(x => x is not null)!;
+        const string restrictedId = "edition-restricted-craft";
+        source = source with { Crafts = source.Crafts with { Envelope = source.Crafts.Envelope with
+        {
+            Data = [craft with { GameEditions = [] }, craft with
+            {
+                Id = restrictedId, GameEditions = ["edge_of_darkness", "eod_tue_edition"]
+            }]
+        } } };
+
+        var result = ImportMapper.Map(source);
+
+        Assert.True(result.IsValid, string.Join(";", result.Diagnostics));
+        Assert.Empty(result.Data!.Crafts.Single(x => x.ExternalCraftId == craft.Id).GameEditions);
+        Assert.Equal(new[] { "edge_of_darkness", "eod_tue_edition" },
+            result.Data.Crafts.Single(x => x.ExternalCraftId == restrictedId).GameEditions);
+    }
+
     [Fact]
     public void MapsAllProvenAcquisitionShapesAndPreservesObjectiveJson()
     {
@@ -120,7 +187,8 @@ public sealed class GeneralizedAcquisitionFixtureTests
         Assert.Equal("63a9b229813bba58a50c9ee5", Assert.Single(data.Crafts, x => x.ExternalCraftId == "655b4669b71eeb7c4168c625").TaskUnlockId);
         Assert.Equal("Workbench", Assert.Single(data.HideoutStations).Name);
         Assert.Contains(data.TaskItemRewards, x => x.RewardState == ImportTaskItemRewardState.Finish);
-        Assert.True(data.TaskItemRewards.Count(x => x.RewardState == ImportTaskItemRewardState.Start && x.ItemId == "5fc275cf85fd526b824a571a") >= 2);
+        Assert.Single(data.TaskItemRewards, x => x.RewardState == ImportTaskItemRewardState.Start && x.ItemId == "5fc275cf85fd526b824a571a");
+        Assert.Contains(result.Diagnostics, x => x.Code == "DuplicateTaskItemReward");
         var objective = Assert.Single(data.TaskObjectives, x => x.ObjectiveType == "shoot");
         using var raw = JsonDocument.Parse(objective.RawPayload);
         Assert.Equal("shoot", raw.RootElement.GetProperty("type").GetString());

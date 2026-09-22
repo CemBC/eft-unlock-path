@@ -1,0 +1,2 @@
+# The provenance manifest hashes the exact generated LF fixture bytes.
+*.json text eol=lf

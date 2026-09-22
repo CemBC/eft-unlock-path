@@ -55,7 +55,23 @@ const isAcquisitionMethod = (value: unknown): value is AcquisitionMethod => {
   return false
 }
 const isAcquisitionMethodsResponse = (value: unknown): value is AcquisitionMethodsResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.summary) && isNumber(value.summary.acquisitionMethodCount) && isNumber(value.summary.questPathCount) && arrayOf(value.acquisitionMethods, isAcquisitionMethod)
+const isObjectiveReference = (value: unknown): boolean => isRecord(value) && isString(value.sourceId) && nullable(value.name, isString) && isBoolean(value.resolved) && nullable(value.item, isItemSummary)
+const isPresentation = (value: unknown): boolean => isRecord(value) && nullable(value.label, isString) && isBoolean(value.isPartial)
+  && nullable(value.count, isNumber) && nullable(value.optional, isBoolean) && nullable(value.foundInRaid, isBoolean) && nullable(value.shotType, isString)
+  && (value.distance === null || (isRecord(value.distance) && isString(value.distance.compareMethod) && isNumber(value.distance.value)))
+  && ['items', 'maps', 'targets', 'weapons', 'notWearing'].every((key) => value[key] === null || (Array.isArray(value[key]) && value[key].every(isObjectiveReference)))
+  && ['weaponModGroups', 'wearingGroups'].every((key) => value[key] === null || (Array.isArray(value[key]) && value[key].every((group) => Array.isArray(group) && group.every(isObjectiveReference))))
+  && ['bodyParts', 'zoneIds'].every((key) => value[key] === null || arrayOf(value[key], isString))
+  && arrayOf(value.sourceFields, isString) && arrayOf(value.unhandledFields, isString)
+  && Array.isArray(value.constraints) && value.constraints.every((constraint) => isRecord(constraint) && isString(constraint.field) && 'value' in constraint)
+const isPresentedRequirements = (value: unknown): boolean => isRecord(value) && nullable(value.minimumPlayerLevel, isNumber)
+  && Array.isArray(value.traderRequirements) && value.traderRequirements.every((entry) => isRecord(entry) && isString(entry.kind) && isBoolean(entry.resolved) && nullable(entry.label, isString)
+    && isRecord(entry.source) && nullable(entry.source.sourceRequirementId, isString) && isString(entry.source.type) && isString(entry.source.compareMethod) && isNumber(entry.source.value) && isTrader(entry.source.trader))
+  && Array.isArray(value.prerequisiteQuests) && value.prerequisiteQuests.every((entry) => isRecord(entry) && isString(entry.taskId) && isString(entry.tarkovId) && isString(entry.name) && arrayOf(entry.requiredStatuses, isString))
+  && Array.isArray(value.additionalGates) && value.additionalGates.every((entry) => isRecord(entry) && isString(entry.kind) && isBoolean(entry.resolved) && nullable(entry.label, isString) && isString(entry.sourceConditionId)
+    && nullable(entry.variableId, isString) && nullable(entry.compareMethod, isString) && nullable(entry.value, isNumber) && arrayOf(entry.traders, isTrader))
 const isObjective = (value: unknown): value is TaskObjectiveSummary => isRecord(value) && isString(value.objectiveId) && isString(value.type) && 'rawPayload' in value && arrayOf(value.referencedItems, isItemSummary)
+  && (!('presentation' in value) || value.presentation === null || isPresentation(value.presentation))
 const isItemGrant = (value: unknown): value is QuestItemGrantSummary => isRecord(value) && isItemSummary(value.item) && isNumber(value.quantity)
 const hasMatchingOptionalType = (value: Record<string, unknown>, type: 'TraderSale' | 'TraderBarter' | 'Craft'): boolean => !('type' in value) || value.type === type
 const isAcquisitionGraphNode = (value: unknown): value is AcquisitionGraphNode => {
@@ -63,6 +79,7 @@ const isAcquisitionGraphNode = (value: unknown): value is AcquisitionGraphNode =
   if (value.nodeType === 'Item') return isItemSummary(value.item)
   if (value.nodeType === 'Quest') return isGraphNode(value.quest) && arrayOf(value.objectives, isObjective)
     && arrayOf(value.completionRewards, isItemGrant) && arrayOf(value.startItems, isItemGrant)
+    && (!('requirements' in value) || value.requirements === null || isPresentedRequirements(value.requirements))
   if (value.nodeType === 'TraderSale') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'TraderSale') && isTraderSaleFields(value.acquisition)
   if (value.nodeType === 'TraderBarter') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'TraderBarter') && isTraderBarterFields(value.acquisition)
   if (value.nodeType === 'Craft') return isRecord(value.acquisition) && hasMatchingOptionalType(value.acquisition, 'Craft') && isCraftFields(value.acquisition)
