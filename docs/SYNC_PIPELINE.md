@@ -1,5 +1,21 @@
 # Synchronization Pipeline
 
+## Objective reference dictionaries
+
+The quest semantic update adds `/regular/maps` and `/regular/maps_en` to the ten
+acquisition documents below (twelve total). Minimal maps/mobs ID/name DTOs and
+translation paths are validated before any snapshot transaction. Original map
+and English payloads enter SourceSnapshots alongside the domain update, so
+failed imports cannot replace reference names independently. Mapping fingerprint
+version 3 forced re-import after that change. Public graph queries extract only requested
+names through PostgreSQL JSONB within their repeatable-read transaction; missing
+older snapshots return unresolved references until the next successful sync.
+
+Mapping fingerprint version 4 forces reconciliation after exact duplicate task
+reward handling and craft-edition persistence changed. Craft `gameEditions` are
+stored as PostgreSQL `text[]`; exact duplicate rewards are collapsed only within
+the same task and reward state.
+
 ## Goal
 
 Keep our local static game database current without making normal user requests depend on upstream.
@@ -128,9 +144,10 @@ tests may explicitly lower those two floors.
   localized hideout stations; replace craft input sets; then remove stale crafts
   and unreferenced stations. Craft inputs and station/task levels are metadata,
   never prerequisite edges.
-- Replace task item rewards as a complete regular-mode owned set. Preserve every
-  duplicate row, keep Start and Finish states distinct, and never use source
-  array order as identity.
+- Replace task item rewards as a complete regular-mode owned set. Collapse only
+  byte-for-byte equivalent public reward facts within one task/state using item,
+  count, and canonical attributes; keep Start and Finish distinct and never use
+  source array order as identity. Reject nonempty attributes until modeled.
 - Reconcile objectives by `(TaskId, ObjectiveId)`. Persist type plus canonical
   recursively property-sorted JSONB; arrays and scalar JSON types are preserved.
   Objective `taskStatus` fields do not alter TaskPrerequisites.

@@ -80,7 +80,8 @@ internal static class ImportReconciler
             data.Crafts.Select(x => new Craft { GameMode = mode, ExternalCraftId = x.ExternalCraftId,
                 OutputItemId = items[x.OutputItemId].Id, OutputQuantity = x.OutputQuantity,
                 TaskUnlockId = x.TaskUnlockId is null ? null : tasks[x.TaskUnlockId].Id,
-                HideoutStationId = stations[x.HideoutStationId].Id, StationLevel = x.StationLevel, DurationSeconds = x.DurationSeconds }),
+                HideoutStationId = stations[x.HideoutStationId].Id, StationLevel = x.StationLevel,
+                DurationSeconds = x.DurationSeconds, GameEditions = x.GameEditions.ToArray() }),
             x => (x.GameMode, x.ExternalCraftId));
         await db.SaveChangesAsync(ct);
         var craftRows = await db.Crafts.Where(x => x.GameMode == mode).ToDictionaryAsync(x => x.ExternalCraftId, StringComparer.Ordinal, ct);

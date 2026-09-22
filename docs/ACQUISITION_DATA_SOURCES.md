@@ -1,5 +1,15 @@
 # Acquisition Redesign Data Sources
 
+## Quest semantic follow-up
+
+[QUEST_SEMANTICS_AUDIT.md](QUEST_SEMANTICS_AUDIT.md) records the 2026-09-22
+live-source audit and normalization contract. Hunting Trip explicitly grants
+30 FMJ rounds at start, independently of its sale/barter/craft acquisitions.
+Playing the Market's Mechanic LL2 sale does not establish a quest trader gate.
+Only published taskRequirements yield quest edges; unresolved numeric conditions
+are never reverse-engineered into prerequisites. New map/target dictionaries
+support objective names, not new acquisition types. No persistence schema changed.
+
 ## Scope and capture
 
 This report is the Redesign Phase 0 source spike. It documents current PvP

@@ -1,0 +1,47 @@
+[
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/tasks",
+    "capturedAt": "2026-09-22T20:37:50.232Z",
+    "sourceSha256": "10ee1890160b7d86139c4a0af7021a1d25f8b25cfd1522c129e2306f6b89129d"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/tasks_en",
+    "capturedAt": "2026-09-22T20:37:50.740Z",
+    "sourceSha256": "87f08a3c3e258e35f0e1b6c93921e2aa571fea3df751fe48833ae053babbf961"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/items",
+    "capturedAt": "2026-09-22T20:39:26.359Z",
+    "sourceSha256": "e812629cffccde128ee28e4464b2d9c3474b246e59f429b7b1c225c0dc6789d9"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/items_en",
+    "capturedAt": "2026-09-22T20:39:27.797Z",
+    "sourceSha256": "374d97748f66d4e9f505013a2897925daf0c3ac03131d744bbf208af92fafd9a"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/maps",
+    "capturedAt": "2026-09-22T20:39:13.369Z",
+    "sourceSha256": "2efce85bb6d0d9d75c0b9cf78d13b819bc63d261e8bd8f24e659ff04d088631e"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/maps_en",
+    "capturedAt": "2026-09-22T20:39:13.749Z",
+    "sourceSha256": "66d6d93e4155672b21b2614b489b8fcbd03cfc148b7887d9c141db9855b8fd9a"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/barters",
+    "capturedAt": "2026-09-22T20:39:29.045Z",
+    "sourceSha256": "c6819764aff780fecdd96cebed3b5f055d0a0f440ae79ed959f856b2dcece60b"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/regular/crafts",
+    "capturedAt": "2026-09-22T20:39:29.534Z",
+    "sourceSha256": "3085cacadfce88f837052ef4abe473427b0e246eafe05986cca3b9d9b93fc528"
+  },
+  {
+    "sourceUrl": "https://json.tarkov.dev/endpoints",
+    "capturedAt": "2026-09-22T20:37:51.080Z",
+    "sourceSha256": "7d2dca943bbbc15c2bf7978f07c29d3a4cafdb290681d8caac6361c2e16b6719"
+  }
+]

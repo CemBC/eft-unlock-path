@@ -46,6 +46,34 @@ const questBarterPath = () => {
 
 
 describe('typed API client', () => {
+  it('retains normalized objective fields and unresolved gate metadata', async () => {
+    const response = questBarterPath()
+    const quest = asRecord((asRecord(response).nodes as unknown[])[0])
+    const objective = asRecord((quest.objectives as unknown[])[0])
+    objective.presentation = {
+      label: 'Plant items', isPartial: true, count: 1, optional: false, foundInRaid: false,
+      shotType: null, distance: null, bodyParts: null, items: [{ sourceId: 'item', name: 'Toolset', resolved: true, item: ammunitionCasePath.item }],
+      maps: [{ sourceId: 'unknown-map', name: null, resolved: false, item: null }], targets: null, weapons: null,
+      weaponModGroups: null, wearingGroups: null, notWearing: null, zoneIds: [], constraints: [], sourceFields: ['count'], unhandledFields: [],
+    }
+    quest.requirements = { minimumPlayerLevel: null, traderRequirements: [], prerequisiteQuests: [],
+      additionalGates: [{ kind: 'GlobalVariable', resolved: false, label: null, sourceConditionId: 'gate', variableId: 'opaque', compareMethod: '>=', value: 5, traders: [] }] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(response)))
+    const result = await getAcquisitionPath('983', 'barter:ammo-case-quest')
+    const parsed = result.nodes.find((node) => node.nodeType === 'Quest')!
+    expect(parsed.objectives[0]?.presentation?.maps?.[0]).toMatchObject({ resolved: false, name: null })
+    expect(parsed.requirements?.additionalGates[0]?.label).toBeNull()
+  })
+
+  it.each(['presentation', 'requirements'])('rejects malformed additive %s instead of ignoring it', async (field) => {
+    const response = questBarterPath()
+    const quest = asRecord((asRecord(response).nodes as unknown[])[0])
+    if (field === 'presentation') asRecord((quest.objectives as unknown[])[0]).presentation = { count: '20' }
+    else quest.requirements = { minimumPlayerLevel: '33' }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(response)))
+    await expect(getAcquisitionPath('983', 'barter:ammo-case-quest')).rejects.toMatchObject({ code: 'invalid_response' })
+  })
+
   it('parses the exact live Ammunition case quest-gated TraderSale path', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(ammunitionCasePath)))
     const path = await getAcquisitionPath('983', 'sale:91')

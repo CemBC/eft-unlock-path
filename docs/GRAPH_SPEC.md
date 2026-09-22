@@ -1,5 +1,15 @@
 # Quest Graph Specification
 
+## Quest semantic metadata update
+
+Generalized quest nodes now expose typed `requirements` and objective
+`presentation` in addition to their compatible raw fields. Positive player
+levels remain meaningful; zero/non-positive values become null in the generalized
+API. Global/dialogue gates are explicit unresolved metadata with null labels.
+Weapon/mod/map/target references and source item grants do not add graph edges.
+The existing builder, cycle skipping, longest-path depth and legacy graph remain
+unchanged. See [QUEST_SEMANTICS_AUDIT.md](QUEST_SEMANTICS_AUDIT.md).
+
 ## Model
 
 Quest prerequisites are represented as a directed graph.

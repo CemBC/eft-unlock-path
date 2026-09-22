@@ -17,6 +17,7 @@ public sealed class GeneralizedSyncPersistenceTests
     {
         await using var database = await ItemEndpointTests.QueryDatabase.Create();
         using var source = new GeneralizedHandler();
+        source.Json["crafts"]["data"]![0]!["gameEditions"] = new JsonArray("edge_of_darkness", "eod_tue_edition");
         Assert.Equal("Succeeded", (await Run(database, source)).Status);
         int initialOffers, initialCosts, initialCraftInputs, initialRewards, initialObjectives;
         await using (var db = database.Context())
@@ -24,7 +25,8 @@ public sealed class GeneralizedSyncPersistenceTests
             var lapua = await db.Items.SingleAsync(x => x.TarkovId == "5fc275cf85fd526b824a571a");
             Assert.Contains(await db.TraderOffers.Where(x => x.OfferedItemId == lapua.Id).ToArrayAsync(), x => x.SourceType == OfferSourceType.MoneySale && x.TaskUnlockId == null);
             Assert.Contains(await db.TraderOffers.Where(x => x.OfferedItemId == lapua.Id).ToArrayAsync(), x => x.SourceType == OfferSourceType.Barter && x.TaskUnlockId == null);
-            Assert.Contains(await db.Crafts.Where(x => x.OutputItemId == lapua.Id).ToArrayAsync(), x => x.TaskUnlockId == null);
+            Assert.Contains(await db.Crafts.Where(x => x.OutputItemId == lapua.Id).ToArrayAsync(), x =>
+                x.TaskUnlockId == null && x.GameEditions.SequenceEqual(new[] { "edge_of_darkness", "eod_tue_edition" }));
             Assert.Contains(await db.TaskItemRewards.Where(x => x.ItemId == lapua.Id).ToArrayAsync(), x => x.RewardState == TaskItemRewardState.Start);
             Assert.Equal(2, await db.TraderOffers.CountAsync(x => x.SourceType == OfferSourceType.MoneySale && x.OfferedItem.TarkovId == "67d3ed3271c17ff82e0a5b0b"));
             Assert.Contains(await db.TraderOffers.ToArrayAsync(), x => x.SourceType == OfferSourceType.MoneySale && x.TaskUnlockId != null);
@@ -42,7 +44,7 @@ public sealed class GeneralizedSyncPersistenceTests
             initialCraftInputs = await db.CraftInputs.CountAsync();
             initialRewards = await db.TaskItemRewards.CountAsync();
             initialObjectives = await db.TaskObjectives.CountAsync();
-            Assert.Equal(10, await db.SourceSnapshots.CountAsync());
+            Assert.Equal(12, await db.SourceSnapshots.CountAsync());
         }
 
         Assert.Equal("Unchanged", (await Run(database, source)).Status);
@@ -72,7 +74,9 @@ public sealed class GeneralizedSyncPersistenceTests
         source.Json["barters"]["data"]![1]!["requiredItems"]!.AsArray().RemoveAt(1);
         source.Json["crafts"]["data"]![0]!["requiredItems"]!.AsArray().RemoveAt(0);
         source.Json["crafts"]["data"]!.AsArray().RemoveAt(1);
-        source.Json["tasks"]["data"]!["tasks"]!["5d25e4ca86f77409dd5cdf2c"]!["startRewards"]!["items"]!.AsArray().RemoveAt(3);
+        // Remove a unique reward. Index 3 is the deliberately duplicated FMJ row and
+        // no longer owns a persistence row after canonical reward deduplication.
+        source.Json["tasks"]["data"]!["tasks"]!["5d25e4ca86f77409dd5cdf2c"]!["startRewards"]!["items"]!.AsArray().RemoveAt(0);
         source.Json["tasks"]["data"]!["tasks"]!["59c9392986f7742f6923add2"]!["objectives"] = new JsonArray();
         Assert.Equal("Succeeded", (await Run(database, source)).Status);
 

@@ -1,5 +1,13 @@
 # Architecture
 
+Quest semantic presentation is implemented in `QuestPresentation` alongside
+the generalized graph query. It resolves item references in batches, adds typed
+objective/requirement metadata, and never participates in prerequisite traversal.
+`ObjectiveReferenceCatalog` projects requested map/mob names from successful
+SourceSnapshots inside the graph's repeatable-read transaction. The sync client
+captures maps plus English locale; schema and legacy graph services are unchanged.
+See `QUEST_SEMANTICS_AUDIT.md` for evidence and deliberately unresolved semantics.
+
 ## Architectural style
 
 The application is read-heavy and synchronization-heavy:

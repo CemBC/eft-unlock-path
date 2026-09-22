@@ -11,7 +11,7 @@ namespace EftUnlock.Api.Tests;
 public sealed class TarkovJsonClientTests
 {
     [Fact]
-    public async Task TenMethodsUseConfiguredBaseAndRegularPathsWithRealFixtureShapes()
+    public async Task TwelveMethodsUseConfiguredBaseAndRegularPathsWithRealFixtureShapes()
     {
         var paths = new List<string>();
         var files = new Dictionary<string, string>
@@ -20,7 +20,8 @@ public sealed class TarkovJsonClientTests
             ["items"] = "items-base.json", ["items_en"] = "items-en.json",
             ["traders"] = "traders-base.json", ["traders_en"] = "traders-en.json", ["barters"] = "barters-base.json",
             ["crafts"] = "acquisition-redesign/craft-no-quest.json", ["hideout"] = "acquisition-redesign/hideout-stations.json",
-            ["hideout_en"] = "acquisition-redesign/hideout-en.json"
+            ["hideout_en"] = "acquisition-redesign/hideout-en.json",
+            ["maps"] = "quest-semantics/maps.json", ["maps_en"] = "quest-semantics/maps-en.json"
         };
         using var http = new HttpClient(new Handler((request, _) =>
         {
@@ -35,7 +36,9 @@ public sealed class TarkovJsonClientTests
             await client.GetItemsAsync(), await client.GetItemsEnglishAsync(), await client.GetTradersAsync(),
             await client.GetTradersEnglishAsync(), await client.GetBartersAsync(), await client.GetCraftsAsync(),
             await client.GetHideoutAsync(), await client.GetHideoutEnglishAsync());
-        Assert.Equal(10, paths.Distinct().Count());
+        await client.GetMapsAsync();
+        await client.GetMapsEnglishAsync();
+        Assert.Equal(12, paths.Distinct().Count());
         Assert.NotNull(sources.Items.Capture);
         Assert.Equal("https://fixture.invalid/mirror/regular/items", sources.Items.Capture.Endpoint);
         Assert.Equal(System.Text.Encoding.UTF8.GetString(UpstreamFixtures.Read("items-base.json")), sources.Items.Capture.Payload);

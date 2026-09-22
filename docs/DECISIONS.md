@@ -1,5 +1,17 @@
 # Architecture Decisions
 
+## Quest presentation from structured source (2026-09-22)
+
+Use an additive typed presentation layer over existing objective JSONB and
+relational quest requirements. Preserve raw source types and nested groups;
+unknown variable/dialogue semantics have no guessed human label. Zero minimum
+level remains stored source data but is null in generalized public semantics.
+Resolve map and target names from transactionally captured maps/localization
+snapshots using a bounded server-side JSONB projection. This is display metadata,
+not a new map domain or quest relationship, so no schema migration is required.
+Snapshot fingerprint v3 includes both new documents. Public reads stay local.
+See the source coverage matrix in `QUEST_SEMANTICS_AUDIT.md` for accepted gaps.
+
 ## ADR-001 — Use json.tarkov.dev for production game data
 
 Status: Accepted
@@ -161,9 +173,10 @@ restock, and array position remain mutable facts rather than identity. Internal
 money IDs may change and must not become redesigned public identifiers.
 
 Barters and crafts reconcile by `(GameMode, ExternalId)` and retain their parent
-IDs; replace their complete cost/input child sets. Replace task item rewards as
-the complete mode-owned collection, preserving duplicate rows and explicit Start
-versus Finish state. Objectives reconcile by `(TaskId, ObjectiveId)` and store a
+IDs; replace their complete cost/input child sets. Craft edition restrictions are
+retained as source metadata. Replace task item rewards as the complete mode-owned
+collection, collapsing only exact public-object duplicates within one task/state
+and preserving explicit Start versus Finish state. Objectives reconcile by `(TaskId, ObjectiveId)` and store a
 canonical, recursively property-sorted JSONB object without changing JSON value
 types. Hideout stations are limited to those referenced by current crafts.
 

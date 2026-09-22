@@ -101,6 +101,7 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         crafts.Property(x => x.ExternalCraftId).HasColumnType("varchar");
         crafts.Property(x => x.GameMode).HasColumnType("varchar");
         crafts.Property(x => x.OutputQuantity).HasColumnType("numeric");
+        crafts.Property(x => x.GameEditions).HasColumnType("text[]").IsRequired();
         crafts.HasIndex(x => new { x.GameMode, x.ExternalCraftId }).IsUnique();
         crafts.HasIndex(x => x.OutputItemId);
         crafts.HasIndex(x => x.TaskUnlockId);

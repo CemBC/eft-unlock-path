@@ -53,10 +53,24 @@ export type QuestStartItemAcquisition = AcquisitionMethodBase & { type: 'QuestSt
 export type AcquisitionMethod = TraderSaleAcquisition | TraderBarterAcquisition | CraftAcquisition | QuestCompletionRewardAcquisition | QuestStartItemAcquisition
 export type AcquisitionMethodsResponse = { item: ItemSummary; summary: AcquisitionSummary; acquisitionMethods: AcquisitionMethod[] }
 
-export type TaskObjectiveSummary = { objectiveId: string; type: string; rawPayload: unknown; referencedItems: ItemSummary[] }
+export type ObjectiveReference = { sourceId: string; name: string | null; resolved: boolean; item: ItemSummary | null }
+export type ObjectivePresentation = {
+  label: string | null; isPartial: boolean; count: number | null; optional: boolean | null; foundInRaid: boolean | null
+  shotType: string | null; distance: { compareMethod: string; value: number } | null; bodyParts: string[] | null
+  items: ObjectiveReference[] | null; maps: ObjectiveReference[] | null; targets: ObjectiveReference[] | null; weapons: ObjectiveReference[] | null
+  weaponModGroups: ObjectiveReference[][] | null; wearingGroups: ObjectiveReference[][] | null; notWearing: ObjectiveReference[] | null
+  zoneIds: string[] | null; constraints: { field: string; value: unknown }[]; sourceFields: string[]; unhandledFields: string[]
+}
+export type QuestRequirementSummary = {
+  minimumPlayerLevel: number | null
+  traderRequirements: { kind: string; resolved: boolean; label: string | null; source: QuestGraphNode['traderRequirements'][number] }[]
+  prerequisiteQuests: { taskId: string; tarkovId: string; name: string; requiredStatuses: string[] }[]
+  additionalGates: { kind: string; resolved: boolean; label: string | null; sourceConditionId: string; variableId: string | null; compareMethod: string | null; value: number | null; traders: TraderSummary[] }[]
+}
+export type TaskObjectiveSummary = { objectiveId: string; type: string; rawPayload: unknown; referencedItems: ItemSummary[]; presentation?: ObjectivePresentation | null }
 export type QuestItemGrantSummary = { item: ItemSummary; quantity: number }
 export type ItemAcquisitionGraphNode = { nodeType: 'Item'; id: string; dependencyDepth: number; item: ItemSummary }
-export type QuestAcquisitionGraphNode = { nodeType: 'Quest'; id: string; dependencyDepth: number; quest: QuestGraphNode; objectives: TaskObjectiveSummary[]; completionRewards: QuestItemGrantSummary[]; startItems: QuestItemGrantSummary[] }
+export type QuestAcquisitionGraphNode = { nodeType: 'Quest'; id: string; dependencyDepth: number; quest: QuestGraphNode; objectives: TaskObjectiveSummary[]; completionRewards: QuestItemGrantSummary[]; startItems: QuestItemGrantSummary[]; requirements?: QuestRequirementSummary | null }
 export type TraderSaleGraphAcquisition = Omit<TraderSaleAcquisition, 'type'>
 export type TraderBarterGraphAcquisition = Omit<TraderBarterAcquisition, 'type'>
 export type CraftGraphAcquisition = Omit<CraftAcquisition, 'type'>

@@ -239,6 +239,7 @@ TaskUnlockId bigint FK -> Tasks.Id NULL
 HideoutStationId bigint FK -> HideoutStations.Id NOT NULL
 StationLevel int NOT NULL
 DurationSeconds int NULL
+GameEditions text[] NOT NULL DEFAULT '{}'
 
 UNIQUE(GameMode, ExternalCraftId)
 INDEX(OutputItemId)
@@ -276,8 +277,10 @@ INDEX(ItemId)
 Start and completion rows remain distinct through `RewardState`. No unique key
 is imposed on `(Task, RewardState, Item)`: nine live groups collide and reward
 children have no source IDs. Future sync replaces each task/state child set as a
-unit. Array order is not stored as identity. Task deletion cascades to its owned
-reward rows; item deletion is restricted.
+unit. Exact duplicate public reward objects collapse by task, state, item, count,
+and canonical attributes; source array order is not stored as identity. A
+nonempty attributes object is rejected until its semantics are modeled. Task
+deletion cascades to its owned reward rows; item deletion is restricted.
 
 ### Task objectives
 

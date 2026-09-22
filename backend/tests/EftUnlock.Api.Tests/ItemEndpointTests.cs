@@ -178,6 +178,8 @@ public sealed class ItemEndpointTests
             json["crafts"] = new JsonObject { ["data"] = new JsonArray(), ["translations"] = new JsonArray() };
             json["hideout"] = new JsonObject { ["data"] = new JsonObject(), ["translations"] = new JsonArray("$.data.*.name") };
             json["hideout_en"] = new JsonObject { ["data"] = new JsonObject() };
+            json["maps"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps.json"))!;
+            json["maps_en"] = JsonNode.Parse(UpstreamFixtures.Read("quest-semantics/maps-en.json"))!;
             // Synthetic test association using a captured dialogue fact; never a production fixture rewrite.
             var tasks = json["tasks"]["data"]!["tasks"]!;
             var dialogue = tasks["657315ddab5a49b71f098853"]!["otherRequirements"]![0]!.DeepClone();

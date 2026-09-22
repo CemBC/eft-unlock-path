@@ -96,9 +96,9 @@ public static class PublicApiConfiguration
                     switch (parameter.Name)
                     {
                         case "search":
-                            mutable.Required = true;
-                            mutable.Description = "Literal name substring; required and 1-100 characters after trimming. Percent and underscore are literal.";
-                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String, MinLength = 1 };
+                            mutable.Required = false;
+                            mutable.Description = "Optional literal name substring, at most 100 characters after trimming. Empty or whitespace search browses alphabetically. Percent and underscore are literal.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String };
                             break;
                         case "limit":
                             mutable.Description = "Maximum results, 1-50; default 20. Positive decimal integer.";

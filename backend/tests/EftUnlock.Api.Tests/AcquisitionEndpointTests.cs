@@ -43,6 +43,7 @@ public sealed class AcquisitionEndpointTests
                 new() { ExternalCraftId = "craft-a", OutputItem = output, OutputQuantity = 5, HideoutStation = station, StationLevel = 2, DurationSeconds = 60,
                     Inputs = [new() { RequiredItem = ingredient, Quantity = 1.5m }] },
                 new() { ExternalCraftId = "craft-b", OutputItem = output, OutputQuantity = 6, HideoutStation = station, StationLevel = 3, DurationSeconds = 120, TaskUnlock = sourceTask,
+                    GameEditions = ["edge_of_darkness", "eod_tue_edition"],
                     Inputs = [new() { RequiredItem = ingredient, Quantity = 3 }] });
             db.TaskItemRewards.AddRange(
                 new() { Task = sourceTask, Item = output, RewardState = TaskItemRewardState.Finish, Quantity = 7 },
@@ -83,6 +84,8 @@ public sealed class AcquisitionEndpointTests
         Assert.Equal(("Workbench", 2, 60, 1.5m), (crafts[0].Station.Name, crafts[0].StationLevel,
             crafts[0].DurationSeconds, Assert.Single(crafts[0].Inputs).Quantity));
         Assert.False(crafts[0].HasQuestPath); Assert.True(crafts[1].HasQuestPath);
+        Assert.Empty(crafts[0].GameEditions);
+        Assert.Equal(new[] { "edge_of_darkness", "eod_tue_edition" }, crafts[1].GameEditions);
 
         var finish = Assert.IsType<QuestCompletionRewardAcquisition>(response.AcquisitionMethods[6]);
         var start = Assert.IsType<QuestStartItemAcquisition>(response.AcquisitionMethods[7]);

@@ -151,9 +151,13 @@ public static class ImportMapper
                     Positive(craft.ProductItem.Count, path + "/productItem/count");
                     Positive(craft.Duration, path + "/duration");
                     NonNegative(craft.Level, path + "/level");
+                    var gameEditions = Array(craft.GameEditions, path + "/gameEditions");
+                    foreach (var (edition, editionIndex) in gameEditions.Select((value, editionIndex) => (value, editionIndex)))
+                        Required(edition, path + $"/gameEditions/{editionIndex}");
                     if (stationIds.Contains(craft.Station)) usedStations.Add(craft.Station);
                     crafts.Add(new(Mode, craft.Id, craft.ProductItem.Item, craft.ProductItem.Count, craft.TaskUnlock,
-                        craft.Station, craft.Level, craft.Duration, inputs));
+                        craft.Station, craft.Level, craft.Duration,
+                        gameEditions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(), inputs));
                 }
             }
             foreach (var stationId in usedStations.Order(StringComparer.Ordinal))
@@ -184,12 +188,26 @@ public static class ImportMapper
         private void MapRewards(string taskId, TaskRewardsSource source, ImportTaskItemRewardState state,
             HashSet<string> itemIds, string path)
         {
+            var seen = new HashSet<(string Item, decimal Count, string Attributes)>();
             foreach (var (reward, index) in Array(source.Items, path + "/items").Select((x, i) => (x, i)))
             {
                 var location = path + $"/items/{index}";
                 if (reward is null) { Error("Malformed", location, "Null item reward."); continue; }
                 Reference(reward.Item, itemIds, location + "/item");
                 Positive(reward.Count, location + "/count");
+                if (reward.Attributes.Count != 0)
+                {
+                    Error("UnsupportedRewardAttributes", location + "/attributes",
+                        "Item reward attributes contain semantics that are not represented by the reward model.");
+                    continue;
+                }
+                var signature = (reward.Item, reward.Count, CanonicalJson(JsonSerializer.SerializeToElement(reward.Attributes)));
+                if (!seen.Add(signature))
+                {
+                    Warn("DuplicateTaskItemReward", location,
+                        "Exact duplicate task item reward collapsed within its owning task and reward state.");
+                    continue;
+                }
                 rewards.Add(new(Mode, taskId, state, reward.Item, reward.Count));
             }
         }
@@ -207,6 +225,8 @@ public static class ImportMapper
                 var id = idValue.GetString();
                 var type = typeValue.GetString();
                 if (!Required(id, location + "/id") | !Required(type, location + "/type")) continue;
+                foreach (var field in ObjectiveSourceValidation.InvalidFields(objective))
+                    Error("Malformed", location + "/" + field, "Unexpected objective field type.");
                 var mapped = new ImportTaskObjective(taskId, id!, type!, CanonicalJson(objective));
                 if (byId.TryGetValue(id!, out var previous))
                 {

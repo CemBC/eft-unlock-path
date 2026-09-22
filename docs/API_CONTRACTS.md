@@ -1,5 +1,43 @@
 # Public API Contracts
 
+## Quest semantic presentation (2026-09-22)
+
+Generalized `acquisition-path` quest nodes add `requirements`; each objective
+adds `presentation`. Existing raw fields and legacy unlock endpoints remain.
+Generalized task summaries and graph nodes expose non-positive minimum levels
+as null; persisted source zero is not rewritten. Reward arrays are always
+present and come from all owning-task TaskItemReward rows, not the selected method.
+
+`requirements` contains nullable `minimumPlayerLevel`, `traderRequirements[]`
+(kind/resolved/label/source), `prerequisiteQuests[]` (taskId/tarkovId/name and exact
+requiredStatuses), and `additionalGates[]`. An unresolved gate is, for example:
+
+```json
+{"kind":"GlobalVariable","resolved":false,"label":null,"sourceConditionId":"source-condition-id","variableId":"source-variable-id","compareMethod":">=","value":5,"traders":[]}
+```
+
+Do not turn that predicate into English without resolved variable semantics.
+Dialogue gates likewise remain unresolved; associated traders do not establish
+the required conversation action. Sale/barter loyalty belongs to the acquisition,
+never implicitly to the quest requirements.
+
+`presentation` contains a nullable safe action `label`, `isPartial`, numeric
+`count`, nullable `optional`/`foundInRaid`, `shotType`, `distance`
+(compareMethod/value), `bodyParts`, reference arrays `items`/`maps`/`targets`/
+`weapons`/`notWearing`, nested `weaponModGroups`/`wearingGroups`, and `zoneIds`.
+A reference is `{sourceId,name,resolved,item}`; name and item may be null.
+Group nesting preserves source structure without inventing grouping semantics.
+`constraints[]` preserves secondary `{field,value}` JSON data; `sourceFields[]`
+and `unhandledFields[]` disclose presence and unsupported variants. Null/absent
+source fields can be distinguished through sourceFields/rawPayload; empty arrays,
+zero and false retain their actual values. A label is not a complete walkthrough.
+
+The new members are nullable/optional in compatibility clients; the current
+query populates them for every quest/objective. Present malformed members are
+rejected by frontend contract validation. No visual component changed here.
+See [QUEST_SEMANTICS_AUDIT.md](QUEST_SEMANTICS_AUDIT.md) for source authority,
+current examples, unresolved conditions and the completeness matrix.
+
 These contracts are our application API.
 They are intentionally independent from the upstream Tarkov API shape.
 
@@ -113,7 +151,9 @@ Type-specific fields are:
   quantity, limits/restock metadata, costs with item summaries and quantities,
   and nullable quest root.
 - `Craft`: external craft ID, output quantity, station summary and level,
-  duration, inputs with item summaries and quantities, and nullable quest root.
+  duration, `gameEditions[]`, inputs with item summaries and quantities, and
+  nullable quest root. An empty edition list means the structured source does
+  not restrict the recipe to named editions.
 - `QuestCompletionReward`: `rewardState: "Finish"`, quantity, and the owning
   task as its non-null quest root.
 - `QuestStartItem`: `rewardState: "Start"`, quantity, and the owning task as its
@@ -439,7 +479,7 @@ and Production alike. There is no end-user authentication.
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `invalid_search` | Missing, blank, oversized or repeated search |
+| 400 | `invalid_search` | Oversized or repeated search; missing or blank search browses items |
 | 400 | `invalid_limit` | Invalid, out-of-range or repeated limit |
 | 400 | `invalid_item_id` | Malformed, nonpositive or overflowing item ID |
 | 400 | `invalid_offer_id` | Malformed, nonpositive, overflowing or repeated offer ID |

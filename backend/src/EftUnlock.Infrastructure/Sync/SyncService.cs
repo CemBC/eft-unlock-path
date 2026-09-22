@@ -39,6 +39,9 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
                 await client.GetItemsAsync(cancellationToken), await client.GetItemsEnglishAsync(cancellationToken),
                 await client.GetTradersAsync(cancellationToken), await client.GetTradersEnglishAsync(cancellationToken), await client.GetBartersAsync(cancellationToken),
                 await client.GetCraftsAsync(cancellationToken), await client.GetHideoutAsync(cancellationToken), await client.GetHideoutEnglishAsync(cancellationToken));
+            var maps = await client.GetMapsAsync(cancellationToken);
+            var mapsEnglish = await client.GetMapsEnglishAsync(cancellationToken);
+            ValidateMaps(maps, mapsEnglish);
             var result = ImportMapper.Map(sources);
             var data = SyncCandidate.Prepare(result);
             if (options.Value.MinimumItems < 1 || options.Value.MinimumTasks < 1 || options.Value.MinimumTraders < 1 ||
@@ -50,13 +53,13 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
                 sources.TradersEnglish.Envelope.Data.Count == 0 || (data.Crafts.Count > 0 && sources.HideoutEnglish.Envelope.Data.Count == 0))
                 throw new InvalidDataException("Incomplete dataset: replacement safety floors were not met.");
             SourceCapture[] captures = [sources.Tasks.Capture!, sources.TasksEnglish.Capture!, sources.Items.Capture!, sources.ItemsEnglish.Capture!,
-                sources.Traders.Capture!, sources.TradersEnglish.Capture!, sources.Barters.Capture!, sources.Crafts.Capture!, sources.Hideout.Capture!, sources.HideoutEnglish.Capture!];
+                sources.Traders.Capture!, sources.TradersEnglish.Capture!, sources.Barters.Capture!, sources.Crafts.Capture!, sources.Hideout.Capture!, sources.HideoutEnglish.Capture!, maps.Capture!, mapsEnglish.Capture!];
             if (captures.Any(x => x is null)) throw new InvalidDataException("Missing source capture provenance.");
             var snapshots = captures.Select(x => new SourceSnapshot { Endpoint = x.Endpoint, Payload = x.Payload,
                 Hash = SyncCandidate.CanonicalHash(x.Payload), FetchedAt = x.FetchedAt,
                 Locale = new Uri(x.Endpoint).AbsolutePath.EndsWith("_en", StringComparison.Ordinal) ? "en" : null }).ToArray();
             // Version prefix ensures a future mapping-policy change can force re-import.
-            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 2, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
+            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 4, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
             foreach (var group in result.Data!.TraderOffers.Where(x => x.MoneyKey is not null).GroupBy(x => x.MoneyKey).Where(x => x.Count() > 1))
                 logger.LogWarning("Retaining ambiguous money-sale group {Key} with {Count} rows for ownership-set replacement", group.Key, group.Count());
             // Persist only diagnostic codes/counts; arbitrary upstream values and exception messages may contain secrets.
@@ -107,5 +110,17 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
             }
             else await db.Database.CloseConnectionAsync();
         }
+    }
+
+    private static void ValidateMaps(SourceDocument<MapsSource> maps, SourceDocument<Dictionary<string, string?>> english)
+    {
+        if (maps.GameMode != "regular" || english.GameMode != "regular" ||
+            maps.Envelope.Data.Maps is null || maps.Envelope.Data.Mobs is null || english.Envelope.Data is null ||
+            maps.Envelope.Translations is null ||
+            !maps.Envelope.Translations.Contains("$.data.maps.*.name", StringComparer.Ordinal) ||
+            !maps.Envelope.Translations.Contains("$.data.mobs.*.name", StringComparer.Ordinal) ||
+            maps.Envelope.Data.Maps.Concat(maps.Envelope.Data.Mobs).Any(x =>
+                x.Value is null || x.Key != x.Value.Id || string.IsNullOrWhiteSpace(x.Value.Name)))
+            throw new InvalidDataException("Invalid objective reference dictionaries.");
     }
 }

@@ -1,5 +1,18 @@
 # Tarkov Data Sources
 
+## Current quest semantics audit
+
+The 2026-09-22 [quest audit](QUEST_SEMANTICS_AUDIT.md) verifies Playing the Market
+and Hunting Trip against live regular tasks. Both publish zero minimum level and
+no explicit prerequisites/trader requirements. These are source gaps relative
+to the reference screenshots, not permission to infer wiki requirements.
+The new semantic presentation resolves objective item references from Items and
+map/target names from `/regular/maps` + `/regular/maps_en` successful snapshots.
+Unknown global variables retain null labels and `resolved: false`.
+`fixtures/quest-semantics/` contains exact task records and the full source-shape
+inventory. See its coverage matrix for prestige, craft-edition, cost-attribute,
+non-item reward and objective-variant limitations. Wiki is never an import source.
+
 ## Production source
 
 Use the static JSON API:
@@ -546,8 +559,9 @@ Money offers expose the six-field lookup tuple using external IDs. Duplicate
 tuples generate warnings and retain every projected row and commerce value. The
 Redesign Phase 2 writer replaces the complete mode-owned money set rather than
 coalescing rows or manufacturing identity. Barter and craft IDs are stable keys;
-their child sets are owned replacements. Reward rows preserve duplicates and
-state. Objective JSON is recursively property-sorted while retaining array order
+their child sets are owned replacements. Exact duplicate public reward objects
+collapse within their task/state; nonempty attributes fail until modeled. Reward
+state remains distinct. Objective JSON is recursively property-sorted while retaining array order
 and scalar JSON types. The item source's ordered `types[]` field is captured; its
 first value is persisted as the item's compact browse category. The API exposes
 that source value and the frontend only humanizes its label. Empty or omitted

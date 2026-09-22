@@ -1,5 +1,16 @@
 # API Fixtures
 
+## Quest semantics capture (2026-09-22)
+
+`quest-semantics/` contains exact live Playing the Market/Hunting Trip task
+records, relevant items, reduced map/mob ID/name dictionaries and English locale
+envelopes. `objective-variants.json` includes one real example of each of the 20
+observed types. `capture-manifest.json` records source/fixture hashes and capture
+times. `inventory.json` records full-snapshot field/type counts;
+`inventory-provenance.json` identifies all full responses used for that audit.
+`reduce-capture.mjs DIRECTORY` reproducibly reduces previously downloaded files
+offline; it never fetches upstream. Fixtures are not synthesized from wiki prose.
+
 Do not place invented JSON here.
 
 Phase 0 must capture real, representative `json.tarkov.dev` payloads.

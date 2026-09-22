@@ -1,0 +1,260 @@
+{
+  "translations": [
+    "$.data.maps.*.name",
+    "$.data.maps.*.description",
+    "$.data.maps.*.enemies[*]",
+    "$.data.maps.*.bosses[*].spawnLocations[*].name",
+    "$.data.maps.*.extracts[*].name",
+    "$.data.maps.*.hazards[*].name",
+    "$.data.maps.*.switches[*].name",
+    "$.data.maps.*.transits[*].description",
+    "$.data.maps.*.btrStops[*].name",
+    "$.data.mobs.*.name",
+    "$.data.mobs.*.health[*].bodyPart",
+    "$.data.lootContainers.*.name",
+    "$.data.stationaryWeapons.*.name",
+    "$.data.stationaryWeapons.*.shortName"
+  ],
+  "data": {
+    "maps": {
+      "55f2d3fd4bdc2d5f408b4567": {
+        "id": "55f2d3fd4bdc2d5f408b4567",
+        "name": "55f2d3fd4bdc2d5f408b4567 Name"
+      },
+      "56f40101d2720b2a4d8b45d6": {
+        "id": "56f40101d2720b2a4d8b45d6",
+        "name": "56f40101d2720b2a4d8b45d6 Name"
+      },
+      "5704e3c2d2720bac5b8b4567": {
+        "id": "5704e3c2d2720bac5b8b4567",
+        "name": "5704e3c2d2720bac5b8b4567 Name"
+      },
+      "5704e4dad2720bb55b8b4567": {
+        "id": "5704e4dad2720bb55b8b4567",
+        "name": "5704e4dad2720bb55b8b4567 Name"
+      },
+      "5704e554d2720bac5b8b456e": {
+        "id": "5704e554d2720bac5b8b456e",
+        "name": "5704e554d2720bac5b8b456e Name"
+      },
+      "5704e5fad2720bc05b8b4567": {
+        "id": "5704e5fad2720bc05b8b4567",
+        "name": "5704e5fad2720bc05b8b4567 Name"
+      },
+      "5714dbc024597771384a510d": {
+        "id": "5714dbc024597771384a510d",
+        "name": "5714dbc024597771384a510d Name"
+      },
+      "5714dc692459777137212e12": {
+        "id": "5714dc692459777137212e12",
+        "name": "5714dc692459777137212e12 Name"
+      },
+      "59fc81d786f774390775787e": {
+        "id": "59fc81d786f774390775787e",
+        "name": "59fc81d786f774390775787e Name"
+      },
+      "5b0fc42d86f7744a585f9105": {
+        "id": "5b0fc42d86f7744a585f9105",
+        "name": "5b0fc42d86f7744a585f9105 Name"
+      },
+      "653e6760052c01c1c805532f": {
+        "id": "653e6760052c01c1c805532f",
+        "name": "653e6760052c01c1c805532f Name"
+      },
+      "65b8d6f5cdde2479cb2a3125": {
+        "id": "65b8d6f5cdde2479cb2a3125",
+        "name": "65b8d6f5cdde2479cb2a3125 Name"
+      },
+      "65cc8f81a9aac3e77d0cfd3e": {
+        "id": "65cc8f81a9aac3e77d0cfd3e",
+        "name": "65cc8f81a9aac3e77d0cfd3e Name"
+      },
+      "6733700029c367a3d40b02af": {
+        "id": "6733700029c367a3d40b02af",
+        "name": "6733700029c367a3d40b02af Name"
+      },
+      "68236e8153654e8c1200798a": {
+        "id": "68236e8153654e8c1200798a",
+        "name": "68236e8153654e8c1200798a Name"
+      },
+      "69af492a4819ea4ba10a69c5": {
+        "id": "69af492a4819ea4ba10a69c5",
+        "name": "69af492a4819ea4ba10a69c5 Name"
+      },
+      "6a294a5b5eb5f9a1700417b7": {
+        "id": "6a294a5b5eb5f9a1700417b7",
+        "name": "6a294a5b5eb5f9a1700417b7 Name"
+      }
+    },
+    "mobs": {
+      "bossKolontay": {
+        "id": "bossKolontay",
+        "name": "bossKolontay"
+      },
+      "sectantPriest": {
+        "id": "sectantPriest",
+        "name": "sectantPriest"
+      },
+      "sectantWarrior": {
+        "id": "sectantWarrior",
+        "name": "sectantWarrior"
+      },
+      "bossTagilla": {
+        "id": "bossTagilla",
+        "name": "bossTagilla"
+      },
+      "bossKilla": {
+        "id": "bossKilla",
+        "name": "bossKilla"
+      },
+      "PmcBot": {
+        "id": "PmcBot",
+        "name": "PmcBot"
+      },
+      "blackDivision": {
+        "id": "blackDivision",
+        "name": "blackDivision"
+      },
+      "vsRFSniper": {
+        "id": "vsRFSniper",
+        "name": "vsRFSniper"
+      },
+      "vsRF": {
+        "id": "vsRF",
+        "name": "vsRF"
+      },
+      "bossGluhar": {
+        "id": "bossGluhar",
+        "name": "bossGluhar"
+      },
+      "followerGluharAssault": {
+        "id": "followerGluharAssault",
+        "name": "followerGluharAssault"
+      },
+      "followerGluharSecurity": {
+        "id": "followerGluharSecurity",
+        "name": "followerGluharSecurity"
+      },
+      "followerGluharScout": {
+        "id": "followerGluharScout",
+        "name": "followerGluharScout"
+      },
+      "bossBully": {
+        "id": "bossBully",
+        "name": "bossBully"
+      },
+      "followerBully": {
+        "id": "followerBully",
+        "name": "followerBully"
+      },
+      "bossSanitar": {
+        "id": "bossSanitar",
+        "name": "bossSanitar"
+      },
+      "followerSanitar": {
+        "id": "followerSanitar",
+        "name": "followerSanitar"
+      },
+      "bossKnight": {
+        "id": "bossKnight",
+        "name": "bossKnight"
+      },
+      "ExUsec": {
+        "id": "ExUsec",
+        "name": "ExUsec"
+      },
+      "bossBullyBlackDiv": {
+        "id": "bossBullyBlackDiv",
+        "name": "bossBullyBlackDiv"
+      },
+      "followerBullyBlackDiv": {
+        "id": "followerBullyBlackDiv",
+        "name": "followerBullyBlackDiv"
+      },
+      "pmcBotBlackDiv": {
+        "id": "pmcBotBlackDiv",
+        "name": "pmcBotBlackDiv"
+      },
+      "bossWedge": {
+        "id": "bossWedge",
+        "name": "bossWedge"
+      },
+      "followerBigPipe": {
+        "id": "followerBigPipe",
+        "name": "followerBigPipe"
+      },
+      "followerBirdEye": {
+        "id": "followerBirdEye",
+        "name": "followerBirdEye"
+      },
+      "bossPartisan": {
+        "id": "bossPartisan",
+        "name": "bossPartisan"
+      },
+      "Sentry": {
+        "id": "Sentry",
+        "name": "Sentry"
+      },
+      "bossBoar": {
+        "id": "bossBoar",
+        "name": "bossBoar"
+      },
+      "followerBoar": {
+        "id": "followerBoar",
+        "name": "followerBoar"
+      },
+      "followerBoarClose1": {
+        "id": "followerBoarClose1",
+        "name": "followerBoarClose1"
+      },
+      "followerBoarClose2": {
+        "id": "followerBoarClose2",
+        "name": "followerBoarClose2"
+      },
+      "bossBoarSniper": {
+        "id": "bossBoarSniper",
+        "name": "bossBoarSniper"
+      },
+      "followerKolontayAssault": {
+        "id": "followerKolontayAssault",
+        "name": "followerKolontayAssault"
+      },
+      "followerKolontaySecurity": {
+        "id": "followerKolontaySecurity",
+        "name": "followerKolontaySecurity"
+      },
+      "bossTagillaAgro": {
+        "id": "bossTagillaAgro",
+        "name": "bossTagillaAgro"
+      },
+      "bossKillaAgro": {
+        "id": "bossKillaAgro",
+        "name": "bossKillaAgro"
+      },
+      "bossZryachiy": {
+        "id": "bossZryachiy",
+        "name": "bossZryachiy"
+      },
+      "exUsecFree": {
+        "id": "exUsecFree",
+        "name": "exUsecFree"
+      },
+      "bossKojaniy": {
+        "id": "bossKojaniy",
+        "name": "bossKojaniy"
+      },
+      "followerKojaniy": {
+        "id": "followerKojaniy",
+        "name": "followerKojaniy"
+      },
+      "bossWedgeLab": {
+        "id": "bossWedgeLab",
+        "name": "bossWedgeLab"
+      },
+      "followerWedgeLab": {
+        "id": "followerWedgeLab",
+        "name": "followerWedgeLab"
+      }
+    }
+  }
+}

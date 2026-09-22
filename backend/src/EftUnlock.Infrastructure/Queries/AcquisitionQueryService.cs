@@ -31,7 +31,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
                     x.TaskUnlock.Id.ToString(), x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                     x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
                         x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
-                    x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
+                    x.TaskUnlock.MinPlayerLevel > 0 ? x.TaskUnlock.MinPlayerLevel : null, x.TaskUnlock.WikiUrl),
                 Costs = x.Costs.OrderBy(c => EF.Functions.Collate(c.RequiredItem.Name, "C"))
                     .ThenBy(c => c.RequiredItemId).ThenBy(c => c.Id)
                     .Select(c => new AcquisitionRequirement(new ItemSummary(c.RequiredItem.Id.ToString(),
@@ -44,14 +44,14 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             .OrderBy(x => EF.Functions.Collate(x.ExternalCraftId, "C"))
             .Select(x => new
             {
-                x.Id, x.ExternalCraftId, x.OutputQuantity, x.StationLevel, x.DurationSeconds,
+                x.Id, x.ExternalCraftId, x.OutputQuantity, x.StationLevel, x.DurationSeconds, x.GameEditions,
                 Station = new HideoutStationSummary(x.HideoutStation.Id.ToString(),
                     x.HideoutStation.TarkovId, x.HideoutStation.Name),
                 QuestRoot = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(
                     x.TaskUnlock.Id.ToString(), x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                     x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
                         x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
-                    x.TaskUnlock.MinPlayerLevel, x.TaskUnlock.WikiUrl),
+                    x.TaskUnlock.MinPlayerLevel > 0 ? x.TaskUnlock.MinPlayerLevel : null, x.TaskUnlock.WikiUrl),
                 Inputs = x.Inputs.OrderBy(i => EF.Functions.Collate(i.RequiredItem.Name, "C"))
                     .ThenBy(i => i.RequiredItemId).ThenBy(i => i.Id)
                     .Select(i => new AcquisitionRequirement(new ItemSummary(i.RequiredItem.Id.ToString(),
@@ -67,7 +67,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
                 Task = new AcquisitionTaskSummary(x.Task.Id.ToString(), x.Task.TarkovId, x.Task.Name,
                     x.Task.Trader == null ? null : new TraderSummary(x.Task.Trader.Id.ToString(),
                         x.Task.Trader.TarkovId, x.Task.Trader.Name, x.Task.Trader.ImageUrl),
-                    x.Task.MinPlayerLevel, x.Task.WikiUrl)
+                    x.Task.MinPlayerLevel > 0 ? x.Task.MinPlayerLevel : null, x.Task.WikiUrl)
             }).ToArrayAsync(ct);
 
         var methods = new List<AcquisitionMethod>(offers.Length + crafts.Length + rewards.Length);
@@ -86,7 +86,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
                 x.Trader, x.MinTraderLevel, x.OutputQuantity, x.BuyLimit, x.RestockAmount, x.Costs)));
         methods.AddRange(crafts.Select(x => new CraftAcquisition("craft:" + x.ExternalCraftId,
             item.Id, item.Name, x.QuestRoot is not null, x.QuestRoot, x.ExternalCraftId, x.OutputQuantity,
-            x.Station, x.StationLevel, x.DurationSeconds, x.Inputs)));
+            x.Station, x.StationLevel, x.DurationSeconds, x.GameEditions, x.Inputs)));
         methods.AddRange(rewards.Where(x => x.RewardState == TaskItemRewardState.Finish)
             .OrderBy(x => x.Task.Name, StringComparer.Ordinal).ThenBy(x => x.Task.TarkovId, StringComparer.Ordinal)
             .ThenBy(x => x.Id)
