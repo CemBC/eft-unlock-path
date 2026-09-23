@@ -30,6 +30,25 @@ const search = async (term: string) => { fireEvent.change(screen.getByRole('sear
 const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 8; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
+  it('opens an accessible data-source popup and closes it with its button or Escape', () => {
+    render(<App />)
+    const helpButton = screen.getByRole('button', { name: 'About the data' })
+    helpButton.focus()
+    fireEvent.click(helpButton)
+    const dialog = screen.getByRole('dialog', { name: 'About EFT Unlock Path data' })
+    expect(dialog.textContent).toContain('structured game data provided through tarkov.dev')
+    expect(dialog.textContent).toContain('does not invent missing values')
+    const closeButton = screen.getByRole('button', { name: 'Close data information' })
+    expect(document.activeElement).toBe(closeButton)
+    fireEvent.click(closeButton)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(helpButton)
+
+    fireEvent.click(helpButton)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('states the supported game mode and disables unsupported PvE', () => {
     render(<App />)
     expect(screen.getByText('Regular PvP').getAttribute('aria-current')).toBe('true')

@@ -10,16 +10,17 @@ const quest = (id: string, depth: number, root = false): QuestGraphNode => ({ id
 const base = (nodes: AcquisitionPathResponse['nodes'], edges: AcquisitionPathResponse['edges'], method: AcquisitionMethod = sale): AcquisitionPathResponse => ({ item, acquisitionMethod: method, nodes, edges, metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 } })
 
 describe('toAcquisitionFlowGraph', () => {
-  it('renders a normal acquisition directly toward exactly one selected item without a fake quest', () => {
+  it('collapses a direct trader sale into exactly one final item node', () => {
     const result = base([
       { nodeType: 'TraderSale', id: 'acquisition:sale:1', dependencyDepth: 0, acquisition: sale },
       { nodeType: 'Item', id: 'item:1', dependencyDepth: 1, item },
       { nodeType: 'Item', id: 'item:1', dependencyDepth: 1, item },
     ], [{ id: 'edge:produce', fromNodeId: 'acquisition:sale:1', toNodeId: 'item:1', type: 'AcquisitionProducesItem', requiredStatuses: [] }])
     const flow = toAcquisitionFlowGraph(result)
+    expect(flow.nodes).toHaveLength(1)
     expect(flow.nodes.filter((node) => node.type === 'item')).toHaveLength(1)
     expect(flow.nodes.filter((node) => node.type === 'quest')).toHaveLength(0)
-    expect(flow.nodes.find((node) => node.type === 'acquisition')!.position.y).toBeLessThan(flow.nodes.find((node) => node.type === 'item')!.position.y)
+    expect(flow.edges).toHaveLength(0)
   })
 
   it('preserves branching, shared ancestors, status data, and deterministic vertical layers', () => {
@@ -43,10 +44,13 @@ describe('toAcquisitionFlowGraph', () => {
     const response = base(nodes, edges, gated)
     const first = toAcquisitionFlowGraph(response), second = toAcquisitionFlowGraph({ ...response, nodes: [...nodes].reverse(), edges: [...edges].reverse() })
     expect(first.nodes.filter((node) => node.id === 'quest:1')).toHaveLength(1)
+    expect(first.nodes.some((node) => node.id === 'acquisition:sale:gated')).toBe(false)
     expect(first.nodes.map(({ id, position }) => ({ id, position }))).toEqual(second.nodes.map(({ id, position }) => ({ id, position })))
     expect(first.edges.find((edge) => edge.id === 'a')?.data).toEqual({ semanticType: 'QuestPrerequisite', requiredStatuses: ['active'] })
     const y = (id: string) => first.nodes.find((node) => node.id === id)!.position.y
-    expect(y('quest:1')).toBeLessThan(y('quest:40')); expect(y('quest:40')).toBeLessThan(y('acquisition:sale:gated')); expect(y('acquisition:sale:gated')).toBeLessThan(y('item:1'))
+    expect(y('quest:1')).toBeLessThan(y('quest:40')); expect(y('quest:40')).toBeLessThan(y('item:1'))
+    expect(first.edges.find((edge) => edge.data?.semanticType === 'QuestUnlocksAcquisition')).toMatchObject({ source: 'quest:40', target: 'item:1', type: 'straight' })
+    expect(first.edges.every((edge) => edge.label === undefined)).toBe(true)
   })
 
   it('keeps reward and start-item edge semantics without inventing an acquisition node', () => {
@@ -55,9 +59,10 @@ describe('toAcquisitionFlowGraph', () => {
         ? { id: 'reward:1', type: 'QuestCompletionReward' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask: { id: '9', tarkovId: 'task-9', name: 'Reward quest', trader, minPlayerLevel: null, wikiUrl: null }, rewardState: 'Finish' as const, quantity: 1 }
         : { id: 'start:1', type: 'QuestStartItem' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask: { id: '9', tarkovId: 'task-9', name: 'Start quest', trader, minPlayerLevel: null, wikiUrl: null }, rewardState: 'Start' as const, quantity: 1 }
       const flow = toAcquisitionFlowGraph(base([{ nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: quest('9', 0, true), objectives: [], completionRewards: [], startItems: [] }, { nodeType: 'Item', id: 'item:1', dependencyDepth: 1, item }], [{ id: type, fromNodeId: 'quest:9', toNodeId: 'item:1', type, requiredStatuses: [] }], reward))
-      expect(flow.nodes.filter((node) => node.type === 'acquisition')).toHaveLength(0)
+      expect(flow.nodes).toHaveLength(2)
       expect(flow.edges[0]?.data?.semanticType).toBe(type)
-      expect(flow.edges[0]?.label).toBe(type === 'QuestRewardsItem' ? 'Quest reward' : 'Provided at quest start')
+      expect(flow.edges[0]?.label).toBeUndefined()
+      expect(flow.edges[0]?.type).toBe('straight')
     }
   })
 })

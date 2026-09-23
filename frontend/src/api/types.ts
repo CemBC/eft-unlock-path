@@ -55,7 +55,7 @@ export type AcquisitionMethodsResponse = { item: ItemSummary; summary: Acquisiti
 
 export type ObjectiveReference = { sourceId: string; name: string | null; resolved: boolean; item: ItemSummary | null }
 export type ObjectivePresentation = {
-  label: string | null; isPartial: boolean; count: number | null; optional: boolean | null; foundInRaid: boolean | null
+  label: string | null; instruction: string | null; isPartial: boolean; count: number | null; optional: boolean | null; foundInRaid: boolean | null
   shotType: string | null; distance: { compareMethod: string; value: number } | null; bodyParts: string[] | null
   items: ObjectiveReference[] | null; maps: ObjectiveReference[] | null; targets: ObjectiveReference[] | null; weapons: ObjectiveReference[] | null
   weaponModGroups: ObjectiveReference[][] | null; wearingGroups: ObjectiveReference[][] | null; notWearing: ObjectiveReference[] | null

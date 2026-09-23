@@ -21,7 +21,8 @@ Dialogue gates likewise remain unresolved; associated traders do not establish
 the required conversation action. Sale/barter loyalty belongs to the acquisition,
 never implicitly to the quest requirements.
 
-`presentation` contains a nullable safe action `label`, `isPartial`, numeric
+`presentation` contains a nullable safe action `label`, a nullable source-localized
+`instruction`, `isPartial`, numeric
 `count`, nullable `optional`/`foundInRaid`, `shotType`, `distance`
 (compareMethod/value), `bodyParts`, reference arrays `items`/`maps`/`targets`/
 `weapons`/`notWearing`, nested `weaponModGroups`/`wearingGroups`, and `zoneIds`.
@@ -30,7 +31,10 @@ Group nesting preserves source structure without inventing grouping semantics.
 `constraints[]` preserves secondary `{field,value}` JSON data; `sourceFields[]`
 and `unhandledFields[]` disclose presence and unsupported variants. Null/absent
 source fields can be distinguished through sourceFields/rawPayload; empty arrays,
-zero and false retain their actual values. A label is not a complete walkthrough.
+zero and false retain their actual values. Objectives are returned in their committed
+source order. The localized instruction is presentation context (for example, a broad
+"sell any items" target); it does not change objective semantics. A label is not a
+complete walkthrough.
 
 The new members are nullable/optional in compatibility clients; the current
 query populates them for every quest/objective. Present malformed members are

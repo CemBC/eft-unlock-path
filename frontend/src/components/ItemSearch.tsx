@@ -20,6 +20,16 @@ export function ItemSearch({ onSelect }: ItemSearchProps) {
   const [error, setError] = useState<ApiClientError | null>(null)
   const [retry, setRetry] = useState(0)
   const suppressSelectedItemSearch = useRef(false)
+  const searchSurface = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !searchSurface.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePointer)
+  }, [open])
 
   useEffect(() => {
     const search = query.trim()
@@ -61,11 +71,12 @@ export function ItemSearch({ onSelect }: ItemSearchProps) {
     setCategory(next); setOpen(true)
   }
 
-  return <section aria-labelledby="search-heading" className="search-surface">
+  return <section ref={searchSurface} aria-labelledby="search-heading" className="search-surface">
     <h2 id="search-heading" className="sr-only">Find an item</h2>
     <div className="category-strip" role="group" aria-label="Item category">
-      <button type="button" aria-pressed={category === null} className={category === null ? 'active' : ''} onClick={() => chooseCategory(null)}>All</button>
-      {categories.map((value) => <button type="button" key={value} aria-pressed={category === value} className={category === value ? 'active' : ''} onClick={() => chooseCategory(value)}>{categoryLabel(value)}</button>)}
+      <div className="category-options"><button type="button" aria-pressed={category === null} className={category === null ? 'active' : ''} onClick={() => chooseCategory(null)}>All</button>
+        {categories.map((value) => <button type="button" key={value} aria-pressed={category === value} className={category === value ? 'active' : ''} onClick={() => chooseCategory(value)}>{categoryLabel(value)}</button>)}</div>
+      {category !== null && <button type="button" className="category-reset" aria-label="Reset category filter" title="Show all categories" onClick={() => chooseCategory(null)}>×</button>}
     </div>
     <div className="search-input-wrap">
       <label htmlFor="item-search" className="sr-only">Item name</label><span className="search-icon" aria-hidden="true">⌕</span>

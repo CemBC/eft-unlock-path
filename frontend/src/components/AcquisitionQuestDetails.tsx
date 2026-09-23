@@ -1,109 +1,144 @@
-import type { AcquisitionPathResponse, ItemSummary, QuestAcquisitionGraphNode, TaskObjectiveSummary } from '../api/types'
+import type { AcquisitionPathResponse, ObjectivePresentation, ObjectiveReference, QuestAcquisitionGraphNode, TaskObjectiveSummary } from '../api/types'
 import { minimumPlayerLevel, traderRequirementLabel } from './acquisitionPresentation'
+import { LoyaltyLevelIcon } from './LoyaltyLevelIcon'
 
 function safeWikiUrl(value: string | null): string | null {
   if (!value) return null
   try { const url = new URL(value); return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null } catch { return null }
 }
 
-const objectiveLabels: Record<string, string> = {
-  shoot: 'Eliminate targets', findItem: 'Find an item', findQuestItem: 'Find a quest item', giveItem: 'Hand over an item', giveQuestItem: 'Hand over a quest item',
-  visit: 'Visit a location', extract: 'Extract or survive', plantItem: 'Plant or place an item', taskStatus: 'Reach a quest status', traderLevel: 'Reach trader loyalty', traderStanding: 'Reach trader reputation',
-}
-const statusLabels: Record<string, string> = { complete: 'Completed', active: 'Started', failed: 'Failed' }
-
-function displayValue(value: unknown): string | null {
-  if (typeof value === 'string' && value.trim()) return value
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join(', ')
-  return null
+const statusLabels: Record<string, string> = { active: 'Started', failed: 'Failed' }
+const broadItemSetThreshold = 100
+const fallbackObjectiveLabels: Record<string, string> = {
+  shoot: 'Eliminate targets', findItem: 'Find the required item', findQuestItem: 'Find the required quest item', giveItem: 'Hand over the required item', giveQuestItem: 'Hand over the required quest item',
+  visit: 'Visit the required location', extract: 'Extract successfully', plantItem: 'Plant the required item', plantQuestItem: 'Plant the required quest item', mark: 'Mark the required location',
+  buildWeapon: 'Build the required weapon', useItem: 'Use the required item', sellItem: 'Sell the required item', skill: 'Reach the required skill level', experience: 'Gain the required experience',
 }
 
-function Objective({ objective, items }: { objective: TaskObjectiveSummary; items: Map<string, ItemSummary> }) {
-  const payload = typeof objective.rawPayload === 'object' && objective.rawPayload !== null && !Array.isArray(objective.rawPayload) ? objective.rawPayload as Record<string, unknown> : null
-  const rawDescription = displayValue(payload?.description) ?? displayValue(payload?.name)
-  const description = rawDescription && !/^[a-f0-9]{24}$/i.test(rawDescription) ? rawDescription : null
-  const count = typeof payload?.count === 'number' ? payload.count : null
-  const referencedIds = Array.isArray(payload?.items) ? payload.items.filter((value): value is string => typeof value === 'string') : typeof payload?.questItem === 'string' ? [payload.questItem] : []
-  const objectiveItems = new Map(objective.referencedItems.map((item) => [item.tarkovId, item]))
-  const names = referencedIds.map((id) => objectiveItems.get(id)?.name ?? items.get(id)?.name).filter((name): name is string => Boolean(name))
-  const itemText = names.length ? names.join(' or ') : referencedIds.length === 1 ? 'the referenced item' : referencedIds.length > 1 ? 'a qualifying item' : 'the required item'
-  const targets = displayValue(payload?.targetNames)
-  const distance = typeof payload?.distance === 'object' && payload.distance !== null && !Array.isArray(payload.distance) ? payload.distance as Record<string, unknown> : null
-  const summary = (() => {
-    if (objective.type === 'giveItem' || objective.type === 'giveQuestItem') return `Hand over ${count ?? ''}${count !== null ? ' × ' : ''}${itemText}`
-    if (objective.type === 'findItem' || objective.type === 'findQuestItem') return `Find ${count ?? ''}${count !== null ? ' × ' : ''}${itemText}`
-    if (objective.type === 'plantItem' || objective.type === 'plantQuestItem') return `Plant ${count ?? ''}${count !== null ? ' × ' : ''}${itemText}`
-    if (objective.type === 'shoot') return `Eliminate ${count ?? ''}${count !== null ? ' × ' : ''}${targets ?? 'target'}${distance && typeof distance.value === 'number' ? ` from ${displayValue(distance.compareMethod) ?? '>='} ${distance.value} m` : ''}`
-    if (objective.type === 'extract') return `Extract successfully${count && count > 1 ? ` ${count} times` : ''}`
-    if (objective.type === 'visit') return 'Visit the required location'
-    return null
+function names(values: ObjectiveReference[] | null): string[] {
+  return (values ?? []).flatMap((value) => value.resolved && value.name ? [value.name] : [])
+}
+
+function isBroadItemSet(objective: TaskObjectiveSummary, presentation: ObjectivePresentation): boolean {
+  const itemCount = presentation.items?.length ?? 0
+  return itemCount >= broadItemSetThreshold || (objective.type === 'sellItem' && itemCount !== 1 && /\bany items?\b/i.test(presentation.instruction ?? ''))
+}
+
+function itemInstruction(objective: TaskObjectiveSummary, presentation: ObjectivePresentation): string | null {
+  const type = objective.type
+  const verbs: Record<string, string> = { plantItem: 'Plant', plantQuestItem: 'Plant', giveItem: 'Hand over', giveQuestItem: 'Hand over', findItem: 'Find', findQuestItem: 'Find', useItem: 'Use', sellItem: 'Sell' }
+  const verb = verbs[type]
+  if (!verb) return null
+  const broadItemSet = isBroadItemSet(objective, presentation)
+  if (broadItemSet) {
+    const instruction = presentation.instruction ?? `${verb} any items`
+    return presentation.count === null ? instruction : instruction.replace(/\bany items\b/i, `any ${presentation.count.toLocaleString('en-US')} items`)
+  }
+  const itemNames = names(presentation.items)
+  const resolvedNames = itemNames.length ? itemNames : objective.referencedItems.map((item) => item.name)
+  const subject = resolvedNames.length ? resolvedNames.join(' or ') : 'the required item'
+  return `${verb} ${presentation.count === null ? '' : `${presentation.count.toLocaleString('en-US')} × `}${subject}`
+}
+
+function localizedInstruction(objective: TaskObjectiveSummary, presentation: ObjectivePresentation): string | null {
+  const instruction = presentation.instruction?.trim()
+  if (!instruction) return null
+  if (!isBroadItemSet(objective, presentation) || presentation.count === null) return instruction
+  return instruction.replace(/\bany items\b/i, `any ${presentation.count.toLocaleString('en-US')} items`)
+}
+
+function uniqueObjectives(objectives: TaskObjectiveSummary[]): TaskObjectiveSummary[] {
+  const seenSourceIds = new Set<string>()
+  return objectives.filter((objective) => {
+    const sourceId = objective.objectiveId.trim()
+    if (!sourceId) return true
+    if (seenSourceIds.has(sourceId)) return false
+    seenSourceIds.add(sourceId)
+    return true
+  })
+}
+
+function distanceValue(presentation: ObjectivePresentation): string | null {
+  if (!presentation.distance || presentation.distance.value <= 0) return null
+  const value = `${presentation.distance.value.toLocaleString('en-US')}m`
+  const formatted: Record<string, string> = { '>=': `${value}+`, '>': `>${value}`, '<=': `≤${value}`, '<': `<${value}`, '=': value, '==': value }
+  return formatted[presentation.distance.compareMethod] ?? value
+}
+
+function HighlightedPrimary({ text, count }: { text: string; count: number | null }) {
+  if (count === null) return <strong>{text}</strong>
+  const quantity = count.toLocaleString('en-US')
+  const index = text.indexOf(quantity)
+  if (index < 0) return <strong>{text}</strong>
+  return <strong>{text.slice(0, index)}<span className="quantity-value">{quantity}</span>{text.slice(index + quantity.length)}</strong>
+}
+
+function Objective({ objective }: { objective: TaskObjectiveSummary }) {
+  const presentation = objective.presentation
+  if (!presentation) return <li className="objective-card"><strong>{fallbackObjectiveLabels[objective.type] ?? 'Complete this quest objective'}</strong></li>
+  const targetNames = names(presentation.targets)
+  const mapNames = names(presentation.maps)
+  const allowedWeapons = (presentation.weapons ?? []).filter((reference) => reference.resolved && reference.name)
+  const broadItemSet = isBroadItemSet(objective, presentation)
+  const primary = localizedInstruction(objective, presentation) ?? (() => {
+    if (objective.type === 'shoot') {
+      const action = presentation.shotType === 'hit' ? 'Hit' : 'Eliminate'
+      const target = targetNames.length === 1 ? targetNames[0] : 'targets'
+      return `${action} ${presentation.count === null ? '' : `${presentation.count.toLocaleString('en-US')} `}${target}`
+    }
+    if (objective.type === 'extract') return `Extract successfully${presentation.count !== null && presentation.count > 1 ? ` ${presentation.count.toLocaleString('en-US')} times` : ''}`
+    return itemInstruction(objective, presentation) ?? presentation.label ?? fallbackObjectiveLabels[objective.type] ?? 'Complete this quest objective'
   })()
-  const fields = payload ? [
-    ['Target', payload.targetNames ?? payload.target], ['Location', payload.location], ['Found in raid', payload.foundInRaid], ['Required status', payload.statuses ?? payload.taskStatus], ['Optional', payload.optional],
-  ].flatMap(([label, value]) => { const text = displayValue(value); return text === null ? [] : [[String(label), text]] }) : []
+  const specificReferences = broadItemSet ? [] : presentation.items ?? []
+  const hasItemTarget = ['plantItem', 'plantQuestItem', 'giveItem', 'giveQuestItem', 'findItem', 'findQuestItem', 'useItem', 'sellItem'].includes(objective.type)
+  const picturedItems = specificReferences
+    .flatMap((reference) => reference.item ? [reference.item] : [])
+    .concat(!hasItemTarget || broadItemSet || specificReferences.some((reference) => reference.item) ? [] : objective.referencedItems)
+    .filter((item, index, values) => values.findIndex((candidate) => candidate.id === item.id) === index)
   return <li className="objective-card">
-    <strong>{objectiveLabels[objective.type] ?? objective.type.replace(/([a-z])([A-Z])/g, '$1 $2')}</strong>
-    <p>{description ?? summary ?? 'Complete this source-defined objective.'}</p>
-    {fields.length > 0 && <dl>{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-    <details><summary>Source objective details</summary><pre>{JSON.stringify(objective.rawPayload, null, 2)}</pre></details>
+    <div className="objective-primary">{picturedItems.map((item) => item.iconUrl && <img src={item.iconUrl} alt="" key={item.id} />)}<HighlightedPrimary text={primary} count={presentation.count} /></div>
+    {(mapNames.length > 0 || targetNames.length > 1 || distanceValue(presentation) || allowedWeapons.length > 0 || (presentation.weaponModGroups ?? []).some((group) => names(group).length > 0) || Boolean(presentation.bodyParts?.length)) && <div className="objective-qualifiers">
+      {mapNames.length > 0 && <div className="objective-locations"><span>On </span>{mapNames.map((name, index) => <span key={`${name}:${index}`}>{index > 0 && <span className="location-separator" aria-hidden="true"> · </span>}<span className="location-value">{name}</span></span>)}</div>}
+      {targetNames.length > 1 && <span>Targets: {targetNames.join(', ')}</span>}
+      {distanceValue(presentation) && <span>Distance: <b className="distance-value">{distanceValue(presentation)}</b></span>}
+      {allowedWeapons.length > 0 && <div className="allowed-weapons"><strong>Allowed weapons <span className="quantity-value">({allowedWeapons.length})</span></strong><ul className="allowed-weapon-list">{allowedWeapons.map((weapon) => <li key={weapon.sourceId}>{weapon.item?.iconUrl && <img src={weapon.item.iconUrl} alt="" />}<span>{weapon.name}</span></li>)}</ul></div>}
+      {(presentation.weaponModGroups ?? []).map((group, index) => { const groupNames = names(group); return groupNames.length ? <span key={index}><b>Required attachment:</b> {groupNames.join(' or ')}</span> : null })}
+      {presentation.bodyParts && presentation.bodyParts.length > 0 && <span>Target: {presentation.bodyParts.join(', ')}</span>}
+    </div>}
   </li>
 }
 
-function AcquisitionContext({ result, questId }: { result: AcquisitionPathResponse; questId: string }) {
-  const method = result.acquisitionMethod
-  const sourceTask = method.type === 'QuestCompletionReward' || method.type === 'QuestStartItem' ? method.sourceTask : method.taskUnlock
-  if (sourceTask?.id !== questId) return null
-  const item = <span className="context-item">{result.item.iconUrl && <img src={result.item.iconUrl} alt="" />}<b>{method.itemName}</b></span>
-  if (method.type === 'QuestCompletionReward') return <section className="quest-context-card reward"><strong>Quest completion reward</strong><p>Completing {method.sourceTask.name} rewards {method.quantity} × {item}.</p></section>
-  if (method.type === 'QuestStartItem') return <section className="quest-context-card start"><strong>Provided at quest start</strong><p>{item} is provided when {method.sourceTask.name} starts. Quantity: {method.quantity}.</p></section>
-  if (method.type === 'TraderSale') return <section className="quest-context-card"><strong>Unlocks purchase</strong><p>Completing {sourceTask.name} unlocks {method.itemName} for purchase from {method.trader.name} LL{method.minTraderLevel}.</p></section>
-  if (method.type === 'TraderBarter') return <section className="quest-context-card"><strong>Unlocks barter</strong><p>Completing {sourceTask.name} unlocks this barter from {method.trader.name} LL{method.minTraderLevel}. The barter costs remain separate requirements.</p></section>
-  return <section className="quest-context-card"><strong>Unlocks craft</strong><p>Completing {sourceTask.name} unlocks this craft at {method.station.name} level {method.stationLevel}.</p></section>
-}
-
-function ItemGrants({ title, empty, values }: { title: string; empty: string; values: QuestAcquisitionGraphNode['completionRewards'] }) {
-  return <section><h3>{title} <span className="section-count">{values.length}</span></h3>
-    {values.length === 0 ? <p className="quiet">{empty}</p> : <ul className="quest-item-list">{values.map((grant, index) => <li key={`${grant.item.id}:${index}`}>
-      {grant.item.iconUrl && <img src={grant.item.iconUrl} alt="" />}<span><strong>{grant.item.name}</strong><small>{grant.quantity} ×</small></span>
-    </li>)}</ul>}
-  </section>
+function ItemGrants({ title, values }: { title: string; values: QuestAcquisitionGraphNode['completionRewards'] }) {
+  if (values.length === 0) return null
+  return <section><h3>{title}</h3><ul className="quest-item-list">{values.map((grant, index) => <li key={`${grant.item.id}:${index}`}>
+    {grant.item.iconUrl && <img src={grant.item.iconUrl} alt="" />}<span><strong><span className="quantity-value">{grant.quantity.toLocaleString('en-US')}</span> × {grant.item.name}</strong></span>
+  </li>)}</ul></section>
 }
 
 export function AcquisitionQuestDetails({ node, result, onClose }: { node: QuestAcquisitionGraphNode | undefined; result: AcquisitionPathResponse; onClose: () => void }) {
   const quest = node?.quest
-  const nodes = new Map(result.nodes.map((item) => [item.id, item]))
+  const graphNodes = new Map(result.nodes.map((item) => [item.id, item]))
   const prerequisites = node ? result.edges.filter((edge) => edge.type === 'QuestPrerequisite' && edge.toNodeId === node.id) : []
   const wikiUrl = safeWikiUrl(quest?.wikiUrl ?? null)
   const level = minimumPlayerLevel(quest?.minPlayerLevel ?? null)
-  const itemLookup = new Map<string, ItemSummary>([[result.item.tarkovId, result.item]])
-  const method = result.acquisitionMethod
-  if (method.type === 'TraderSale') itemLookup.set(method.currencyItem.tarkovId, method.currencyItem)
-  if (method.type === 'TraderBarter') method.costs.forEach((cost) => itemLookup.set(cost.item.tarkovId, cost.item))
-  if (method.type === 'Craft') method.inputs.forEach((input) => itemLookup.set(input.item.tarkovId, input.item))
+  const presentedTraderRequirements = node?.requirements?.traderRequirements ?? []
+  const traderRequirements = quest ? (presentedTraderRequirements.length ? presentedTraderRequirements : quest.traderRequirements.map((source) => ({ source, label: null }))) : []
+  const objectives = uniqueObjectives(node?.objectives ?? [])
   return <aside className="quest-details acquisition-details" aria-label="Quest details" aria-live="polite">
     {!node || !quest ? <><h2>Quest details</h2><p className="quiet">Select a quest node to pin its requirements and objectives here.</p></> : <>
       <div className="detail-heading"><div><p className="eyebrow">Quest guide</p><h2>{quest.name}</h2></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close quest details">×</button></div>
-      <AcquisitionContext result={result} questId={quest.id} />
-      <section className="quest-overview" aria-labelledby="quest-overview-heading"><h3 id="quest-overview-heading">Overview</h3><dl><div><dt>Trader / giver</dt><dd className="quest-trader">{quest.trader?.imageUrl && <img src={quest.trader.imageUrl} alt="" />}{quest.trader?.name ?? 'Not listed'}</dd></div><div><dt>Minimum player level</dt><dd>{level ?? 'Not specified by the structured source'}</dd></div></dl></section>
+      {(quest.trader || level) && <section className="quest-overview" aria-labelledby="quest-overview-heading"><h3 id="quest-overview-heading">Overview</h3><dl>
+        {quest.trader && <div><dt>Trader / giver</dt><dd className="quest-trader">{quest.trader.imageUrl && <img src={quest.trader.imageUrl} alt="" />}{quest.trader.name}</dd></div>}
+        {level && <div><dt>Minimum player level</dt><dd className="level-value">{level}</dd></div>}
+      </dl></section>}
 
-      <section aria-labelledby="trader-requirements-heading"><h3 id="trader-requirements-heading">Trader requirements <span className="section-count">{quest.traderRequirements.length}</span></h3>
-        {quest.traderRequirements.length === 0 ? <p className="quiet">No trader requirements listed.</p> : <ul className="requirement-list">{quest.traderRequirements.map((requirement, index) => <li key={requirement.sourceRequirementId ?? index}><strong>{requirement.trader.name}</strong><span>{traderRequirementLabel(requirement.type)} {requirement.compareMethod} {requirement.value}</span></li>)}</ul>}
-      </section>
+      {traderRequirements.length > 0 && <section aria-labelledby="trader-requirements-heading"><h3 id="trader-requirements-heading">Trader requirements</h3><ul className="requirement-list trader-requirement-list">{traderRequirements.map((requirement, index) => <li key={requirement.source.sourceRequirementId ?? index}>{requirement.source.trader.imageUrl && <img src={requirement.source.trader.imageUrl} alt="" />}<strong>{requirement.source.trader.name}</strong>{requirement.source.type === 'level' && requirement.source.value > 0 ? <LoyaltyLevelIcon level={requirement.source.value} /> : <span>{traderRequirementLabel(requirement.source.type)} {requirement.source.compareMethod} {requirement.source.value}</span>}</li>)}</ul></section>}
 
-      <section aria-labelledby="prerequisites-heading"><h3 id="prerequisites-heading">Prerequisite quests <span className="section-count">{prerequisites.length}</span></h3>
-        {prerequisites.length === 0 ? <p className="quiet">No explicit prerequisite quests in this path.</p> : <ul className="requirement-list">{prerequisites.map((edge) => { const source = nodes.get(edge.fromNodeId); return <li key={edge.id}><strong>{source?.nodeType === 'Quest' ? source.quest.name : edge.fromNodeId}</strong><span>{edge.requiredStatuses.length ? edge.requiredStatuses.map((status) => statusLabels[status.toLowerCase()] ?? status).join(' or ') : 'No status supplied'}</span></li> })}</ul>}
-      </section>
+      {prerequisites.length > 0 && <section aria-labelledby="prerequisites-heading"><h3 id="prerequisites-heading">Prerequisite quests</h3><ul className="requirement-list">{prerequisites.map((edge) => { const source = graphNodes.get(edge.fromNodeId); const complete = edge.requiredStatuses.some((status) => status.toLowerCase() === 'complete'); const otherStatuses = edge.requiredStatuses.filter((status) => status.toLowerCase() !== 'complete'); return <li key={edge.id}><strong>{source?.nodeType === 'Quest' ? source.quest.name : 'Prerequisite quest'}</strong>{complete && <span className="prerequisite-check" aria-label="Completed" title="Completed">✓</span>}{otherStatuses.length > 0 && <span>{otherStatuses.map((status) => statusLabels[status.toLowerCase()] ?? status).join(' or ')}</span>}</li> })}</ul></section>}
 
-      <section aria-labelledby="additional-gates-heading"><h3 id="additional-gates-heading">Additional availability gates <span className="section-count">{quest.additionalRequirements.globalVariableRequirements.length + quest.additionalRequirements.dialogueRequirements.length}</span></h3><p className="quiet">These conditions are separate from prerequisite quests.</p>
-        {!quest.additionalRequirements.hasAdditionalGates && <p className="quiet">No additional gates listed.</p>}
-        {quest.additionalRequirements.globalVariableRequirements.map((gate) => <article className="gate-detail" key={gate.sourceConditionId}><h4>Game-state condition</h4><p>A source-defined condition must satisfy <b>{gate.compareMethod} {gate.value}</b>. Its gameplay meaning is not defined by the structured data.</p><details><summary>Source condition details</summary><dl><dt>Condition ID</dt><dd><code>{gate.sourceConditionId}</code></dd><dt>Variable ID</dt><dd><code>{gate.variableId}</code></dd></dl></details></article>)}
-        {quest.additionalRequirements.dialogueRequirements.map((gate) => <article className="gate-detail" key={gate.sourceConditionId}><h4>Dialogue condition</h4>{gate.traders.length ? <p>Associated trader{gate.traders.length === 1 ? '' : 's'}: <b>{gate.traders.map((trader) => trader.name).join(', ')}</b></p> : <p>A dialogue condition is required; no trader reference is listed.</p>}<details><summary>Source condition details</summary><code>{gate.sourceConditionId}</code></details></article>)}
-      </section>
-
-      <section aria-labelledby="objectives-heading"><h3 id="objectives-heading">Objectives <span className="section-count">{node.objectives.length}</span></h3>{node.objectives.length ? <ul className="objective-list">{node.objectives.map((objective) => <Objective objective={objective} items={itemLookup} key={objective.objectiveId} />)}</ul> : <p className="quiet">No objectives listed.</p>}</section>
-      <ItemGrants title="Rewards" empty="No item completion rewards listed." values={node.completionRewards} />
-      <ItemGrants title="Initial equipment" empty="No items are explicitly provided at quest start." values={node.startItems} />
+      {objectives.length > 0 && <section aria-labelledby="objectives-heading"><h3 id="objectives-heading">Objectives</h3><ul className="objective-list">{objectives.map((objective, index) => <Objective objective={objective} key={objective.objectiveId || index} />)}</ul></section>}
+      <ItemGrants title="Rewards" values={node.completionRewards} />
+      <ItemGrants title="Initial equipment" values={node.startItems} />
       {wikiUrl && <p className="wiki-action"><a href={wikiUrl} target="_blank" rel="noopener noreferrer">Open quest wiki <span aria-hidden="true">↗</span></a></p>}
     </>}
   </aside>

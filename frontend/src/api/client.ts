@@ -56,7 +56,7 @@ const isAcquisitionMethod = (value: unknown): value is AcquisitionMethod => {
 }
 const isAcquisitionMethodsResponse = (value: unknown): value is AcquisitionMethodsResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.summary) && isNumber(value.summary.acquisitionMethodCount) && isNumber(value.summary.questPathCount) && arrayOf(value.acquisitionMethods, isAcquisitionMethod)
 const isObjectiveReference = (value: unknown): boolean => isRecord(value) && isString(value.sourceId) && nullable(value.name, isString) && isBoolean(value.resolved) && nullable(value.item, isItemSummary)
-const isPresentation = (value: unknown): boolean => isRecord(value) && nullable(value.label, isString) && isBoolean(value.isPartial)
+const isPresentation = (value: unknown): boolean => isRecord(value) && nullable(value.label, isString) && nullable(value.instruction, isString) && isBoolean(value.isPartial)
   && nullable(value.count, isNumber) && nullable(value.optional, isBoolean) && nullable(value.foundInRaid, isBoolean) && nullable(value.shotType, isString)
   && (value.distance === null || (isRecord(value.distance) && isString(value.distance.compareMethod) && isNumber(value.distance.value)))
   && ['items', 'maps', 'targets', 'weapons', 'notWearing'].every((key) => value[key] === null || (Array.isArray(value[key]) && value[key].every(isObjectiveReference)))
@@ -94,8 +94,13 @@ function normalizeAcquisitionPath(value: unknown): unknown {
   if (!isRecord(value) || !Array.isArray(value.nodes)) return value
   return { ...value, nodes: value.nodes.map((candidate) => {
     if (!isRecord(candidate) || candidate.nodeType !== 'Quest') return candidate
-    const objectives = Array.isArray(candidate.objectives) ? candidate.objectives.map((objective) =>
-      isRecord(objective) && !('referencedItems' in objective) ? { ...objective, referencedItems: [] } : objective) : candidate.objectives
+    const objectives = Array.isArray(candidate.objectives) ? candidate.objectives.map((objective) => {
+      if (!isRecord(objective)) return objective
+      const normalized = !('referencedItems' in objective) ? { ...objective, referencedItems: [] } : objective
+      return isRecord(normalized.presentation) && !('instruction' in normalized.presentation)
+        ? { ...normalized, presentation: { ...normalized.presentation, instruction: null } }
+        : normalized
+    }) : candidate.objectives
     return {
       ...candidate,
       objectives,

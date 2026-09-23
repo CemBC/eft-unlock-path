@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiClientError, getAcquisitionMethods, getAcquisitionPath } from './api/client'
 import { errorMessage } from './api/errorMessage'
 import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry } from './api/types'
 import { AcquisitionGraph } from './components/AcquisitionGraph'
 import { AcquisitionMethodDetails, AcquisitionMethodSelector } from './components/AcquisitionMethodSelector'
+import { DataInfoDialog } from './components/DataInfoDialog'
 import { ItemSearch } from './components/ItemSearch'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
@@ -23,6 +24,8 @@ export default function App() {
   const [graphLoading, setGraphLoading] = useState(false)
   const [graphError, setGraphError] = useState<ApiClientError | null>(null)
   const [graphRetry, setGraphRetry] = useState(0)
+  const [dataInfoOpen, setDataInfoOpen] = useState(false)
+  const closeDataInfo = useCallback(() => setDataInfoOpen(false), [])
 
   useEffect(() => {
     if (!item) return
@@ -66,7 +69,7 @@ export default function App() {
   const selectedMethod = methods.find((method) => method.id === selectedMethodId)
 
   return <main className="app-shell">
-    <header className="top-bar"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
+    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
     <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading}>
       {!item && <div className="entrance-state" role="status"><p>Select an item above to map its acquisition paths.</p></div>}
       {item && <>
@@ -85,5 +88,6 @@ export default function App() {
         {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
       </>}
     </section>
+    {dataInfoOpen && <DataInfoDialog onClose={closeDataInfo} />}
   </main>
 }

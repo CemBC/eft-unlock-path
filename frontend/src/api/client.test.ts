@@ -51,7 +51,7 @@ describe('typed API client', () => {
     const quest = asRecord((asRecord(response).nodes as unknown[])[0])
     const objective = asRecord((quest.objectives as unknown[])[0])
     objective.presentation = {
-      label: 'Plant items', isPartial: true, count: 1, optional: false, foundInRaid: false,
+      label: 'Plant items', instruction: 'Plant 1 × Toolset', isPartial: true, count: 1, optional: false, foundInRaid: false,
       shotType: null, distance: null, bodyParts: null, items: [{ sourceId: 'item', name: 'Toolset', resolved: true, item: ammunitionCasePath.item }],
       maps: [{ sourceId: 'unknown-map', name: null, resolved: false, item: null }], targets: null, weapons: null,
       weaponModGroups: null, wearingGroups: null, notWearing: null, zoneIds: [], constraints: [], sourceFields: ['count'], unhandledFields: [],
@@ -159,7 +159,8 @@ describe('typed API client', () => {
     vi.stubGlobal('fetch', fetchMock)
     const controller = new AbortController()
     await expect(searchItems('M80 & case', controller.signal, 'ammo')).resolves.toEqual({ items: [categorized], categories: ['ammo', 'barter'] })
-    expect(fetchMock).toHaveBeenCalledWith('/api/items?search=M80+%26+case&limit=20&category=ammo', expect.objectContaining({ method: 'GET', signal: controller.signal }))
+    expect(fetchMock.mock.calls[0]![0].toString()).toMatch(/\/api\/items\?search=M80\+%26\+case&limit=20&category=ammo$/)
+    expect(fetchMock.mock.calls[0]![1]).toEqual(expect.objectContaining({ method: 'GET', signal: controller.signal }))
     expect(fetchMock.mock.calls[0]![1].headers.Accept).toContain('application/problem+json')
   })
 
@@ -172,7 +173,7 @@ describe('typed API client', () => {
     await getUnlockOptions(item.id)
     const graph = await getUnlockPath(item.id, option.offerId)
     expect(graph.offer.id).toBe('987')
-    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+    expect(fetchMock.mock.calls.map((call) => call[0].toString().replace(/^https?:\/\/[^/]+/, ''))).toEqual([
       '/api/items/12/unlock-options',
       '/api/items/12/unlock-path?offerId=987',
     ])
@@ -214,7 +215,7 @@ describe('typed API client', () => {
     vi.stubGlobal('fetch', fetchMock)
     await expect(getAcquisitionMethods(item.id)).resolves.toMatchObject({ acquisitionMethods: [{ type: 'TraderSale' }] })
     await expect(getAcquisitionPath(item.id, method.id)).resolves.toMatchObject({ acquisitionMethod: { id: method.id } })
-    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual(['/api/items/12/acquisition-methods', '/api/items/12/acquisition-path?methodId=sale%3Av1%3Aopaque'])
+    expect(fetchMock.mock.calls.map((call) => call[0].toString().replace(/^https?:\/\/[^/]+/, ''))).toEqual(['/api/items/12/acquisition-methods', '/api/items/12/acquisition-path?methodId=sale%3Av1%3Aopaque'])
   })
 
   it('rejects malformed polymorphic acquisition payloads', async () => {

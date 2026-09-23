@@ -32,10 +32,47 @@ internal static class ObjectiveReferenceCatalog
             .ToDictionary(x => x.Key, x => x.ToDictionary(y => y.SourceId, y => y.Name!, StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
+    public static async Task<Dictionary<(string TaskSourceId, string ObjectiveId), ObjectiveMetadata>> LoadObjectiveMetadataAsync(
+        UnlockDbContext db, string[] objectiveIds, CancellationToken ct)
+    {
+        if (objectiveIds.Length == 0) return [];
+        var rows = await db.Database.SqlQuery<ObjectiveMetadataRow>($"""
+            WITH source AS (
+                SELECT "Payload" FROM "SourceSnapshots"
+                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/tasks'
+                ORDER BY "Id" DESC LIMIT 1
+            ), locale AS (
+                SELECT "Payload" FROM "SourceSnapshots"
+                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/tasks_en'
+                ORDER BY "Id" DESC LIMIT 1
+            )
+            SELECT task.key AS "TaskSourceId", objective.value ->> 'id' AS "ObjectiveId",
+                   (objective.ordinality - 1)::integer AS "SourceOrder",
+                   locale."Payload" -> 'data' ->> (objective.value ->> 'description') AS "Instruction"
+            FROM source
+            CROSS JOIN LATERAL jsonb_each(source."Payload" -> 'data' -> 'tasks') AS task
+            CROSS JOIN LATERAL jsonb_array_elements(task.value -> 'objectives') WITH ORDINALITY AS objective(value, ordinality)
+            LEFT JOIN locale ON true
+            WHERE objective.value ->> 'id' = ANY({objectiveIds})
+            """).ToArrayAsync(ct);
+        return rows.ToDictionary(x => (x.TaskSourceId, x.ObjectiveId), x => new ObjectiveMetadata(
+            x.SourceOrder, QuestPresentation.IsDisplayName(x.Instruction, x.ObjectiveId) ? x.Instruction : null));
+    }
+
     public sealed class ReferenceNameRow
     {
         public required string Kind { get; set; }
         public required string SourceId { get; set; }
         public string? Name { get; set; }
     }
+
+    public sealed class ObjectiveMetadataRow
+    {
+        public required string TaskSourceId { get; set; }
+        public required string ObjectiveId { get; set; }
+        public int SourceOrder { get; set; }
+        public string? Instruction { get; set; }
+    }
+
+    public sealed record ObjectiveMetadata(int SourceOrder, string? Instruction);
 }

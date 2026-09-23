@@ -240,15 +240,24 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             .ToDictionaryAsync(x => x.TarkovId, StringComparer.Ordinal, ct);
         var referenceNames = await ObjectiveReferenceCatalog.LoadAsync(db,
             parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(), ct);
+        var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db,
+            parsedObjectives.Select(x => x.ObjectiveId).Distinct(StringComparer.Ordinal).ToArray(), ct);
         referenceNames.TryGetValue("maps", out var mapNames);
         referenceNames.TryGetValue("mobs", out var targetNames);
         var requirementsByTask = requirements.ToLookup(x => x.TaskId, x => x.Requirement);
         var globalsByTask = globals.ToLookup(x => x.TaskId, x => x.Gate);
         var dialoguesByTask = dialogues.ToLookup(x => x.TaskId, x => new DialogueGate(x.SourceConditionId, x.Traders));
-        var objectivesByTask = parsedObjectives.ToLookup(x => x.TaskId, x => new TaskObjectiveSummary(
-            x.ObjectiveId, x.Type, x.RawPayload, QuestPresentation.ItemIds(x.RawPayload)
-                .Where(objectiveItems.ContainsKey).Select(id => objectiveItems[id]).ToArray())
-            { Presentation = QuestPresentation.Objective(x.Type, x.RawPayload, objectiveItems, mapNames, targetNames) });
+        var objectivesByTask = parsedObjectives
+            .OrderBy(x => x.TaskId)
+            .ThenBy(x => objectiveMetadata.TryGetValue((tasks[x.TaskId].TarkovId, x.ObjectiveId), out var metadata) ? metadata.SourceOrder : int.MaxValue)
+            .ThenBy(x => x.ObjectiveId, StringComparer.Ordinal)
+            .ToLookup(x => x.TaskId, x =>
+            {
+                objectiveMetadata.TryGetValue((tasks[x.TaskId].TarkovId, x.ObjectiveId), out var metadata);
+                return new TaskObjectiveSummary(x.ObjectiveId, x.Type, x.RawPayload, QuestPresentation.ItemIds(x.RawPayload)
+                    .Where(objectiveItems.ContainsKey).Select(id => objectiveItems[id]).ToArray())
+                { Presentation = QuestPresentation.Objective(x.Type, x.RawPayload, objectiveItems, mapNames, targetNames) with { Instruction = metadata?.Instruction } };
+            });
         var completionRewardsByTask = rewardRows.Where(x => x.RewardState == TaskItemRewardState.Finish)
             .ToLookup(x => x.TaskId, x => x.Grant);
         var startItemsByTask = rewardRows.Where(x => x.RewardState == TaskItemRewardState.Start)
