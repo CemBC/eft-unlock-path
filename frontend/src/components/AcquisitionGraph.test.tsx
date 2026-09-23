@@ -26,7 +26,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
 const item = { id: '1', tarkovId: 'item-1', name: '.300 Blackout AP', shortName: 'AP', iconUrl: '/item.png' }
 const trader = { id: '2', tarkovId: 'trader-2', name: 'Mechanic' }
 const task = { id: '9', tarkovId: 'task-9', name: 'The Worst Job in the World', dependencyDepth: 0, minPlayerLevel: 24, trader, traderRequirements: [{ sourceRequirementId: 'rep', type: 'reputation', compareMethod: '>=', value: .3, trader }, { sourceRequirementId: 'loyalty', type: 'level', compareMethod: '>=', value: 2, trader }], wikiUrl: 'https://example.com/quest', isUnlockTask: true, additionalRequirements: { hasAdditionalGates: true, globalVariableRequirements: [{ sourceConditionId: 'condition', variableId: 'opaque', compareMethod: '>=', value: 2 }], dialogueRequirements: [{ sourceConditionId: 'dialogue', traders: [trader] }] }, hasTraderRequirements: true }
-const craft = { id: 'craft:1', type: 'Craft' as const, itemId: item.id, itemName: item.name, hasQuestPath: true, taskUnlock: { id: task.id, tarkovId: task.tarkovId, name: task.name, trader, minPlayerLevel: task.minPlayerLevel, wikiUrl: task.wikiUrl }, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '3', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [] }
+const craft = { id: 'craft:1', type: 'Craft' as const, itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct' as const, hasQuestPath: true, taskUnlock: { id: task.id, tarkovId: task.tarkovId, name: task.name, trader, minPlayerLevel: task.minPlayerLevel, wikiUrl: task.wikiUrl }, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '3', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [] }
 const response: AcquisitionPathResponse = { item, acquisitionMethod: craft, nodes: [
   { nodeType: 'Quest', id: 'quest:9', dependencyDepth: 0, quest: task, objectives: [
     { objectiveId: 'objective-1', type: 'giveItem', rawPayload: { id: 'objective-1', count: 3, items: [item.tarkovId] }, referencedItems: [item], presentation: { label: 'Hand over items', instruction: null, isPartial: false, count: 3, optional: false, foundInRaid: false, shotType: null, distance: null, bodyParts: null, items: [{ sourceId: item.tarkovId, name: item.name, resolved: true, item }], maps: null, targets: null, weapons: null, weaponModGroups: null, wearingGroups: null, notWearing: null, zoneIds: null, constraints: [], sourceFields: [], unhandledFields: [] } },
@@ -112,10 +112,10 @@ describe('AcquisitionGraph', () => {
     const currency = { ...item, id: 'rub', tarkovId: 'rub', name: 'Roubles', shortName: 'RUB' }
     const sourceTask = { id: task.id, tarkovId: task.tarkovId, name: task.name, trader, minPlayerLevel: 24, wikiUrl: task.wikiUrl }
     const methods: { method: AcquisitionMethod; expected: string[] }[] = [
-      { method: { id: 'sale:1', type: 'TraderSale', itemId: item.id, itemName: item.name, hasQuestPath: false, taskUnlock: null, trader, minTraderLevel: 2, currencyItem: currency, price: 203190, outputQuantity: 1, buyLimit: 2, restockAmount: 380000 }, expected: ['Trader sale', '203,190 RUB', 'Buy limit: 2'] },
-      { method: { id: 'barter:1', type: 'TraderBarter', itemId: item.id, itemName: item.name, hasQuestPath: false, taskUnlock: null, externalBarterId: 'barter', trader, minTraderLevel: 2, outputQuantity: 1, buyLimit: null, restockAmount: null, costs: [{ item: currency, quantity: 1 }] }, expected: ['Trader barter', 'Requires', 'Roubles'] },
-      { method: { id: 'reward:1', type: 'QuestCompletionReward', itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask, rewardState: 'Finish', quantity: 1 }, expected: ['Quest reward', 'Reward from', task.name, 'Quantity: 1'] },
-      { method: { id: 'start:1', type: 'QuestStartItem', itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask, rewardState: 'Start', quantity: 30 }, expected: ['Provided at quest start', 'Provided by', task.name, 'Quantity: 30'] },
+      { method: { id: 'sale:1', type: 'TraderSale', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: false, taskUnlock: null, trader, minTraderLevel: 2, currencyItem: currency, price: 203190, outputQuantity: 1, buyLimit: 2, restockAmount: 380000 }, expected: ['Trader sale', '203,190 RUB', 'Buy limit: 2'] },
+      { method: { id: 'barter:1', type: 'TraderBarter', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: false, taskUnlock: null, externalBarterId: 'barter', trader, minTraderLevel: 2, outputQuantity: 1, buyLimit: null, restockAmount: null, costs: [{ item: currency, quantity: 1 }] }, expected: ['Trader barter', 'Requires', 'Roubles'] },
+      { method: { id: 'reward:1', type: 'QuestCompletionReward', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: true, sourceTask, rewardState: 'Finish', quantity: 1 }, expected: ['Quest reward', 'Reward from', task.name, 'Quantity: 1'] },
+      { method: { id: 'start:1', type: 'QuestStartItem', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: true, sourceTask, rewardState: 'Start', quantity: 30 }, expected: ['Provided at quest start', 'Provided by', task.name, 'Quantity: 30'] },
     ]
     for (const { method, expected } of methods) {
       const direct: AcquisitionPathResponse = { item, acquisitionMethod: method, nodes: [{ nodeType: 'Item', id: 'item:1', dependencyDepth: 0, item }], edges: [], metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 } }
@@ -125,6 +125,27 @@ describe('AcquisitionGraph', () => {
       if (method.type === 'TraderSale') expect(finalNode.queryByText(/Restock/)).toBeNull()
       view.unmount()
     }
+  })
+
+  it('keeps an assembled preset product distinct from the selected base weapon', () => {
+    const producedItem = { ...item, id: 'preset-1', tarkovId: 'preset-1', name: 'NL545 DI assembled build' }
+    const assembled: AcquisitionMethod = {
+      id: 'sale:preset', type: 'TraderSale', itemId: item.id, itemName: item.name,
+      producedItem, selectedItemRelation: 'AssembledPreset', hasQuestPath: false, taskUnlock: null,
+      trader, minTraderLevel: 3, currencyItem: { ...item, id: 'rub', name: 'Roubles', shortName: 'RUB' },
+      price: 182739, outputQuantity: 1, buyLimit: 3, restockAmount: null,
+    }
+    const direct: AcquisitionPathResponse = { item, acquisitionMethod: assembled,
+      nodes: [{ nodeType: 'Item', id: 'item:1', dependencyDepth: 0, item }], edges: [],
+      metadata: { hasQuestPath: false, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 } }
+
+    render(<AcquisitionGraph result={direct} />)
+
+    const finalNode = within(screen.getByLabelText('Selected item: .300 Blackout AP'))
+    expect(finalNode.getByText('Receives assembled build')).toBeDefined()
+    expect(finalNode.getByText('NL545 DI assembled build')).toBeDefined()
+    expect(finalNode.getByText('Includes selected base weapon')).toBeDefined()
+    expect(finalNode.getByText('182,739 RUB')).toBeDefined()
   })
 
   it('keeps edge widths and arrowhead sizes stable while highlighting a hovered path', () => {

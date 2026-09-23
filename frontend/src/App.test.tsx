@@ -17,9 +17,10 @@ const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: '.300 Blac
 const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'Trader-only item', shortName: null, iconUrl: null, acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
 const trader = { id: '4', tarkovId: 'trader-4', name: 'Mechanic' }
 const currency = { id: '8', tarkovId: 'roubles', name: 'Roubles', shortName: '₽', iconUrl: null }
+const selectedItem = { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: itemA.iconUrl }
 const task = { id: '301', tarkovId: 'task-301', name: 'The Worst Job in the World', trader, minPlayerLevel: 15, wikiUrl: null }
-const sale: AcquisitionMethod = { id: 'sale:1', type: 'TraderSale', itemId: itemA.id, itemName: itemA.name, hasQuestPath: false, taskUnlock: null, trader, minTraderLevel: 2, currencyItem: currency, price: 1000, outputQuantity: 1, buyLimit: 5, restockAmount: 12 }
-const craft: AcquisitionMethod = { id: 'craft:1', type: 'Craft', itemId: itemA.id, itemName: itemA.name, hasQuestPath: true, taskUnlock: task, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '7', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [{ item: currency, quantity: 2 }] }
+const sale: AcquisitionMethod = { id: 'sale:1', type: 'TraderSale', itemId: itemA.id, itemName: itemA.name, producedItem: selectedItem, selectedItemRelation: 'Direct', hasQuestPath: false, taskUnlock: null, trader, minTraderLevel: 2, currencyItem: currency, price: 1000, outputQuantity: 1, buyLimit: 5, restockAmount: 12 }
+const craft: AcquisitionMethod = { id: 'craft:1', type: 'Craft', itemId: itemA.id, itemName: itemA.name, producedItem: selectedItem, selectedItemRelation: 'Direct', hasQuestPath: true, taskUnlock: task, externalCraftId: 'craft-live', outputQuantity: 120, station: { id: '7', tarkovId: 'workbench', name: 'Workbench' }, stationLevel: 3, durationSeconds: 7200, inputs: [{ item: currency, quantity: 2 }] }
 const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
   item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: itemA.iconUrl }, acquisitionMethod: method,
   nodes: [{ nodeType: 'Item', id: `item:${itemA.id}`, dependencyDepth: method.hasQuestPath ? 2 : 1, item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: null } }], edges: [],
@@ -47,6 +48,34 @@ describe('generalized acquisition flow', () => {
     fireEvent.click(helpButton)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens a distinct context-sensitive values dialog and dismisses it accessibly', () => {
+    render(<App />)
+    const contextButton = screen.getByRole('button', { name: 'About context-sensitive values' })
+    expect(contextButton.querySelector('svg')).not.toBeNull()
+    contextButton.focus()
+    fireEvent.click(contextButton)
+
+    const dialog = screen.getByRole('dialog', { name: 'Context-sensitive values' })
+    expect(dialog.textContent).toContain('Item purchase prices and craft durations')
+    expect(dialog.textContent).toContain('seasonal modifiers')
+    expect(dialog.textContent).toContain('trader loyalty level')
+    expect(dialog.textContent).toContain('Hideout Management skill')
+    expect(dialog.textContent).toContain('Crafting skill')
+    const closeButton = screen.getByRole('button', { name: 'Close context-sensitive values' })
+    expect(document.activeElement).toBe(closeButton)
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(closeButton)
+
+    fireEvent.mouseDown(dialog.parentElement!)
+    expect(screen.queryByRole('dialog', { name: 'Context-sensitive values' })).toBeNull()
+    expect(document.activeElement).toBe(contextButton)
+
+    fireEvent.click(contextButton)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Context-sensitive values' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'About the data' })).toBeDefined()
   })
 
   it('states the supported game mode and disables unsupported PvE', () => {

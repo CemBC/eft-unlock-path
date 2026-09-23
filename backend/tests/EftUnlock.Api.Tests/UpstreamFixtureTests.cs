@@ -178,6 +178,51 @@ public sealed class UpstreamFixtureTests
         Assert.Equal("ammo", item.Category);
     }
 
+    [Fact]
+    public void CapturedWeaponPresetsMapOnlyFromStructuredBaseRelationship()
+    {
+        const string baseId = "68c16b9ab6b75a8a480520a6";
+        const string defaultPresetId = "68d66850cc802b243f0627a9";
+        const string piladPresetId = "707265736574000000000012";
+        var source = UpstreamFixtures.Sources();
+        var captured = UpstreamFixtures.Load<ItemsSource>("weapon-presets/items.json");
+        foreach (var id in new[] { baseId, defaultPresetId, piladPresetId })
+            source.Items.Envelope.Data.Items[id] = captured.Envelope.Data.Items[id];
+        foreach (var pair in UpstreamFixtures.Load<Dictionary<string, string?>>("weapon-presets/items-en.json").Envelope.Data)
+            source.ItemsEnglish.Envelope.Data[pair.Key] = pair.Value;
+
+        var result = ImportMapper.Map(source);
+
+        Assert.True(result.IsValid, string.Join(";", result.Diagnostics));
+        Assert.Equal(new[] { defaultPresetId, piladPresetId }, result.Data!.ItemPresets
+            .Where(x => x.BaseItemId == baseId).Select(x => x.PresetItemId).OrderBy(x => x));
+        Assert.Contains(result.Data.TraderOffers, x => x.OfferedItemId == defaultPresetId &&
+            x.SourceType == ImportOfferType.MoneySale && x.TraderId == "58330581ace78e27b8b10cee" &&
+            x.MinTraderLevel == 3 && x.Price == 182739m && x.TaskUnlockId is null);
+
+        source.Items.Envelope.Data.Items[piladPresetId] = source.Items.Envelope.Data.Items[piladPresetId]! with
+            { Properties = null };
+        var withoutRelation = ImportMapper.Map(source);
+        Assert.True(withoutRelation.IsValid);
+        Assert.DoesNotContain(withoutRelation.Data!.ItemPresets, x => x.PresetItemId == piladPresetId);
+    }
+
+    [Fact]
+    public void WeaponPresetMustContainItsDeclaredBaseAndAttachmentsDoNotInheritIt()
+    {
+        const string baseId = "68c16b9ab6b75a8a480520a6";
+        const string presetId = "68d66850cc802b243f0627a9";
+        var source = UpstreamFixtures.Sources();
+        var captured = UpstreamFixtures.Load<ItemsSource>("weapon-presets/items.json");
+        source.Items.Envelope.Data.Items[baseId] = captured.Envelope.Data.Items[baseId];
+        source.Items.Envelope.Data.Items[presetId] = captured.Envelope.Data.Items[presetId]! with { ContainsItems = [] };
+
+        var result = ImportMapper.Map(source);
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Diagnostics, x => x.Code == "MalformedPreset" && x.Path.EndsWith("/containsItems"));
+    }
+
     [Theory]
     [InlineData("task")]
     [InlineData("trader")]

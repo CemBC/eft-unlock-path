@@ -51,6 +51,31 @@ For PvP MVP, use `regular`.
 | Crafts | `/regular/crafts` | captured `translations: []` | product, inputs, station, level, duration, optional task unlock |
 | Hideout stations | `/regular/hideout` | `/regular/hideout_en` | station identity and localized craft display name |
 
+## Weapon presets / assembled builds
+
+The 2026-09-23 regular-mode audit confirms that assembled weapon presets are
+distinct item records in the existing items dataset; no additional endpoint is
+required. The authoritative direction is:
+
+```text
+items.data.items[presetId].types[] = "preset"
+items.data.items[presetId].properties.propertiesType = "ItemPropertiesPreset"
+items.data.items[presetId].properties.baseItem -> items.data.items[baseWeaponId]
+items.data.items[presetId].containsItems[*].item includes baseWeaponId
+```
+
+The base weapon's `properties.presets[]` is not complete for every current
+preset and is therefore advisory only. Production mapping uses the preset's
+scalar `properties.baseItem`, requires the referenced base item to have the
+`gun` type, and verifies that `containsItems[]` includes the base. Trader sales
+remain at `items.data.items[presetId].buyFromTrader[*]`; barters remain at
+`barters.data[*].offeredItem.item`. No name, caliber, manufacturer, image, or
+Wiki matching participates in the relationship.
+
+`fixtures/weapon-presets/` preserves the NL545 DI base and both related presets,
+plus normal and quest-gated preset barter examples, source hashes, and a
+reproducible offline reducer.
+
 ## Localization model
 
 `json.tarkov.dev` static endpoints use an envelope with translation paths.

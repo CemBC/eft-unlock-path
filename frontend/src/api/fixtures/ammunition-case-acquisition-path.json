@@ -13,6 +13,8 @@
     "id": "sale:91",
     "itemId": "983",
     "itemName": "Ammunition case",
+    "producedItem": { "id": "983", "tarkovId": "5aafbde786f774389d0cbc0f", "name": "Ammunition case", "shortName": "Ammo", "iconUrl": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-icon.webp" },
+    "selectedItemRelation": "Direct",
     "hasQuestPath": true
   },
   "nodes": [
@@ -51,6 +53,8 @@
         "id": "sale:91",
         "itemId": "983",
         "itemName": "Ammunition case",
+        "producedItem": { "id": "983", "tarkovId": "5aafbde786f774389d0cbc0f", "name": "Ammunition case", "shortName": "Ammo", "iconUrl": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-icon.webp" },
+        "selectedItemRelation": "Direct",
         "hasQuestPath": true
       },
       "id": "acquisition:sale:91",

@@ -1,0 +1,33 @@
+{
+  "capturedAtUtc": "2026-09-23T17:26:48.3962592Z",
+  "gameMode": "regular",
+  "sources": [
+    {
+      "endpoint": "https://json.tarkov.dev/regular/items",
+      "sourceSha256": "DA50FD2AF098720FFC3B127C45CF61006714E5D801D1F31EC8C2493B217AD6D7",
+      "fixture": "items.json",
+      "fixtureSha256": "79C7DE5AEE53AA924F1714027553A5BFF4B1936F85851E0C3D5F54C9B54CBCCF"
+    },
+    {
+      "endpoint": "https://json.tarkov.dev/regular/items_en",
+      "sourceSha256": "374D97748F66D4E9F505013A2897925DAF0C3AC03131D744BBF208AF92FAFD9A",
+      "fixture": "items-en.json",
+      "fixtureSha256": "727FF36224886FFCE9456CC7F61FDB44B1579CAAE354C3826AA2E43F73A2C202"
+    },
+    {
+      "endpoint": "https://json.tarkov.dev/regular/barters",
+      "sourceSha256": "1C72583D25EDA00F0D3ED2ACA222C92D16F99282B749500948D5DE5D8C9CD014",
+      "fixture": "barters.json",
+      "fixtureSha256": "85E20AD25AE929A0D79AE02A32A63EE513F5FDDFD1F8C2391A45CFF81BFAA054"
+    }
+  ],
+  "auditCases": {
+    "nl545BaseItem": "68c16b9ab6b75a8a480520a6",
+    "nl545Presets": [
+      "68d66850cc802b243f0627a9",
+      "707265736574000000000012"
+    ],
+    "questGatedPresetBarter": "6aacf10a321213603308024d1",
+    "normalPresetBarter": "6aacf0b4321213603307d6c11"
+  }
+}

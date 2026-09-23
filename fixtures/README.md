@@ -156,3 +156,13 @@ UTC capture timestamp, full-response SHA-256, reduced-fixture SHA-256, and the
 relevant upstream IDs. Full responses remain temporary and are not checked in.
 See `docs/ACQUISITION_DATA_SOURCES.md` for field paths, coverage counts,
 identity risks, gaps, and implementation implications.
+
+## Weapon preset audit capture: 2026-09-23
+
+`weapon-presets/` contains reduced exact projections from current regular items,
+English item locale, and barters. It preserves the NL545 DI base weapon and its
+two presets, a normal weapon-preset barter, and a quest-gated weapon-preset
+barter. `capture-manifest.json` records full-response and reduced-fixture hashes;
+`reduce-capture.mjs` reproduces the fixtures from the named temporary captures.
+The records retain `properties.propertiesType`, `properties.baseItem`,
+`containsItems`, `types`, and trader offers without name-based associations.

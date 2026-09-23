@@ -63,6 +63,8 @@ public static class PublicApiConfiguration
                     schema.Enum = [JsonValue.Create("MoneySale"), JsonValue.Create("Barter")];
                 if (context.JsonPropertyInfo?.Name == "rewardState")
                     schema.Enum = [JsonValue.Create("Finish"), JsonValue.Create("Start")];
+                if (context.JsonPropertyInfo?.Name == "selectedItemRelation")
+                    schema.Enum = [JsonValue.Create("Direct"), JsonValue.Create("AssembledPreset")];
                 var propertyInfo = context.JsonPropertyInfo?.AttributeProvider as System.Reflection.PropertyInfo;
                 if (context.JsonPropertyInfo?.Name == "type" && propertyInfo?.DeclaringType == typeof(AcquisitionGraphEdge))
                     schema.Enum = [JsonValue.Create("QuestPrerequisite"), JsonValue.Create("QuestUnlocksAcquisition"),

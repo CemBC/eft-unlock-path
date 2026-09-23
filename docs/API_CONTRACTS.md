@@ -106,7 +106,9 @@ on unlock-path are also invalid. Optional offer selection behavior is unchanged:
 omitting offerId is valid only when exactly one option exists.
 
 `acquisitionMethodCount` counts persisted sales, barters, crafts, finish rewards,
-and start items for the item. `questPathCount` counts those methods with a quest
+and start items for the item, including trader offers whose produced assembled
+weapon preset has the selected item as its structured base weapon.
+`questPathCount` counts those methods with a quest
 root: a non-null task unlock for trader/craft methods or the owning task for a
 reward/start method. It counts methods, not prerequisite quest nodes.
 
@@ -130,7 +132,12 @@ The response uses an OpenAPI-documented discriminator named `type`:
 - `QuestCompletionReward`
 - `QuestStartItem`
 
-Every method contains `id`, `itemId`, `itemName`, and `hasQuestPath`. Trader and
+Every method contains `id`, `itemId`, `itemName`, `producedItem`,
+`selectedItemRelation`, and `hasQuestPath`. `itemId` / `itemName` always identify
+the selected item. `producedItem` identifies the actual offer/craft/reward
+product. `selectedItemRelation` is `Direct` when they are the same item and
+`AssembledPreset` when a trader offer produces a structured weapon preset whose
+base weapon is the selected item. Trader and
 craft methods contain nullable `taskUnlock`; reward/start methods contain a
 required `sourceTask`. These task summaries are the method's quest roots and
 contain the persisted task ID, upstream Tarkov ID, localized name, optional

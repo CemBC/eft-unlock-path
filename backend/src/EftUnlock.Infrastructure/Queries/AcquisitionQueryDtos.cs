@@ -14,31 +14,37 @@ public sealed record HideoutStationSummary(string Id, string TarkovId, string Na
 [JsonDerivedType(typeof(CraftAcquisition), "Craft")]
 [JsonDerivedType(typeof(QuestCompletionRewardAcquisition), "QuestCompletionReward")]
 [JsonDerivedType(typeof(QuestStartItemAcquisition), "QuestStartItem")]
-public abstract record AcquisitionMethod(string Id, string ItemId, string ItemName, bool HasQuestPath);
+public abstract record AcquisitionMethod(string Id, string ItemId, string ItemName, ItemSummary ProducedItem,
+    string SelectedItemRelation, bool HasQuestPath);
 
-public sealed record TraderSaleAcquisition(string Id, string ItemId, string ItemName, bool HasQuestPath,
+public sealed record TraderSaleAcquisition(string Id, string ItemId, string ItemName, ItemSummary ProducedItem,
+    string SelectedItemRelation, bool HasQuestPath,
     AcquisitionTaskSummary? TaskUnlock, TraderSummary Trader, int MinTraderLevel, ItemSummary CurrencyItem,
     decimal? Price, decimal OutputQuantity, int? BuyLimit, decimal? RestockAmount)
-    : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
+    : AcquisitionMethod(Id, ItemId, ItemName, ProducedItem, SelectedItemRelation, HasQuestPath);
 
-public sealed record TraderBarterAcquisition(string Id, string ItemId, string ItemName, bool HasQuestPath,
+public sealed record TraderBarterAcquisition(string Id, string ItemId, string ItemName, ItemSummary ProducedItem,
+    string SelectedItemRelation, bool HasQuestPath,
     AcquisitionTaskSummary? TaskUnlock, string ExternalBarterId, TraderSummary Trader, int MinTraderLevel,
     decimal OutputQuantity, int? BuyLimit, decimal? RestockAmount, IReadOnlyList<AcquisitionRequirement> Costs)
-    : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
+    : AcquisitionMethod(Id, ItemId, ItemName, ProducedItem, SelectedItemRelation, HasQuestPath);
 
-public sealed record CraftAcquisition(string Id, string ItemId, string ItemName, bool HasQuestPath,
+public sealed record CraftAcquisition(string Id, string ItemId, string ItemName, ItemSummary ProducedItem,
+    string SelectedItemRelation, bool HasQuestPath,
     AcquisitionTaskSummary? TaskUnlock, string ExternalCraftId, decimal OutputQuantity,
     HideoutStationSummary Station, int StationLevel, int? DurationSeconds,
     IReadOnlyList<string> GameEditions, IReadOnlyList<AcquisitionRequirement> Inputs)
-    : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
+    : AcquisitionMethod(Id, ItemId, ItemName, ProducedItem, SelectedItemRelation, HasQuestPath);
 
 public sealed record QuestCompletionRewardAcquisition(string Id, string ItemId, string ItemName,
-    bool HasQuestPath, AcquisitionTaskSummary SourceTask, string RewardState, decimal Quantity)
-    : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
+    ItemSummary ProducedItem, string SelectedItemRelation, bool HasQuestPath, AcquisitionTaskSummary SourceTask,
+    string RewardState, decimal Quantity)
+    : AcquisitionMethod(Id, ItemId, ItemName, ProducedItem, SelectedItemRelation, HasQuestPath);
 
 public sealed record QuestStartItemAcquisition(string Id, string ItemId, string ItemName,
-    bool HasQuestPath, AcquisitionTaskSummary SourceTask, string RewardState, decimal Quantity)
-    : AcquisitionMethod(Id, ItemId, ItemName, HasQuestPath);
+    ItemSummary ProducedItem, string SelectedItemRelation, bool HasQuestPath, AcquisitionTaskSummary SourceTask,
+    string RewardState, decimal Quantity)
+    : AcquisitionMethod(Id, ItemId, ItemName, ProducedItem, SelectedItemRelation, HasQuestPath);
 
 public sealed record AcquisitionMethodsResponse(ItemSummary Item, AcquisitionSummary Summary,
     IReadOnlyList<AcquisitionMethod> AcquisitionMethods);

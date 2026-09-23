@@ -20,7 +20,7 @@ public sealed class PersistenceModelTests
     {
         using var db = CreateContext();
         string[] tables = ["Items", "Traders", "Tasks", "TaskPrerequisites", "TaskTraderRequirements",
-            "TraderOffers", "TraderOfferCosts", "HideoutStations", "Crafts", "CraftInputs", "TaskItemRewards",
+            "TraderOffers", "TraderOfferCosts", "HideoutStations", "ItemPresets", "Crafts", "CraftInputs", "TaskItemRewards",
             "TaskObjectives", "TaskGlobalVariableRequirements", "TaskDialogueRequirements",
             "TaskDialogueRequirementTraders", "SyncRuns", "SourceSnapshots"];
         Assert.Equal(tables.Order(), db.Model.GetEntityTypes().Select(x => x.GetTableName()).Order());
@@ -67,6 +67,19 @@ public sealed class PersistenceModelTests
         Assert.All(entity.GetForeignKeys(), fk => Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior));
         foreach (var column in new[] { "OfferedItemId", "TaskUnlockId", "TraderId", "CurrencyItemId" })
             Assert.Contains(entity.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([column]));
+    }
+
+    [Fact]
+    public void ItemPresetUsesPresetIdentityAndIndexedBaseRelationship()
+    {
+        using var db = CreateContext();
+        var entity = db.Model.FindEntityType(typeof(ItemPreset))!;
+        Assert.Equal(nameof(ItemPreset.PresetItemId), Assert.Single(entity.FindPrimaryKey()!.Properties).Name);
+        Assert.Contains(entity.GetIndexes(), x => x.Properties.Select(p => p.Name).SequenceEqual([nameof(ItemPreset.BaseItemId)]));
+        Assert.Equal(DeleteBehavior.Cascade, entity.GetForeignKeys().Single(x =>
+            x.Properties.Single().Name == nameof(ItemPreset.PresetItemId)).DeleteBehavior);
+        Assert.Equal(DeleteBehavior.Restrict, entity.GetForeignKeys().Single(x =>
+            x.Properties.Single().Name == nameof(ItemPreset.BaseItemId)).DeleteBehavior);
     }
 
     [Fact]
@@ -130,7 +143,7 @@ public sealed class PersistenceModelTests
     public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Equal(3, db.Database.GetMigrations().Count());
+        Assert.Equal(4, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -143,6 +156,7 @@ public sealed class PersistenceModelTests
         Assert.Contains("CREATE TABLE \"Crafts\"", sql);
         Assert.Contains("\"GameEditions\" text[] NOT NULL", sql);
         Assert.Contains("CREATE TABLE \"TaskItemRewards\"", sql);
+        Assert.Contains("CREATE TABLE \"ItemPresets\"", sql);
         Assert.Contains("\"RawPayload\" jsonb NOT NULL", sql);
         Assert.Contains("WHERE \"SourceType\" = 'MoneySale'", sql);
         Assert.Contains("ON DELETE RESTRICT", sql);

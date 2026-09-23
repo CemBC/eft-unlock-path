@@ -11,6 +11,17 @@ The MVP may be one main application screen:
 
 Do not create many unrelated pages.
 
+## Header information actions
+
+Keep two compact, independently accessible information actions beside the brand:
+
+- `?` explains the source and general reliability model.
+- a distinct layers icon explains that purchase prices and craft durations can vary
+  with seasonal modifiers, trader loyalty, Hideout Management, and Crafting skill.
+
+Both actions open modal dialogs with a close button, Escape and backdrop dismissal,
+focus containment, and focus restoration to the trigger.
+
 ## Item search
 
 Search result should show:
@@ -70,6 +81,11 @@ Suggested:
 - item icon,
 - item name,
 - label such as `TARGET ITEM`.
+
+When the selected base weapon is acquired through an assembled preset, the same
+final node also shows `Receives assembled build`, the produced preset's distinct
+name/image, and `Includes selected base weapon`. It must not relabel the preset
+offer as a direct sale of the base item or add a decorative preset graph node.
 
 ### Unlock task
 

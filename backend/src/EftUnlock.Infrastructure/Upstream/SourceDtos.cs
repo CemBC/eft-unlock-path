@@ -84,7 +84,23 @@ public sealed record ItemSource
     // Current item payloads expose an ordered set of semantic type tags. Older
     // reduced fixtures predate this field, so omission remains compatible.
     public string[] Types { get; init; } = [];
+    // Preset composition is embedded in the items endpoint. Older reduced
+    // fixtures predate these fields, so omission remains compatible.
+    public ContainedItemSource?[] ContainsItems { get; init; } = [];
+    public ItemPropertiesSource? Properties { get; init; }
     public required MoneySaleSource?[] BuyFromTrader { get; init; }
+}
+
+public sealed record ContainedItemSource
+{
+    public required string Item { get; init; }
+    public required decimal Count { get; init; }
+}
+
+public sealed record ItemPropertiesSource
+{
+    public required string PropertiesType { get; init; }
+    public string? BaseItem { get; init; }
 }
 
 public sealed record MoneySaleSource

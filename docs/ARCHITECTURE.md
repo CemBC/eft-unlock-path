@@ -156,6 +156,14 @@ quest depths for layers, while method switching preserves the selected item and
 clears pinned quest details. The legacy unlock UI components remain available
 only for compatibility tests and are no longer part of the main application.
 
+Structured assembled-weapon acquisition extends only the trader-offer read path.
+`ItemPresets` records the source's preset item to base weapon relation while the
+offer continues to reference its actual produced preset. Public methods retain
+the selected base item separately from `producedItem` and disclose
+`selectedItemRelation: AssembledPreset`; no synthetic offer or quest edge is
+created. Search counts use the same relation, and attachments never inherit the
+preset's offer.
+
 ### 7. Additional availability gates are separate facts (Phase 1.5)
 
 Persist global-variable conditions and dialogue conditions in typed relational

@@ -19,12 +19,15 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
         if (item is null) return null;
 
         var offers = await db.TraderOffers.AsNoTracking()
-            .Where(x => x.GameMode == Mode && x.OfferedItemId == itemId)
+            .Where(x => x.GameMode == Mode && (x.OfferedItemId == itemId ||
+                db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)))
             .Select(x => new
             {
                 x.Id, x.SourceType, x.ExternalOfferId, x.OutputQuantity, x.MinTraderLevel, x.Price,
                 x.BuyLimit, x.RestockAmount,
                 Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
+                ProducedItem = new ItemSummary(x.OfferedItem.Id.ToString(), x.OfferedItem.TarkovId,
+                    x.OfferedItem.Name, x.OfferedItem.ShortName, x.OfferedItem.IconUrl),
                 Currency = x.CurrencyItem == null ? null : new ItemSummary(x.CurrencyItem.Id.ToString(),
                     x.CurrencyItem.TarkovId, x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl),
                 QuestRoot = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(
@@ -74,33 +77,35 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
         methods.AddRange(offers.Where(x => x.SourceType == OfferSourceType.MoneySale)
             .OrderBy(x => x.Trader.Name, StringComparer.Ordinal).ThenBy(x => x.Trader.TarkovId, StringComparer.Ordinal)
             .ThenBy(x => x.MinTraderLevel).ThenBy(x => x.QuestRoot?.TarkovId, StringComparer.Ordinal).ThenBy(x => x.Id)
-            .Select(x => new TraderSaleAcquisition(SnapshotId("sale", x.Id), item.Id, item.Name,
-                x.QuestRoot is not null, x.QuestRoot, x.Trader, x.MinTraderLevel,
+            .Select(x => new TraderSaleAcquisition(SnapshotId("sale", x.Id), item.Id, item.Name, x.ProducedItem,
+                Relation(item, x.ProducedItem), x.QuestRoot is not null, x.QuestRoot, x.Trader, x.MinTraderLevel,
                 x.Currency ?? throw new InvalidOperationException("Persisted money sale has no currency item."),
                 x.Price, x.OutputQuantity, x.BuyLimit, x.RestockAmount)));
         methods.AddRange(offers.Where(x => x.SourceType == OfferSourceType.Barter)
             .OrderBy(x => x.ExternalOfferId, StringComparer.Ordinal)
-            .Select(x => new TraderBarterAcquisition("barter:" + x.ExternalOfferId, item.Id, item.Name,
-                x.QuestRoot is not null, x.QuestRoot,
+            .Select(x => new TraderBarterAcquisition("barter:" + x.ExternalOfferId, item.Id, item.Name, x.ProducedItem,
+                Relation(item, x.ProducedItem), x.QuestRoot is not null, x.QuestRoot,
                 x.ExternalOfferId ?? throw new InvalidOperationException("Persisted barter has no external ID."),
                 x.Trader, x.MinTraderLevel, x.OutputQuantity, x.BuyLimit, x.RestockAmount, x.Costs)));
         methods.AddRange(crafts.Select(x => new CraftAcquisition("craft:" + x.ExternalCraftId,
-            item.Id, item.Name, x.QuestRoot is not null, x.QuestRoot, x.ExternalCraftId, x.OutputQuantity,
+            item.Id, item.Name, item, "Direct", x.QuestRoot is not null, x.QuestRoot, x.ExternalCraftId, x.OutputQuantity,
             x.Station, x.StationLevel, x.DurationSeconds, x.GameEditions, x.Inputs)));
         methods.AddRange(rewards.Where(x => x.RewardState == TaskItemRewardState.Finish)
             .OrderBy(x => x.Task.Name, StringComparer.Ordinal).ThenBy(x => x.Task.TarkovId, StringComparer.Ordinal)
             .ThenBy(x => x.Id)
             .Select(x => new QuestCompletionRewardAcquisition(SnapshotId("finish", x.Id), item.Id,
-                item.Name, true, x.Task, "Finish", x.Quantity)));
+                item.Name, item, "Direct", true, x.Task, "Finish", x.Quantity)));
         methods.AddRange(rewards.Where(x => x.RewardState == TaskItemRewardState.Start)
             .OrderBy(x => x.Task.Name, StringComparer.Ordinal).ThenBy(x => x.Task.TarkovId, StringComparer.Ordinal)
             .ThenBy(x => x.Id)
             .Select(x => new QuestStartItemAcquisition(SnapshotId("start", x.Id), item.Id,
-                item.Name, true, x.Task, "Start", x.Quantity)));
+                item.Name, item, "Direct", true, x.Task, "Start", x.Quantity)));
 
         await transaction.CommitAsync(ct);
         return new(item, new(methods.Count, methods.Count(x => x.HasQuestPath)), methods);
     }
 
     private static string SnapshotId(string kind, long id) => kind + ":" + id.ToString(CultureInfo.InvariantCulture);
+    private static string Relation(ItemSummary selected, ItemSummary produced) =>
+        selected.Id == produced.Id ? "Direct" : "AssembledPreset";
 }

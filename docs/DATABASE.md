@@ -58,6 +58,26 @@ INDEX(Name)
 
 Phase 0 confirms source `iconLink` for `IconUrl`.
 
+### ItemPresets
+
+Weapon preset identity remains separate from base weapon identity. The source
+proves one base weapon per preset through `ItemPropertiesPreset.baseItem`; the
+flat component list is validation evidence and is not persisted as a component
+tree because acquisition queries do not need attachment topology.
+
+```text
+ItemPresets
+-----------
+PresetItemId bigint PK, FK -> Items.Id ON DELETE CASCADE
+BaseItemId bigint FK -> Items.Id ON DELETE RESTRICT
+
+INDEX(BaseItemId)
+```
+
+Only structured preset records whose base item is a `gun` are retained. This
+prevents armor presets and arbitrary contained attachments from inheriting a
+weapon acquisition method.
+
 ### Traders
 
 ```text

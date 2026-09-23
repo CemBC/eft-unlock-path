@@ -16,6 +16,12 @@ reward handling and craft-edition persistence changed. Craft `gameEditions` are
 stored as PostgreSQL `text[]`; exact duplicate rewards are collapsed only within
 the same task and reward state.
 
+Mapping fingerprint version 5 forces reconciliation of structured weapon preset
+relations from the existing items snapshot. `ItemPresets` reconciles by
+`PresetItemId`; changed bases update the FK and missing relationships are deleted
+before stale items. A malformed weapon preset cannot replace the last-known-good
+dataset.
+
 ## Goal
 
 Keep our local static game database current without making normal user requests depend on upstream.
@@ -61,7 +67,7 @@ flowchart TD
 A safe relational write order:
 
 1. Traders
-2. Items
+2. Items and ItemPresets
 3. Tasks
 4. TaskPrerequisites
 5. TaskTraderRequirements

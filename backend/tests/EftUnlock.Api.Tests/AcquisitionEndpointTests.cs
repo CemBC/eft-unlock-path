@@ -140,6 +140,60 @@ public sealed class AcquisitionEndpointTests
         Assert.Equal(0, outage.Calls);
     }
 
+    [LocalPostgresFact]
+    public async Task BaseWeaponInheritsDistinctPresetOffersButAttachmentsDoNot()
+    {
+        await using var database = await ItemEndpointTests.QueryDatabase.Create();
+        long baseId;
+        await using (var db = database.Context())
+        {
+            var weapon = new Item { TarkovId = "weapon", Name = "Base weapon", Category = "gun", UpdatedAt = DateTimeOffset.UtcNow };
+            var preset = new Item { TarkovId = "preset", Name = "Assembled weapon", Category = "preset", UpdatedAt = DateTimeOffset.UtcNow };
+            var attachment = new Item { TarkovId = "attachment", Name = "Preset attachment", Category = "mods", UpdatedAt = DateTimeOffset.UtcNow };
+            var currency = new Item { TarkovId = "currency-preset", Name = "Roubles", ShortName = "RUB", UpdatedAt = DateTimeOffset.UtcNow };
+            var cost = new Item { TarkovId = "cost-preset", Name = "Barter cost", UpdatedAt = DateTimeOffset.UtcNow };
+            var trader = new Trader { TarkovId = "trader-preset", Name = "Skier" };
+            var task = new QuestTask { TarkovId = "task-preset", Name = "Preset unlock quest", Trader = trader };
+            db.AddRange(weapon, preset, attachment, currency, cost, trader, task);
+            await db.SaveChangesAsync();
+            baseId = weapon.Id;
+            db.ItemPresets.Add(new() { PresetItem = preset, BaseItem = weapon });
+            db.TraderOffers.AddRange(
+                new() { SourceType = OfferSourceType.MoneySale, OfferedItem = weapon, Trader = trader, MinTraderLevel = 1, CurrencyItem = currency, Price = 10 },
+                new() { SourceType = OfferSourceType.MoneySale, OfferedItem = preset, Trader = trader, MinTraderLevel = 3, CurrencyItem = currency, Price = 20 },
+                new() { SourceType = OfferSourceType.Barter, ExternalOfferId = "preset-normal", OfferedItem = preset, Trader = trader, MinTraderLevel = 2,
+                    Costs = [new() { RequiredItem = cost, Quantity = 2 }] },
+                new() { SourceType = OfferSourceType.Barter, ExternalOfferId = "preset-quest", OfferedItem = preset, Trader = trader, MinTraderLevel = 4, TaskUnlock = task,
+                    Costs = [new() { RequiredItem = cost, Quantity = 4 }] });
+            await db.SaveChangesAsync();
+        }
+
+        using var outage = new ItemEndpointTests.OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        var search = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Base weapon"))!;
+        var weaponResult = Assert.Single(search.Items);
+        Assert.Equal((4, 1), (weaponResult.AcquisitionMethodCount, weaponResult.QuestPathCount));
+        var methods = (await http.GetFromJsonAsync<AcquisitionMethodsResponse>($"/api/items/{baseId}/acquisition-methods"))!;
+        Assert.Equal(4, methods.AcquisitionMethods.Select(x => x.Id).Distinct().Count());
+        var direct = Assert.Single(methods.AcquisitionMethods, x => x.SelectedItemRelation == "Direct");
+        Assert.Equal("weapon", direct.ProducedItem.TarkovId);
+        var assembled = methods.AcquisitionMethods.Where(x => x.SelectedItemRelation == "AssembledPreset").ToArray();
+        Assert.Equal(3, assembled.Length);
+        Assert.All(assembled, x => { Assert.Equal(methods.Item.Id, x.ItemId); Assert.Equal("Base weapon", x.ItemName); Assert.Equal("preset", x.ProducedItem.TarkovId); });
+        var presetBarters = assembled.OfType<TraderBarterAcquisition>().ToArray();
+        Assert.Equal(2m, Assert.Single(presetBarters, x => !x.HasQuestPath).Costs.Single().Quantity);
+        var gated = Assert.Single(presetBarters, x => x.HasQuestPath);
+        Assert.Equal("Preset unlock quest", gated.TaskUnlock!.Name);
+
+        var path = (await http.GetFromJsonAsync<AcquisitionPathResponse>($"/api/items/{baseId}/acquisition-path?methodId={Uri.EscapeDataString(gated.Id)}"))!;
+        Assert.Equal("AssembledPreset", path.AcquisitionMethod.SelectedItemRelation);
+        Assert.Contains(path.Edges, x => x.Type == "QuestUnlocksAcquisition");
+        Assert.Contains(path.Edges, x => x.Type == "AcquisitionProducesItem");
+        var attachmentResult = Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Preset attachment"))!.Items);
+        Assert.Equal(0, attachmentResult.AcquisitionMethodCount);
+    }
+
     private static string TypeName(AcquisitionMethod method) => method switch
     {
         TraderSaleAcquisition => "TraderSale",
