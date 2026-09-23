@@ -34,10 +34,12 @@ public sealed class ItemQueryService(UnlockDbContext db)
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Take(limit)
             .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category,
-                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id) +
+                db.TraderOffers.Count(o => o.GameMode == Mode && (o.OfferedItemId == x.Id ||
+                    db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
                 db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id) +
                 db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
-                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null) +
+                db.TraderOffers.Count(o => o.GameMode == Mode && o.TaskUnlockId != null && (o.OfferedItemId == x.Id ||
+                    db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
                 db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id && c.TaskUnlockId != null) +
                 db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
                 db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))

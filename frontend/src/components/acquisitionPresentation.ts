@@ -15,9 +15,10 @@ export function acquisitionLabel(method: AcquisitionMethod): string {
 }
 
 export function acquisitionSummary(method: AcquisitionMethod): string {
+  const assembled = method.selectedItemRelation === 'AssembledPreset' ? ` · ${method.producedItem.name}` : ''
   switch (method.type) {
-    case 'TraderSale': return `${method.trader.name}${method.price === null ? '' : ` · ${method.price} ${method.currencyItem.shortName ?? method.currencyItem.name}`}`
-    case 'TraderBarter': return `${method.trader.name} · ${method.costs.length} cost${method.costs.length === 1 ? '' : 's'}`
+    case 'TraderSale': return `${method.trader.name}${method.price === null ? '' : ` · ${method.price} ${method.currencyItem.shortName ?? method.currencyItem.name}`}${assembled}`
+    case 'TraderBarter': return `${method.trader.name} · ${method.costs.length} cost${method.costs.length === 1 ? '' : 's'}${assembled}`
     case 'Craft': return `${method.station.name} · level ${method.stationLevel}`
     case 'QuestCompletionReward': return method.sourceTask.name
     case 'QuestStartItem': return method.sourceTask.name

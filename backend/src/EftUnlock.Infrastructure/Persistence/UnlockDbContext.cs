@@ -5,6 +5,7 @@ namespace EftUnlock.Infrastructure.Persistence;
 public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) : DbContext(options)
 {
     public DbSet<Item> Items => Set<Item>();
+    public DbSet<ItemPreset> ItemPresets => Set<ItemPreset>();
     public DbSet<Trader> Traders => Set<Trader>();
     public DbSet<QuestTask> Tasks => Set<QuestTask>();
     public DbSet<TaskPrerequisite> TaskPrerequisites => Set<TaskPrerequisite>();
@@ -30,6 +31,12 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         items.HasIndex(x => x.Name);
         items.Property(x => x.TarkovId).HasColumnType("varchar");
         items.Property(x => x.GameMode).HasColumnType("varchar");
+
+        var itemPresets = model.Entity<ItemPreset>();
+        itemPresets.HasKey(x => x.PresetItemId);
+        itemPresets.HasIndex(x => x.BaseItemId);
+        itemPresets.HasOne(x => x.PresetItem).WithMany().HasForeignKey(x => x.PresetItemId).OnDelete(DeleteBehavior.Cascade);
+        itemPresets.HasOne(x => x.BaseItem).WithMany().HasForeignKey(x => x.BaseItemId).OnDelete(DeleteBehavior.Restrict);
 
         var traders = model.Entity<Trader>();
         traders.HasKey(x => x.Id);

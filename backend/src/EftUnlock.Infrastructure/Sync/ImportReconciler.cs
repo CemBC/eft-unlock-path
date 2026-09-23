@@ -27,6 +27,13 @@ internal static class ImportReconciler
             row.Name = x.Name; row.ShortName = x.ShortName; row.IconUrl = x.IconUrl; row.Category = x.Category;
         }
         await db.SaveChangesAsync(ct);
+        Reconcile(db, await db.ItemPresets.Where(x => x.PresetItem.GameMode == mode).ToListAsync(ct),
+            data.ItemPresets.Select(x => new ItemPreset
+            {
+                PresetItemId = items[x.PresetItemId].Id,
+                BaseItemId = items[x.BaseItemId].Id
+            }), x => x.PresetItemId);
+        await db.SaveChangesAsync(ct);
         foreach (var x in data.Tasks)
         {
             if (!tasks.TryGetValue(x.TarkovId, out var row)) { row = new QuestTask { TarkovId = x.TarkovId, Name = x.Name, GameMode = mode }; db.Add(row); tasks.Add(x.TarkovId, row); }

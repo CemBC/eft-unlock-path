@@ -88,11 +88,14 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         if (TryRowId(methodId, "sale", out var saleId))
         {
             var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == saleId &&
-                    x.OfferedItemId == itemId && x.SourceType == OfferSourceType.MoneySale)
+                    (x.OfferedItemId == itemId || db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)) &&
+                    x.SourceType == OfferSourceType.MoneySale)
                 .Select(x => new
                 {
                     x.Id, x.OutputQuantity, x.MinTraderLevel, x.Price, x.BuyLimit, x.RestockAmount, x.TaskUnlockId,
                     Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
+                    ProducedItem = new ItemSummary(x.OfferedItem.Id.ToString(), x.OfferedItem.TarkovId,
+                        x.OfferedItem.Name, x.OfferedItem.ShortName, x.OfferedItem.IconUrl),
                     Currency = new ItemSummary(x.CurrencyItem!.Id.ToString(), x.CurrencyItem.TarkovId,
                         x.CurrencyItem.Name, x.CurrencyItem.ShortName, x.CurrencyItem.IconUrl),
                     Task = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(x.TaskUnlock.Id.ToString(),
@@ -101,20 +104,23 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                             x.TaskUnlock.Trader.TarkovId, x.TaskUnlock.Trader.Name, x.TaskUnlock.Trader.ImageUrl),
                         x.TaskUnlock.MinPlayerLevel > 0 ? x.TaskUnlock.MinPlayerLevel : null, x.TaskUnlock.WikiUrl)
                 }).SingleOrDefaultAsync(ct);
-            return row is null ? null : new(new TraderSaleAcquisition(methodId, item.Id, item.Name,
-                row.Task is not null, row.Task, row.Trader, row.MinTraderLevel, row.Currency, row.Price,
+            return row is null ? null : new(new TraderSaleAcquisition(methodId, item.Id, item.Name, row.ProducedItem,
+                Relation(item, row.ProducedItem), row.Task is not null, row.Task, row.Trader, row.MinTraderLevel, row.Currency, row.Price,
                 row.OutputQuantity, row.BuyLimit, row.RestockAmount), row.TaskUnlockId);
         }
         if (methodId.StartsWith("barter:", StringComparison.Ordinal) && methodId.Length > 7)
         {
             var externalId = methodId[7..];
             var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode &&
-                    x.OfferedItemId == itemId && x.SourceType == OfferSourceType.Barter &&
+                    (x.OfferedItemId == itemId || db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)) &&
+                    x.SourceType == OfferSourceType.Barter &&
                     x.ExternalOfferId == externalId)
                 .Select(x => new
                 {
                     x.ExternalOfferId, x.OutputQuantity, x.MinTraderLevel, x.BuyLimit, x.RestockAmount, x.TaskUnlockId,
                     Trader = new TraderSummary(x.Trader.Id.ToString(), x.Trader.TarkovId, x.Trader.Name, x.Trader.ImageUrl),
+                    ProducedItem = new ItemSummary(x.OfferedItem.Id.ToString(), x.OfferedItem.TarkovId,
+                        x.OfferedItem.Name, x.OfferedItem.ShortName, x.OfferedItem.IconUrl),
                     Task = x.TaskUnlock == null ? null : new AcquisitionTaskSummary(x.TaskUnlock.Id.ToString(),
                         x.TaskUnlock.TarkovId, x.TaskUnlock.Name,
                         x.TaskUnlock.Trader == null ? null : new TraderSummary(x.TaskUnlock.Trader.Id.ToString(),
@@ -126,8 +132,8 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                             c.RequiredItem.TarkovId, c.RequiredItem.Name, c.RequiredItem.ShortName,
                             c.RequiredItem.IconUrl), c.Quantity)).ToArray()
                 }).SingleOrDefaultAsync(ct);
-            return row is null ? null : new(new TraderBarterAcquisition(methodId, item.Id, item.Name,
-                row.Task is not null, row.Task, row.ExternalOfferId!, row.Trader, row.MinTraderLevel,
+            return row is null ? null : new(new TraderBarterAcquisition(methodId, item.Id, item.Name, row.ProducedItem,
+                Relation(item, row.ProducedItem), row.Task is not null, row.Task, row.ExternalOfferId!, row.Trader, row.MinTraderLevel,
                 row.OutputQuantity, row.BuyLimit, row.RestockAmount, row.Costs), row.TaskUnlockId);
         }
         if (methodId.StartsWith("craft:", StringComparison.Ordinal) && methodId.Length > 6)
@@ -151,7 +157,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                             i.RequiredItem.TarkovId, i.RequiredItem.Name, i.RequiredItem.ShortName,
                             i.RequiredItem.IconUrl), i.Quantity)).ToArray()
                 }).SingleOrDefaultAsync(ct);
-            return row is null ? null : new(new CraftAcquisition(methodId, item.Id, item.Name,
+            return row is null ? null : new(new CraftAcquisition(methodId, item.Id, item.Name, item, "Direct",
                 row.Task is not null, row.Task, row.ExternalCraftId, row.OutputQuantity, row.Station,
                 row.StationLevel, row.DurationSeconds, row.GameEditions, row.Inputs), row.TaskUnlockId);
         }
@@ -174,10 +180,13 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             }).SingleOrDefaultAsync(ct);
         if (reward is null) return null;
         AcquisitionMethod method = finish
-            ? new QuestCompletionRewardAcquisition(methodId, item.Id, item.Name, true, reward.Task, "Finish", reward.Quantity)
-            : new QuestStartItemAcquisition(methodId, item.Id, item.Name, true, reward.Task, "Start", reward.Quantity);
+            ? new QuestCompletionRewardAcquisition(methodId, item.Id, item.Name, item, "Direct", true, reward.Task, "Finish", reward.Quantity)
+            : new QuestStartItemAcquisition(methodId, item.Id, item.Name, item, "Direct", true, reward.Task, "Start", reward.Quantity);
         return new(method, reward.TaskId);
     }
+
+    private static string Relation(ItemSummary selected, ItemSummary produced) =>
+        selected.Id == produced.Id ? "Direct" : "AssembledPreset";
 
     private async Task<QuestPart> BuildQuestGraphAsync(long rootId, string methodId, CancellationToken ct)
     {

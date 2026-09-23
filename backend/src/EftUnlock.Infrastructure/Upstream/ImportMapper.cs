@@ -12,6 +12,7 @@ public static class ImportMapper
         private const string Mode = "regular";
         private readonly List<ImportDiagnostic> diagnostics = [];
         private readonly List<ImportItem> items = [];
+        private readonly List<ImportItemPreset> itemPresets = [];
         private readonly List<ImportTrader> traders = [];
         private readonly List<ImportTask> tasks = [];
         private readonly List<ImportPrerequisite> prerequisites = [];
@@ -69,6 +70,26 @@ public static class ImportMapper
                     itemEnglish, $"items/{id}/name"), item.ShortName is null ? null :
                     Localize(item.ShortName, "$.data.items.*.shortName", source.Items.Envelope.Translations,
                         itemEnglish, $"items/{id}/shortName"), item.IconLink, category));
+                if (item.Properties?.PropertiesType == "ItemPropertiesPreset")
+                {
+                    var path = $"items/{id}/properties";
+                    if (string.IsNullOrWhiteSpace(item.Properties.BaseItem))
+                        Error("MalformedPreset", path + "/baseItem", "Preset has no base item.");
+                    else
+                    {
+                        Reference(item.Properties.BaseItem, itemIds, path + "/baseItem");
+                        var baseItem = itemData.GetValueOrDefault(item.Properties.BaseItem);
+                        if (baseItem?.Types.Contains("gun", StringComparer.Ordinal) == true)
+                        {
+                            if (!item.Types.Contains("preset", StringComparer.Ordinal))
+                                Error("MalformedPreset", $"items/{id}/types", "Weapon preset is not tagged as a preset.");
+                            else if (!Array(item.ContainsItems, $"items/{id}/containsItems")
+                                .Any(x => x?.Item == item.Properties.BaseItem))
+                                Error("MalformedPreset", $"items/{id}/containsItems", "Weapon preset does not contain its declared base item.");
+                            else itemPresets.Add(new(id, item.Properties.BaseItem));
+                        }
+                    }
+                }
                 foreach (var (sale, index) in Array(item.BuyFromTrader, $"items/{id}/buyFromTrader").Select((x, i) => (x, i)))
                 {
                     var path = $"items/{id}/buyFromTrader/{index}";
@@ -403,7 +424,7 @@ public static class ImportMapper
         private void Error(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Error, code, path, message));
         private void Warn(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Warning, code, path, message));
         private ImportResult Result() => new(diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error) ? null :
-            new ImportData(Mode, items.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
+            new ImportData(Mode, items.ToArray(), itemPresets.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
                 traderRequirements.ToArray(), variables.ToArray(), dialogues.ToArray(), dialogueTraders.ToArray(), offers.ToArray(),
                 hideoutStations.ToArray(), crafts.ToArray(), rewards.ToArray(), objectives.ToArray()), diagnostics.ToArray());
     }

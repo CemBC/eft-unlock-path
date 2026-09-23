@@ -1,0 +1,989 @@
+{
+  "data": {
+    "items": {
+      "5449016a4bdc2d6f028b456f": {
+        "id": "5449016a4bdc2d6f028b456f",
+        "name": "5449016a4bdc2d6f028b456f Name",
+        "shortName": "5449016a4bdc2d6f028b456f ShortName",
+        "iconLink": "https://example.invalid/synthetic/1c7eb7857c74",
+        "types": [
+          "noFlea"
+        ],
+        "containsItems": [],
+        "properties": null,
+        "buyFromTrader": []
+      },
+      "587e02ff24597743df3deaeb": {
+        "id": "587e02ff24597743df3deaeb",
+        "name": "587e02ff24597743df3deaeb Name",
+        "shortName": "587e02ff24597743df3deaeb ShortName",
+        "iconLink": "https://example.invalid/synthetic/3724566c753f",
+        "types": [
+          "gun",
+          "wearable"
+        ],
+        "containsItems": [
+          {
+            "item": "587e0531245977466077a0f7",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634eff66517ccc8a960fc735",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f05a21f9f536910079b56",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f036a517ccc8a960fc746",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f03d40384a3ba4f06f874",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "574db213245977459a2f3f5d",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "587df3a12459772c28142567",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f06262e5def262d0b30ca",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesWeapon",
+          "caliber": "Caliber762x39",
+          "ergonomics": 40,
+          "recoilVertical": 155,
+          "recoilHorizontal": 360,
+          "repairCost": 77,
+          "fireRate": 40,
+          "effectiveDistance": 400,
+          "sightingRange": 100,
+          "maxDurability": 100,
+          "centerOfImpact": 0.07,
+          "deviationCurve": 1.4,
+          "deviationMax": 22,
+          "recoilDispersion": 10,
+          "recoilAngle": 90,
+          "cameraSnap": 3.5,
+          "allowedAmmo": [
+            "59e0d99486f7744a32234762",
+            "59e4d3d286f774176a36250a",
+            "5656d7c34bdc2d9d198b4587",
+            "59e4cf5286f7741778269d8a",
+            "59e4d24686f7741776641ac7",
+            "601aa3d2b2bcb34913271e6d",
+            "64b7af5a8532cf95ee0a0dbd",
+            "64b7af434b75259c590fa893",
+            "64b7af734b75259c590fa895"
+          ],
+          "slots": [
+            {
+              "id": "587e02ff24597743df3deaec",
+              "nameId": "mod_stock",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "5d0236dad7ad1a0940739d29",
+                  "587e0531245977466077a0f7",
+                  "5afd7ded5acfc40017541f5e",
+                  "574dad8024597745964bf05c",
+                  "653ecef836fae5a82f02b869"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 132"
+            },
+            {
+              "id": "587e02ff24597743df3deaed",
+              "nameId": "mod_barrel",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "634eff66517ccc8a960fc735",
+                  "634f02331f9f536910079b51"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 134"
+            },
+            {
+              "id": "587e02ff24597743df3deaee",
+              "nameId": "mod_magazine",
+              "required": false,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "61695095d92c473c7702147a",
+                  "5c5970672e221602b21d7855",
+                  "587df583245977373c4f1129",
+                  "587df3a12459772c28142567"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 127"
+            },
+            {
+              "id": "587e09d924597743df3deb26",
+              "nameId": "mod_mount",
+              "required": false,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "587e08ee245977446b4410cf",
+                  "6415d33eda439c6a97048b5b"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 138"
+            },
+            {
+              "id": "593d4a0586f7745e5838a153",
+              "nameId": "mod_reciever",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "634f06262e5def262d0b30ca",
+                  "634f05ca517ccc8a960fc748",
+                  "6415c694da439c6a97048b56"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 149"
+            }
+          ],
+          "defaultPreset": "59dcdbb386f77417b03f350d",
+          "fireModes": [
+            "single"
+          ],
+          "presets": [
+            "59dcdbb386f77417b03f350d",
+            "657eb42546a703073a5b91f1",
+            "657eb44126f0eb0718056218",
+            "707265736574000000000040",
+            "70726573657400000000006c"
+          ],
+          "defaultWidth": 5,
+          "defaultHeight": 1,
+          "defaultErgonomics": null,
+          "defaultRecoilVertical": null,
+          "defaultRecoilHorizontal": null,
+          "defaultWeight": null,
+          "defaultAmmo": "64b7af5a8532cf95ee0a0dbd"
+        },
+        "buyFromTrader": []
+      },
+      "590de71386f774347051a052": {
+        "id": "590de71386f774347051a052",
+        "name": "590de71386f774347051a052 Name",
+        "shortName": "590de71386f774347051a052 ShortName",
+        "iconLink": "https://example.invalid/synthetic/befc5f712ee0",
+        "types": [
+          "barter"
+        ],
+        "containsItems": [],
+        "properties": null,
+        "buyFromTrader": []
+      },
+      "5d235b4d86f7742e017bc88a": {
+        "id": "5d235b4d86f7742e017bc88a",
+        "name": "5d235b4d86f7742e017bc88a Name",
+        "shortName": "5d235b4d86f7742e017bc88a ShortName",
+        "iconLink": "https://example.invalid/synthetic/ae59b9f0b35c",
+        "types": [
+          "barter",
+          "noFlea"
+        ],
+        "containsItems": [],
+        "properties": null,
+        "buyFromTrader": []
+      },
+      "6410733d5dd49d77bd07847e": {
+        "id": "6410733d5dd49d77bd07847e",
+        "name": "6410733d5dd49d77bd07847e Name",
+        "shortName": "6410733d5dd49d77bd07847e ShortName",
+        "iconLink": "https://example.invalid/synthetic/7352a9e91408",
+        "types": [
+          "gun",
+          "noFlea"
+        ],
+        "containsItems": [
+          {
+            "item": "6410745d5dd49d77bd078485",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "6410758c857473525b08bb77",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d1f2c6d6f921a0929f8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d672c6d6f921a0929fb",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d90dcf48d656f0aa275",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119cdbdcf48d656f0aa272",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "641074a07fd350b98c0b3f96",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesWeapon",
+          "caliber": "Caliber762x54R",
+          "ergonomics": 20,
+          "recoilVertical": 175,
+          "recoilHorizontal": 675,
+          "repairCost": 105,
+          "fireRate": 750,
+          "effectiveDistance": 400,
+          "sightingRange": 100,
+          "maxDurability": 100,
+          "centerOfImpact": 0,
+          "deviationCurve": 1.35,
+          "deviationMax": 23,
+          "recoilDispersion": 15,
+          "recoilAngle": 90,
+          "cameraSnap": 3.5,
+          "allowedAmmo": [
+            "5e023d34e8a400319a28ed44",
+            "5e023d48186a883be655e551",
+            "5e023cf8186a883be655e54f",
+            "59e77a2386f7742ee578960a",
+            "5887431f2459777e1612938f",
+            "560d61e84bdc2da74d8b4571",
+            "64b8f7b5389d7ffd620ccba2",
+            "64b8f7968532cf95ee0a0dbf",
+            "64b8f7c241772715af0f9c3d"
+          ],
+          "slots": [
+            {
+              "id": "6410733d5dd49d77bd07847f",
+              "nameId": "mod_stock",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "6410745d5dd49d77bd078485",
+                  "6888ac0f5978b35e90010b49"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 132"
+            },
+            {
+              "id": "6410733d5dd49d77bd078480",
+              "nameId": "mod_barrel",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "6410758c857473525b08bb77"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 134"
+            },
+            {
+              "id": "6410733d5dd49d77bd078481",
+              "nameId": "mod_magazine",
+              "required": false,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "641074a07fd350b98c0b3f96",
+                  "6422e1ea3c0f06190302161a"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 127"
+            },
+            {
+              "id": "6410733d5dd49d77bd078482",
+              "nameId": "mod_reciever",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "64119cdbdcf48d656f0aa272"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 149"
+            }
+          ],
+          "defaultPreset": "64c1525e3319a1cf380c4e09",
+          "fireModes": [
+            "single",
+            "fullauto"
+          ],
+          "presets": [
+            "64c1525e3319a1cf380c4e09"
+          ],
+          "defaultWidth": 6,
+          "defaultHeight": 2,
+          "defaultErgonomics": null,
+          "defaultRecoilVertical": null,
+          "defaultRecoilHorizontal": null,
+          "defaultWeight": null,
+          "defaultAmmo": "5887431f2459777e1612938f"
+        },
+        "buyFromTrader": []
+      },
+      "64c1525e3319a1cf380c4e09": {
+        "id": "64c1525e3319a1cf380c4e09",
+        "name": "64c1525e3319a1cf380c4e09 Name",
+        "shortName": "64c1525e3319a1cf380c4e09 ShortName",
+        "iconLink": "https://example.invalid/synthetic/d236eff8d03c",
+        "types": [
+          "noFlea",
+          "preset"
+        ],
+        "containsItems": [
+          {
+            "item": "6410733d5dd49d77bd07847e",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "6410745d5dd49d77bd078485",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "6410758c857473525b08bb77",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d1f2c6d6f921a0929f8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d672c6d6f921a0929fb",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119d90dcf48d656f0aa275",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "64119cdbdcf48d656f0aa272",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "641074a07fd350b98c0b3f96",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesPreset",
+          "ergonomics": 24,
+          "recoilVertical": 104,
+          "recoilHorizontal": 401,
+          "moa": 1.31,
+          "default": true,
+          "baseItem": "6410733d5dd49d77bd07847e"
+        },
+        "buyFromTrader": []
+      },
+      "68c16b9ab6b75a8a480520a6": {
+        "id": "68c16b9ab6b75a8a480520a6",
+        "name": "68c16b9ab6b75a8a480520a6 Name",
+        "shortName": "68c16b9ab6b75a8a480520a6 ShortName",
+        "iconLink": "https://example.invalid/synthetic/b3cc3937145c",
+        "types": [
+          "gun"
+        ],
+        "containsItems": [
+          {
+            "item": "68c16fcffc90c174e50de1ae",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5aaa4194e5b5b055d06310a5",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16e84fc90c174e50de1a8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16edf83e2d814b0093f76",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c294b9eb59c46bf6070536",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f6883e2d814b0093f7a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c170e383e2d814b0093f87",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5bc09a30d4351e00367fb7c8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5bc09a18d4351e003562b68e",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c17005ba442c8112076088",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "602e620f9b513876d4338d9a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f15efac701f800dfd36",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesWeapon",
+          "caliber": "Caliber545x39",
+          "ergonomics": 45,
+          "recoilVertical": 109,
+          "recoilHorizontal": 320,
+          "repairCost": 176,
+          "fireRate": 800,
+          "effectiveDistance": 500,
+          "sightingRange": 100,
+          "maxDurability": 100,
+          "centerOfImpact": 0.01,
+          "deviationCurve": 1.35,
+          "deviationMax": 23,
+          "recoilDispersion": 11,
+          "recoilAngle": 90,
+          "cameraSnap": 3.5,
+          "allowedAmmo": [
+            "5c0d5e4486f77478390952fe",
+            "61962b617c6c7b169525f168",
+            "56dfef82d2720bbd668b4567",
+            "56dff026d2720bb8668b4567",
+            "56dff061d2720bb5668b4567",
+            "56dff0bed2720bb0668b4567",
+            "56dff216d2720bbd668b4568",
+            "56dff2ced2720bb4668b4567",
+            "56dff338d2720bbd668b4569",
+            "56dff3afd2720bba668b4567",
+            "56dff421d2720b5f5a8b4567",
+            "56dff4a2d2720bbd668b456a",
+            "56dff4ecd2720b5f5a8b4568"
+          ],
+          "slots": [
+            {
+              "id": "68c16b9ab6b75a8a480520a8",
+              "nameId": "mod_pistol_grip",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "55d4b9964bdc2d1d4e8b456e",
+                  "571659bb2459771fb2755a12",
+                  "602e71bd53a60014f9705bfa",
+                  "6113c3586c780c1e710c90bc",
+                  "6113cc78d3a39d50044c065a",
+                  "6113cce3d92c473c770200c7",
+                  "5cc9bcaed7f00c011c04e179",
+                  "5bb20e18d4351e00320205d5",
+                  "5bb20e0ed4351e3bac1212dc",
+                  "6193dcd0f8ee7e52e4210a28",
+                  "5d025cc1d7ad1a53845279ef",
+                  "5c6d7b3d2e221600114c9b7d",
+                  "57c55efc2459772d2c6271e7",
+                  "57af48872459771f0b2ebf11",
+                  "57c55f092459772d291a8463",
+                  "57c55f112459772d28133310",
+                  "57c55f172459772d27602381",
+                  "5a339805c4a2826c6e06d73d",
+                  "55802f5d4bdc2dac148b458f",
+                  "5d15cf3bd7ad1a67e71518b2",
+                  "59db3a1d86f77429e05b4e92",
+                  "5fbcbd6c187fea44d52eda14",
+                  "59db3acc86f7742a2c4ab912",
+                  "59db3b0886f77429d72fb895",
+                  "615d8faecabb9b7ad90f4d5d",
+                  "5b07db875acfc40dc528a5f6",
+                  "63f5feead259b42f0b4d6d0f",
+                  "652911675ae2ae97b80fdf3c",
+                  "68c16fcffc90c174e50de1ae",
+                  "68c16fe183e2d814b0093f7c",
+                  "5c0e2ff6d174af02a1659d4a",
+                  "5a33e75ac4a2826c6e06d759",
+                  "68a63d4f22b1e0bd360afe6a",
+                  "6984b7d56be2752c150e6895",
+                  "6985eb089edef67ade080b72",
+                  "698dac21772d6f3dc00e4284",
+                  "6a1577a0bf497aade1002754",
+                  "6a1577b09bbb889992032c14",
+                  "6a3cea0d277d1c54b5008e27"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 135"
+            },
+            {
+              "id": "68c16b9ab6b75a8a480520a9",
+              "nameId": "mod_magazine",
+              "required": false,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "64b9e265c94d0d15c5027e35",
+                  "564ca9df4bdc2d35148b4569",
+                  "564ca99c4bdc2d16268b4589",
+                  "55d480c04bdc2d1d4e8b456a",
+                  "5cbdaf89ae9215000e5b9c94",
+                  "55d481904bdc2d8c2f8b456a",
+                  "55d4837c4bdc2d1d4e8b456c",
+                  "5aaa4194e5b5b055d06310a5",
+                  "649ec30cb013f04a700e60fb",
+                  "5bed61680db834001d2c45ab",
+                  "5bed625c0db834001c062946",
+                  "68d566b2aa07af2e14059e01"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 127"
+            },
+            {
+              "id": "68c16b9ab6b75a8a480520aa",
+              "nameId": "mod_reciever",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "68c16e84fc90c174e50de1a8"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 149"
+            },
+            {
+              "id": "68c16b9ab6b75a8a480520ab",
+              "nameId": "mod_stock_001",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "606587e18900dc2d9a55b65f",
+                  "5a33ca0fc4a282000d72292f",
+                  "5c0faeddd174af02a962601f",
+                  "5649be884bdc2d79388b4577",
+                  "5d120a10d7ad1a4e1026ba85",
+                  "5b0800175acfc400153aebd4",
+                  "5947e98b86f774778f1448bc",
+                  "5947eab886f77475961d96c5",
+                  "602e3f1254072b51b239f713",
+                  "5c793fb92e221644f31bfb64",
+                  "5c793fc42e221600114ca25d",
+                  "591aef7986f774139d495f03",
+                  "591af10186f774139d495f0e",
+                  "627254cc9c563e6e442c398f",
+                  "638de3603a1a4031d8260b8c",
+                  "6761777a1f08ed5e8800b7ac",
+                  "68c17005ba442c8112076088",
+                  "68c1701cba442c811207608b",
+                  "698b337c49b46ae2d0092e7f"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 132"
+            },
+            {
+              "id": "68c16b9ab6b75a8a480520ac",
+              "nameId": "mod_charge",
+              "required": true,
+              "filters": {
+                "allowedCategories": [],
+                "allowedItems": [
+                  "68c16f15efac701f800dfd36"
+                ],
+                "excludedCategories": [],
+                "excludedItems": []
+              },
+              "name": "Synthetic 146"
+            }
+          ],
+          "defaultPreset": "68d66850cc802b243f0627a9",
+          "fireModes": [
+            "single",
+            "fullauto"
+          ],
+          "presets": [
+            "68d66850cc802b243f0627a9",
+            "707265736574000000000012"
+          ],
+          "defaultWidth": 5,
+          "defaultHeight": 2,
+          "defaultErgonomics": null,
+          "defaultRecoilVertical": null,
+          "defaultRecoilHorizontal": null,
+          "defaultWeight": null,
+          "defaultAmmo": "56dff0bed2720bb0668b4567"
+        },
+        "buyFromTrader": []
+      },
+      "68d66850cc802b243f0627a9": {
+        "id": "68d66850cc802b243f0627a9",
+        "name": "68d66850cc802b243f0627a9 Name",
+        "shortName": "68d66850cc802b243f0627a9 ShortName",
+        "iconLink": "https://example.invalid/synthetic/c9b1eee15615",
+        "types": [
+          "preset"
+        ],
+        "containsItems": [
+          {
+            "item": "68c16b9ab6b75a8a480520a6",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16fcffc90c174e50de1ae",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5aaa4194e5b5b055d06310a5",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16e84fc90c174e50de1a8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16edf83e2d814b0093f76",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c294b9eb59c46bf6070536",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f6883e2d814b0093f7a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c170e383e2d814b0093f87",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5bc09a30d4351e00367fb7c8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5bc09a18d4351e003562b68e",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c17005ba442c8112076088",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "602e620f9b513876d4338d9a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f15efac701f800dfd36",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesPreset",
+          "ergonomics": 60,
+          "recoilVertical": 64,
+          "recoilHorizontal": 187,
+          "moa": 1.72,
+          "default": true,
+          "baseItem": "68c16b9ab6b75a8a480520a6"
+        },
+        "buyFromTrader": [
+          {
+            "trader": "58330581ace78e27b8b10cee",
+            "price": 182739,
+            "priceRUB": 182739,
+            "currency": "RUB",
+            "currencyItem": "5449016a4bdc2d6f028b456f",
+            "minTraderLevel": 3,
+            "taskUnlock": null,
+            "restockAmount": 650000,
+            "buyLimit": 3
+          }
+        ]
+      },
+      "707265736574000000000012": {
+        "id": "707265736574000000000012",
+        "name": "707265736574000000000012 Name",
+        "shortName": "707265736574000000000012 ShortName",
+        "iconLink": "https://example.invalid/synthetic/4e27afbef4c1",
+        "types": [
+          "preset"
+        ],
+        "containsItems": [
+          {
+            "item": "68c16b9ab6b75a8a480520a6",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5c0e2ff6d174af02a1659d4a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16e84fc90c174e50de1a8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16edf83e2d814b0093f76",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f6883e2d814b0093f7a",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5a9fbb84a2750c00137fa685",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5c0e2f5cd174af02a012cfc9",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5dff77c759400025ea5150cf",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5dff772da3651922b360bf91",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c17005ba442c8112076088",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "68c16f15efac701f800dfd36",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "564ca9df4bdc2d35148b4569",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "56dff061d2720bb5668b4567",
+            "count": 45,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesPreset",
+          "ergonomics": 33.5,
+          "recoilVertical": 71,
+          "recoilHorizontal": 210,
+          "moa": 1.72,
+          "default": false,
+          "baseItem": "68c16b9ab6b75a8a480520a6"
+        },
+        "buyFromTrader": []
+      },
+      "70726573657400000000006c": {
+        "id": "70726573657400000000006c",
+        "name": "70726573657400000000006c Name",
+        "shortName": "70726573657400000000006c ShortName",
+        "iconLink": "https://example.invalid/synthetic/d17ba1383ccf",
+        "types": [
+          "preset"
+        ],
+        "containsItems": [
+          {
+            "item": "587e02ff24597743df3deaeb",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5d0236dad7ad1a0940739d29",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5b30ac585acfc433000eb79c",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "653ed132896b99b40a0292e6",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634eff66517ccc8a960fc735",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f05a21f9f536910079b56",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "634f036a517ccc8a960fc746",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "653ece125a1690d9d90491e8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "574db213245977459a2f3f5d",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5cf67cadd7f00c065a5abab7",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "59fb257e86f7742981561852",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "6415c694da439c6a97048b56",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "59db7eed86f77461f8380365",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "59db7e1086f77448be30ddf3",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5a33bab6c4a28200741e22f8",
+            "count": 1,
+            "attributes": {}
+          },
+          {
+            "item": "5c5970672e221602b21d7855",
+            "count": 1,
+            "attributes": {}
+          }
+        ],
+        "properties": {
+          "propertiesType": "ItemPropertiesPreset",
+          "ergonomics": 26,
+          "recoilVertical": 70,
+          "recoilHorizontal": 162,
+          "moa": 4.13,
+          "default": false,
+          "baseItem": "587e02ff24597743df3deaeb"
+        },
+        "buyFromTrader": []
+      }
+    }
+  },
+  "translations": [
+    "$.data.items.*.name",
+    "$.data.items.*.shortName"
+  ]
+}

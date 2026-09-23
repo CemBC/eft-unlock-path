@@ -67,6 +67,11 @@ export function ItemTargetNode({ data }: NodeProps<AcquisitionFlowNode>) {
         <div><strong>{item.name}</strong>{item.shortName && item.shortName !== item.name && <span className="node-subtitle">{item.shortName}</span>}</div>
       </div>
       <span className={`result-method-badge ${method.type.toLowerCase()}`}>{acquisitionLabel(method)}</span>
+      {method.selectedItemRelation === 'AssembledPreset' && <div className="assembled-preset-summary">
+        <span className="final-node-section-label">Receives assembled build</span>
+        <span className="assembled-preset-item">{method.producedItem.iconUrl && <img src={method.producedItem.iconUrl} alt="" />}<strong>{method.producedItem.name}</strong></span>
+        <span>Includes selected base weapon</span>
+      </div>}
       <AcquisitionDetails method={method} />
     </article>
   </div>

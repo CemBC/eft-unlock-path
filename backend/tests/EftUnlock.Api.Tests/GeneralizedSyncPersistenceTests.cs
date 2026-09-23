@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 using EftUnlock.Infrastructure.Persistence;
+using EftUnlock.Infrastructure.Queries;
 using EftUnlock.Infrastructure.Sync;
 using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,7 @@ public sealed class GeneralizedSyncPersistenceTests
         using var source = new GeneralizedHandler();
         source.Json["crafts"]["data"]![0]!["gameEditions"] = new JsonArray("edge_of_darkness", "eod_tue_edition");
         Assert.Equal("Succeeded", (await Run(database, source)).Status);
-        int initialOffers, initialCosts, initialCraftInputs, initialRewards, initialObjectives;
+        int initialOffers, initialCosts, initialCraftInputs, initialRewards, initialObjectives, initialPresets;
         await using (var db = database.Context())
         {
             var lapua = await db.Items.SingleAsync(x => x.TarkovId == "5fc275cf85fd526b824a571a");
@@ -44,6 +45,17 @@ public sealed class GeneralizedSyncPersistenceTests
             initialCraftInputs = await db.CraftInputs.CountAsync();
             initialRewards = await db.TaskItemRewards.CountAsync();
             initialObjectives = await db.TaskObjectives.CountAsync();
+            initialPresets = await db.ItemPresets.CountAsync();
+            Assert.Equal(2, initialPresets);
+            var nl545 = await db.Items.SingleAsync(x => x.TarkovId == "68c16b9ab6b75a8a480520a6");
+            var nlMethods = (await new AcquisitionQueryService(db).GetAsync(nl545.Id, CancellationToken.None))!;
+            var assembledSale = Assert.Single(nlMethods.AcquisitionMethods.OfType<TraderSaleAcquisition>());
+            Assert.Equal(("68d66850cc802b243f0627a9", "AssembledPreset", "Skier", 3, 182739m, false),
+                (assembledSale.ProducedItem.TarkovId, assembledSale.SelectedItemRelation, assembledSale.Trader.Name,
+                    assembledSale.MinTraderLevel, assembledSale.Price, assembledSale.HasQuestPath));
+            var nlSearch = Assert.Single((await new ItemQueryService(db).SearchAsync("Custom Guns NL545 (DI)", null, 20,
+                CancellationToken.None)).Items, x => x.TarkovId == nl545.TarkovId);
+            Assert.Equal((1, 0), (nlSearch.AcquisitionMethodCount, nlSearch.QuestPathCount));
             Assert.Equal(12, await db.SourceSnapshots.CountAsync());
         }
 
@@ -55,6 +67,7 @@ public sealed class GeneralizedSyncPersistenceTests
             Assert.Equal(initialCraftInputs, await db.CraftInputs.CountAsync());
             Assert.Equal(initialRewards, await db.TaskItemRewards.CountAsync());
             Assert.Equal(initialObjectives, await db.TaskObjectives.CountAsync());
+            Assert.Equal(initialPresets, await db.ItemPresets.CountAsync());
         }
 
         var sale = source.Json["items"]["data"]!["items"]!["67d3ed3271c17ff82e0a5b0b"]!["buyFromTrader"]![0]!;
@@ -78,6 +91,8 @@ public sealed class GeneralizedSyncPersistenceTests
         // no longer owns a persistence row after canonical reward deduplication.
         source.Json["tasks"]["data"]!["tasks"]!["5d25e4ca86f77409dd5cdf2c"]!["startRewards"]!["items"]!.AsArray().RemoveAt(0);
         source.Json["tasks"]["data"]!["tasks"]!["59c9392986f7742f6923add2"]!["objectives"] = new JsonArray();
+        source.Json["items"]["data"]!["items"]!["68d66850cc802b243f0627a9"]!.AsObject().Remove("properties");
+        source.Json["items"]["data"]!["items"]!["707265736574000000000012"]!.AsObject().Remove("properties");
         Assert.Equal("Succeeded", (await Run(database, source)).Status);
 
         await using (var db = database.Context())
@@ -89,6 +104,7 @@ public sealed class GeneralizedSyncPersistenceTests
             Assert.True(await db.TaskObjectives.CountAsync() < initialObjectives);
             Assert.Single(await db.Crafts.ToArrayAsync());
             Assert.Single(await db.TraderOffers.Where(x => x.SourceType == OfferSourceType.MoneySale && x.OfferedItem.TarkovId == "67d3ed3271c17ff82e0a5b0b").ToArrayAsync());
+            Assert.Empty(await db.ItemPresets.ToArrayAsync());
         }
     }
 
@@ -104,6 +120,15 @@ public sealed class GeneralizedSyncPersistenceTests
     private sealed class GeneralizedHandler : HttpMessageHandler
     {
         public Dictionary<string, JsonNode> Json { get; } = AcquisitionFixtures.Payloads();
+        public GeneralizedHandler()
+        {
+            var capturedItems = JsonNode.Parse(UpstreamFixtures.Read("weapon-presets/items.json"))!;
+            var capturedEnglish = JsonNode.Parse(UpstreamFixtures.Read("weapon-presets/items-en.json"))!;
+            foreach (var id in new[] { "68c16b9ab6b75a8a480520a6", "68d66850cc802b243f0627a9", "707265736574000000000012" })
+                Json["items"]["data"]!["items"]![id] = capturedItems["data"]!["items"]![id]!.DeepClone();
+            foreach (var pair in capturedEnglish["data"]!.AsObject())
+                Json["items_en"]["data"]![pair.Key] = pair.Value!.DeepClone();
+        }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 { Content = new StringContent(Json[request.RequestUri!.Segments.Last()].ToJsonString()) });

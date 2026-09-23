@@ -61,6 +61,9 @@ public sealed class ApiContractTests
             schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["id"]!["pattern"]!.GetValue<string>());
         Assert.Contains(schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["taskUnlock"]!["oneOf"]!.AsArray(),
             x => x?["type"]?.GetValue<string>() == "null");
+        Assert.NotNull(schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["producedItem"]!["$ref"]);
+        Assert.Equal(new[] { "Direct", "AssembledPreset" },
+            schemas["AcquisitionMethodTraderSaleAcquisition"]!["properties"]!["selectedItemRelation"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.NotNull(schemas["AcquisitionMethodQuestCompletionRewardAcquisition"]!["properties"]!["sourceTask"]!["$ref"]);
         Assert.Contains("gameEditions", schemas["AcquisitionMethodCraftAcquisition"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal("nodeType", schemas["AcquisitionGraphNode"]!["discriminator"]!["propertyName"]!.GetValue<string>());

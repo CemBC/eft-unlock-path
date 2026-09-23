@@ -12,6 +12,14 @@ public sealed class Item
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+public sealed class ItemPreset
+{
+    public long PresetItemId { get; set; }
+    public Item PresetItem { get; set; } = null!;
+    public long BaseItemId { get; set; }
+    public Item BaseItem { get; set; } = null!;
+}
+
 public sealed class Trader
 {
     public long Id { get; set; }

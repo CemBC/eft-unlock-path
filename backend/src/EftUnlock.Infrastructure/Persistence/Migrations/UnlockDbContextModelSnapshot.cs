@@ -173,6 +173,21 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.ToTable("Items");
                 });
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemPreset", b =>
+                {
+                    b.Property<long>("PresetItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("BaseItemId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("PresetItemId");
+
+                    b.HasIndex("BaseItemId");
+
+                    b.ToTable("ItemPresets");
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.QuestTask", b =>
                 {
                     b.Property<long>("Id")
@@ -657,6 +672,25 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Navigation("Craft");
 
                     b.Navigation("RequiredItem");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemPreset", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "BaseItem")
+                        .WithMany()
+                        .HasForeignKey("BaseItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "PresetItem")
+                        .WithMany()
+                        .HasForeignKey("PresetItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BaseItem");
+
+                    b.Navigation("PresetItem");
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.QuestTask", b =>

@@ -7,10 +7,10 @@ afterEach(cleanup)
 const item = { id: '1', tarkovId: 'item-1', name: 'Item', shortName: null, iconUrl: null }
 const trader = { id: '2', tarkovId: 'trader-2', name: 'Skier' }
 const sourceTask = { id: '3', tarkovId: 'task-3', name: 'Signal', trader, minPlayerLevel: 12, wikiUrl: null }
-const barter: AcquisitionMethod = { id: 'barter:1', type: 'TraderBarter', itemId: item.id, itemName: item.name, hasQuestPath: false, taskUnlock: null, externalBarterId: 'upstream-barter', trader, minTraderLevel: 2, outputQuantity: 1, buyLimit: null, restockAmount: null, costs: [{ item: { ...item, id: 'cost', name: 'Circuit board' }, quantity: 3 }, { item: { ...item, id: 'cost-2', name: 'Bolts' }, quantity: 1.5 }] }
-const sale: AcquisitionMethod = { id: 'sale:1', type: 'TraderSale', itemId: item.id, itemName: item.name, hasQuestPath: true, taskUnlock: sourceTask, trader, minTraderLevel: 2, currencyItem: { ...item, id: 'rub', name: 'Roubles', shortName: 'RUB' }, price: null, outputQuantity: 1, buyLimit: 2, restockAmount: null }
-const finish: AcquisitionMethod = { id: 'reward:1', type: 'QuestCompletionReward', itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask, rewardState: 'Finish', quantity: 2 }
-const start: AcquisitionMethod = { id: 'start:1', type: 'QuestStartItem', itemId: item.id, itemName: item.name, hasQuestPath: true, sourceTask, rewardState: 'Start', quantity: 1 }
+const barter: AcquisitionMethod = { id: 'barter:1', type: 'TraderBarter', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: false, taskUnlock: null, externalBarterId: 'upstream-barter', trader, minTraderLevel: 2, outputQuantity: 1, buyLimit: null, restockAmount: null, costs: [{ item: { ...item, id: 'cost', name: 'Circuit board' }, quantity: 3 }, { item: { ...item, id: 'cost-2', name: 'Bolts' }, quantity: 1.5 }] }
+const sale: AcquisitionMethod = { id: 'sale:1', type: 'TraderSale', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: true, taskUnlock: sourceTask, trader, minTraderLevel: 2, currencyItem: { ...item, id: 'rub', name: 'Roubles', shortName: 'RUB' }, price: null, outputQuantity: 1, buyLimit: 2, restockAmount: null }
+const finish: AcquisitionMethod = { id: 'reward:1', type: 'QuestCompletionReward', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: true, sourceTask, rewardState: 'Finish', quantity: 2 }
+const start: AcquisitionMethod = { id: 'start:1', type: 'QuestStartItem', itemId: item.id, itemName: item.name, producedItem: item, selectedItemRelation: 'Direct', hasQuestPath: true, sourceTask, rewardState: 'Start', quantity: 1 }
 
 describe('AcquisitionMethodSelector', () => {
   it('keeps barter, completion reward, and start item semantics distinct', () => {

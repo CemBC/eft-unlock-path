@@ -6,6 +6,7 @@ import { AcquisitionGraph } from './components/AcquisitionGraph'
 import { AcquisitionMethodDetails, AcquisitionMethodSelector } from './components/AcquisitionMethodSelector'
 import { DataInfoDialog } from './components/DataInfoDialog'
 import { ItemSearch } from './components/ItemSearch'
+import { ValueVariabilityDialog } from './components/ValueVariabilityDialog'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
 function RequestError({ error, action, actionLabel }: { error: ApiClientError; action: () => void; actionLabel: string }) {
@@ -25,7 +26,9 @@ export default function App() {
   const [graphError, setGraphError] = useState<ApiClientError | null>(null)
   const [graphRetry, setGraphRetry] = useState(0)
   const [dataInfoOpen, setDataInfoOpen] = useState(false)
+  const [valueVariabilityOpen, setValueVariabilityOpen] = useState(false)
   const closeDataInfo = useCallback(() => setDataInfoOpen(false), [])
+  const closeValueVariability = useCallback(() => setValueVariabilityOpen(false), [])
 
   useEffect(() => {
     if (!item) return
@@ -69,7 +72,7 @@ export default function App() {
   const selectedMethod = methods.find((method) => method.id === selectedMethodId)
 
   return <main className="app-shell">
-    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
+    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button></div></div><ItemSearch onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode"><span className="active-mode" aria-current="true">Regular PvP</span><button type="button" disabled title="PvE data is not supported yet">PvE unavailable</button></div></header>
     <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading}>
       {!item && <div className="entrance-state" role="status"><p>Select an item above to map its acquisition paths.</p></div>}
       {item && <>
@@ -89,5 +92,6 @@ export default function App() {
       </>}
     </section>
     {dataInfoOpen && <DataInfoDialog onClose={closeDataInfo} />}
+    {valueVariabilityOpen && <ValueVariabilityDialog onClose={closeValueVariability} />}
   </main>
 }
