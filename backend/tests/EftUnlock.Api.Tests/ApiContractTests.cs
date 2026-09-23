@@ -67,6 +67,7 @@ public sealed class ApiContractTests
         Assert.Equal(5, schemas["AcquisitionGraphNode"]!["anyOf"]!.AsArray().Count);
         Assert.NotNull(schemas["TaskObjectiveSummary"]!["properties"]!["presentation"]);
         Assert.NotNull(schemas["ObjectivePresentation"]!["properties"]!["weaponModGroups"]);
+        Assert.NotNull(schemas["ObjectivePresentation"]!["properties"]!["instruction"]);
         Assert.NotNull(schemas["QuestRequirementSummary"]!["properties"]!["additionalGates"]);
         Assert.Contains("resolved", schemas["PresentedGate"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Contains("startItems", schemas["AcquisitionGraphNodeAcquisitionQuestGraphNode"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()));

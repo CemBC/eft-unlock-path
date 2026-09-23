@@ -7,7 +7,7 @@ public sealed record ObjectiveReference(string SourceId, string? Name, bool Reso
 public sealed record ObjectiveComparison(string CompareMethod, decimal Value);
 public sealed record ObjectiveConstraint(string Field, JsonElement Value);
 public sealed record ObjectivePresentation(
-    string? Label, bool IsPartial, decimal? Count, bool? Optional, bool? FoundInRaid,
+    string? Label, string? Instruction, bool IsPartial, decimal? Count, bool? Optional, bool? FoundInRaid,
     string? ShotType, ObjectiveComparison? Distance, IReadOnlyList<string>? BodyParts,
     IReadOnlyList<ObjectiveReference>? Items, IReadOnlyList<ObjectiveReference>? Maps,
     IReadOnlyList<ObjectiveReference>? Targets, IReadOnlyList<ObjectiveReference>? Weapons,
@@ -94,7 +94,7 @@ public static class QuestPresentation
             .Select(field => new ObjectiveConstraint(field, payload.GetProperty(field).Clone())).ToArray();
         var allRefs = (selectedItems ?? []).Concat(maps ?? []).Concat(targets ?? []).Concat(weapons ?? [])
             .Concat((mods ?? []).SelectMany(x => x)).Concat((wearing ?? []).SelectMany(x => x)).Concat(notWearing ?? []);
-        return new(action, action is null || unhandled.Length != 0 || constraints.Length != 0 || allRefs.Any(x => !x.Resolved),
+        return new(action, null, action is null || unhandled.Length != 0 || constraints.Length != 0 || allRefs.Any(x => !x.Resolved),
             Number(Field(payload, "count")), Boolean(Field(payload, "optional")), Boolean(Field(payload, "foundInRaid")),
             Text(Field(payload, "shotType")), comparison is not null && distanceValue is not null ? new(comparison, distanceValue.Value) : null,
             StringArray(Field(payload, "bodyParts")), selectedItems, maps, targets, weapons, mods, wearing, notWearing,

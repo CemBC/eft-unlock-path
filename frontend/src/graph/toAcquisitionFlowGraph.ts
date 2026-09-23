@@ -8,24 +8,21 @@ export type AcquisitionFlowNodeData = {
   onHoverQuest?: (nodeId: string | null) => void
   onFocusQuest?: (nodeId: string | null) => void
 }
-export type AcquisitionFlowNode = Node<AcquisitionFlowNodeData, 'quest' | 'item' | 'acquisition'>
+export type AcquisitionFlowNode = Node<AcquisitionFlowNodeData, 'quest' | 'item'>
 export type AcquisitionFlowEdgeData = { semanticType: AcquisitionGraphEdge['type']; requiredStatuses: string[] }
-export type AcquisitionFlowEdge = Edge<AcquisitionFlowEdgeData, 'smoothstep'>
+export type AcquisitionFlowEdge = Edge<AcquisitionFlowEdgeData, 'straight'>
 
-const nodeType = (node: AcquisitionGraphNode): AcquisitionFlowNode['type'] => node.nodeType === 'Quest' ? 'quest' : node.nodeType === 'Item' ? 'item' : 'acquisition'
+const nodeType = (node: AcquisitionGraphNode): AcquisitionFlowNode['type'] => node.nodeType === 'Quest' ? 'quest' : 'item'
 
-/** Uses backend topology verbatim and backend quest depth only to assign visual layers. */
+/** Collapses backend acquisition entities into the selected item presentation node. */
 export function toAcquisitionFlowGraph(response: AcquisitionPathResponse): { nodes: AcquisitionFlowNode[]; edges: AcquisitionFlowEdge[] } {
   const unique = new Map<string, AcquisitionGraphNode>()
-  for (const node of response.nodes) if (!unique.has(node.id)) unique.set(node.id, node)
+  for (const node of response.nodes) if ((node.nodeType === 'Quest' || node.nodeType === 'Item') && !unique.has(node.id)) unique.set(node.id, node)
   const questNodes = [...unique.values()].filter((node): node is QuestAcquisitionGraphNode => node.nodeType === 'Quest')
   const maxQuestDepth = Math.max(0, ...questNodes.map((node) => node.dependencyDepth))
-  const hasAcquisitionNode = [...unique.values()].some((node) => node.nodeType === 'TraderSale' || node.nodeType === 'TraderBarter' || node.nodeType === 'Craft')
-  const acquisitionLayer = questNodes.length ? maxQuestDepth + 1 : 0
   const layerOf = (node: AcquisitionGraphNode): number => {
     if (node.nodeType === 'Quest') return maxQuestDepth - node.dependencyDepth
-    if (node.nodeType === 'Item') return hasAcquisitionNode ? acquisitionLayer + 1 : questNodes.length ? maxQuestDepth + 1 : 0
-    return acquisitionLayer
+    return questNodes.length ? maxQuestDepth + 1 : 0
   }
   const layers = new Map<number, AcquisitionGraphNode[]>()
   for (const node of unique.values()) layers.set(layerOf(node), [...(layers.get(layerOf(node)) ?? []), node])
@@ -33,7 +30,16 @@ export function toAcquisitionFlowGraph(response: AcquisitionPathResponse): { nod
   for (const [, nodes] of orderedLayers) nodes.sort((a, b) => a.id.localeCompare(b.id))
 
   const incoming = new Map<string, string[]>(), outgoing = new Map<string, string[]>()
-  for (const edge of response.edges) {
+  const itemNode = [...unique.values()].find((node) => node.nodeType === 'Item')
+  const acquisitionIds = new Set(response.nodes.filter((node) => node.nodeType !== 'Quest' && node.nodeType !== 'Item').map((node) => node.id))
+  const collapsedEdges = response.edges.flatMap((edge): AcquisitionGraphEdge[] => {
+    if (edge.type === 'AcquisitionProducesItem') return []
+    if (edge.type === 'QuestUnlocksAcquisition' && acquisitionIds.has(edge.toNodeId) && itemNode) {
+      return [{ ...edge, id: `collapsed:${edge.id}`, toNodeId: itemNode.id }]
+    }
+    return unique.has(edge.fromNodeId) && unique.has(edge.toNodeId) ? [edge] : []
+  })
+  for (const edge of collapsedEdges) {
     incoming.set(edge.toNodeId, [...(incoming.get(edge.toNodeId) ?? []), edge.fromNodeId])
     outgoing.set(edge.fromNodeId, [...(outgoing.get(edge.fromNodeId) ?? []), edge.toNodeId])
   }
@@ -59,13 +65,11 @@ export function toAcquisitionFlowGraph(response: AcquisitionPathResponse): { nod
     position: { x: (index - (layerNodes.length - 1) / 2) * 360, y: layer * 250 },
     data: { graphNode, acquisitionMethod: response.acquisitionMethod },
   })))
-  const edgeColors: Record<AcquisitionGraphEdge['type'], string> = { QuestPrerequisite: '#93a39a', QuestUnlocksAcquisition: '#d7aa54', AcquisitionProducesItem: '#50d6a0', QuestRewardsItem: '#65c7ff', QuestProvidesStartItem: '#b99cff' }
-  const labels: Partial<Record<AcquisitionGraphEdge['type'], string>> = { QuestRewardsItem: 'Quest reward', QuestProvidesStartItem: 'Provided at quest start' }
-  const edges: AcquisitionFlowEdge[] = [...response.edges].sort((a, b) => a.id.localeCompare(b.id)).map((edge) => ({
-    id: edge.id, source: edge.fromNodeId, target: edge.toNodeId, type: 'smoothstep',
-    markerEnd: { type: 'arrowclosed', color: edgeColors[edge.type] },
-    style: { stroke: edgeColors[edge.type], strokeWidth: edge.type === 'QuestPrerequisite' ? 2 : 3 },
-    label: labels[edge.type], labelStyle: { fill: '#e9eee9', fontWeight: 700 }, labelBgStyle: { fill: '#151b18', fillOpacity: .9 },
+  const edgeColors: Record<AcquisitionGraphEdge['type'], string> = { QuestPrerequisite: '#d0ddd5', QuestUnlocksAcquisition: '#56e6ad', AcquisitionProducesItem: '#56e6ad', QuestRewardsItem: '#56e6ad', QuestProvidesStartItem: '#56e6ad' }
+  const edges: AcquisitionFlowEdge[] = [...collapsedEdges].sort((a, b) => a.id.localeCompare(b.id)).map((edge) => ({
+    id: edge.id, source: edge.fromNodeId, target: edge.toNodeId, type: 'straight',
+    markerEnd: { type: 'arrowclosed', color: edgeColors[edge.type], width: 26, height: 26 },
+    style: { stroke: edgeColors[edge.type], strokeWidth: edge.type === 'QuestPrerequisite' ? 3 : 4 },
     data: { semanticType: edge.type, requiredStatuses: [...edge.requiredStatuses] },
   }))
   return { nodes, edges }

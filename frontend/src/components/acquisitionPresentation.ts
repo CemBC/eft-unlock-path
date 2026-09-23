@@ -16,8 +16,8 @@ export function acquisitionLabel(method: AcquisitionMethod): string {
 
 export function acquisitionSummary(method: AcquisitionMethod): string {
   switch (method.type) {
-    case 'TraderSale': return `${method.trader.name} · LL${method.minTraderLevel}${method.price === null ? '' : ` · ${method.price} ${method.currencyItem.shortName ?? method.currencyItem.name}`}`
-    case 'TraderBarter': return `${method.trader.name} · LL${method.minTraderLevel} · ${method.costs.length} cost${method.costs.length === 1 ? '' : 's'}`
+    case 'TraderSale': return `${method.trader.name}${method.price === null ? '' : ` · ${method.price} ${method.currencyItem.shortName ?? method.currencyItem.name}`}`
+    case 'TraderBarter': return `${method.trader.name} · ${method.costs.length} cost${method.costs.length === 1 ? '' : 's'}`
     case 'Craft': return `${method.station.name} · level ${method.stationLevel}`
     case 'QuestCompletionReward': return method.sourceTask.name
     case 'QuestStartItem': return method.sourceTask.name
@@ -26,6 +26,22 @@ export function acquisitionSummary(method: AcquisitionMethod): string {
 
 export function minimumPlayerLevel(value: number | null): string | null {
   return value !== null && value > 0 ? `Level ${value}` : null
+}
+
+export function shouldDisplayRestock(value: number | null): value is number {
+  return value !== null && value >= 0 && value <= 100
+}
+
+export function formatCraftDuration(durationSeconds: number): string {
+  const total = Math.max(0, Math.floor(durationSeconds))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  const units: string[] = []
+  if (hours > 0) units.push(`${hours}h`)
+  if (minutes > 0) units.push(`${minutes}m`)
+  if (seconds > 0) units.push(`${seconds}s`)
+  return units.join(' ') || '0s'
 }
 
 export function traderRequirementLabel(type: string): string {
