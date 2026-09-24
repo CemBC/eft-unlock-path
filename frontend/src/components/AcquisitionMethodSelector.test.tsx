@@ -35,6 +35,16 @@ describe('AcquisitionMethodSelector', () => {
     expect(screen.getByText(/receive this quest-provided item/)).toBeDefined()
   })
 
+  it('renders normalized GP coin quantities as whole items', () => {
+    const gpBarter: AcquisitionMethod = { ...barter, costs: [
+      { item: { ...item, tarkovId: '5d235b4d86f7742e017bc88a', name: 'GP coin' }, quantity: 94 },
+    ] }
+    render(<AcquisitionMethodDetails method={gpBarter} />)
+    const cost = screen.getByText((_, element) => element?.tagName === 'LI' && element.textContent?.includes('GP coin') === true)
+    expect(cost.textContent).toContain('94 × GP coin')
+    expect(cost.textContent).not.toMatch(/94\.0|93\.57/)
+  })
+
   it('keeps quest-gated barter costs and unlock context visible together', () => {
     const questBarter: AcquisitionMethod = { ...barter, id: 'barter:quest', hasQuestPath: true, taskUnlock: sourceTask }
     render(<AcquisitionMethodDetails method={questBarter} />)

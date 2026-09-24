@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using EftUnlock.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,9 @@ public sealed class ItemQueryService(UnlockDbContext db)
 {
     public const int DefaultLimit = 20;
     public const int MaximumLimit = 50;
+    public const int MaximumPage = 100;
     public const int MaximumSearchLength = 100;
+    public const int MaximumSearchTokens = 12;
     public Task<bool> IsReadyAsync(CancellationToken ct) => IsReadyAsync(GameMode.RegularPvp, ct);
     public Task<bool> IsReadyAsync(GameMode gameMode, CancellationToken ct) =>
         db.Items.AsNoTracking().AnyAsync(x => x.GameMode == gameMode.ToSourceValue(), ct);
@@ -19,26 +22,46 @@ public sealed class ItemQueryService(UnlockDbContext db)
 
     public async Task<ItemSearchResponse> SearchAsync(GameMode gameMode, string? search, string? category,
         string? tarkovId, int limit, CancellationToken ct)
+        => await SearchPageAsync(gameMode, search, category, tarkovId, 1, limit, ct);
+
+    public async Task<ItemSearchResponse> SearchPageAsync(GameMode gameMode, string? search, string? category,
+        string? tarkovId, int page, int limit, CancellationToken ct)
     {
         var mode = gameMode.ToSourceValue();
         var term = search?.Trim() ?? string.Empty;
-        if (term.Length > MaximumSearchLength || limit is < 1 or > MaximumLimit)
-            throw new ArgumentException("Invalid search or result limit.");
+        if (term.Length > MaximumSearchLength || CountSearchTokens(term) > MaximumSearchTokens ||
+            limit is < 1 or > MaximumLimit || page is < 1 or > MaximumPage)
+            throw new ArgumentException("Invalid search or page bounds.");
+        var offset = (page - 1) * limit;
         var categories = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Category != null)
             .Select(x => x.Category!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
         var query = db.Items.AsNoTracking().Where(x => x.GameMode == mode);
-        if (term.Length > 0)
-        {
-            // Treat LIKE metacharacters as literal user input.
-            var pattern = "%" + term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-            query = query.Where(x => EF.Functions.ILike(x.Name, pattern, "\\"));
-        }
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
         if (!string.IsNullOrWhiteSpace(tarkovId)) query = query.Where(x => x.TarkovId == tarkovId);
+        long[]? rankedIds = null;
+        if (term.Length > 0)
+        {
+            var normalized = NormalizeSearch(term);
+            var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToArray();
+            var candidates = await query.Select(x => new { x.Id, x.Name }).ToArrayAsync(ct);
+            // Ranking tiers: exact name, contained phrase, all separated name tokens,
+            // then partial matches by token count. Existing C-collated name/ID order breaks ties.
+            rankedIds = candidates.Select(x => new { x.Id, x.Name, Normalized = NormalizeSearch(x.Name) })
+                .Select(x => new { x.Id, x.Name,
+                    Matches = tokens.Count(t => x.Normalized.Contains(t, StringComparison.Ordinal)),
+                    Tier = x.Normalized == normalized ? 0 : x.Normalized.Contains(normalized, StringComparison.Ordinal) ? 1 :
+                        tokens.All(t => x.Normalized.Contains(t, StringComparison.Ordinal)) ? 2 : 3,
+                    Prefix = x.Normalized.StartsWith(tokens.FirstOrDefault() ?? normalized, StringComparison.Ordinal) })
+                .Where(x => tokens.Length == 0 ? x.Name.Contains(term, StringComparison.OrdinalIgnoreCase) : x.Matches > 0)
+                .OrderBy(x => x.Tier).ThenByDescending(x => x.Matches).ThenByDescending(x => x.Prefix)
+                .ThenBy(x => x.Name.ToLowerInvariant(), StringComparer.Ordinal).ThenBy(x => x.Name, StringComparer.Ordinal)
+                .ThenBy(x => x.Id).Skip(offset).Take(limit).Select(x => x.Id).ToArray();
+            query = query.Where(x => rankedIds.Contains(x.Id));
+        }
         var items = await query
             .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
-            .Take(limit)
+            .Skip(rankedIds is null ? offset : 0).Take(limit)
             .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category,
                 db.TraderOffers.Count(o => o.GameMode == mode && (o.OfferedItemId == x.Id ||
                     db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
@@ -50,8 +73,20 @@ public sealed class ItemQueryService(UnlockDbContext db)
                 db.TaskItemRewards.Count(r => r.GameMode == mode && r.ItemId == x.Id),
                 db.TraderOffers.Count(o => o.GameMode == mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
             .ToArrayAsync(ct);
+        if (rankedIds is not null)
+        {
+            var order = rankedIds.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+            items = items.OrderBy(x => order[long.Parse(x.Id, CultureInfo.InvariantCulture)]).ToArray();
+        }
         return new(items, categories);
     }
+
+    private static string NormalizeSearch(string value) =>
+        Regex.Replace(value.ToLowerInvariant(), @"[\p{P}\p{S}\s]+", " ").Trim();
+
+    public static int CountSearchTokens(string? value) =>
+        NormalizeSearch(value ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Distinct(StringComparer.Ordinal).Take(MaximumSearchTokens + 1).Count();
 
     public async Task<UnlockOptionsResponse?> GetUnlockOptionsAsync(long itemId, CancellationToken ct)
         => await GetUnlockOptionsAsync(GameMode.RegularPvp, itemId, ct);

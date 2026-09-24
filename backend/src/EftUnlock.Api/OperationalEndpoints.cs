@@ -48,7 +48,7 @@ public static class OperationalEndpoints
         {
             var settings = options.Value;
             if (!settings.Enabled) return ApiErrors.Problem(404, "admin_sync_disabled", "Admin sync is disabled");
-            if (!TokenMatches(token, settings.Token))
+            if (request.Headers["X-Admin-Token"].Count != 1 || !TokenMatches(token, settings.Token))
                 return ApiErrors.Problem(401, "admin_unauthorized", "Admin authorization failed");
             if (request.Query["gameMode"].Count > 1 || !GameModes.TryParse(gameMode, out var parsedMode))
                 return ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");
@@ -61,6 +61,7 @@ public static class OperationalEndpoints
             .RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
             .Produces<AdminSyncResponse>().Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(404, "application/problem+json").Produces<PublicApiProblem>(409, "application/problem+json")
+            .Produces<PublicApiProblem>(413, "application/problem+json")
             .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(500, "application/problem+json")
             .Produces<PublicApiProblem>(503, "application/problem+json");
     }

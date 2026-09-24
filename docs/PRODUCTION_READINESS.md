@@ -31,7 +31,9 @@ Minimum Pool Size=0;Maximum Pool Size=50;Timeout=15`. Do not log the connection
 string.
 
 `TarkovJson__Timeout`, `MaxRetries`, `RetryDelay`, and `MaxResponseBytes` retain
-their bounded validators. Sync replacement safety floors must remain at their
+their bounded validators. In Production, `TarkovJson__BaseUrl` must remain
+`https://json.tarkov.dev/`; local fixture hosts are allowed only outside
+Production. Sync replacement safety floors must remain at their
 production defaults.
 
 For a trusted reverse proxy, set `Proxy__Enabled=true`,
@@ -98,12 +100,14 @@ when this process is already synchronizing.
 ## Runtime behavior
 
 - Public reads: 120 requests per minute per resolved client IP by default.
+- Acquisition and unlock paths: 30 requests per minute per resolved client IP.
 - Admin sync: 2 requests per five minutes per resolved client IP by default.
 - Liveness: `GET /health/live`, process-only and never rate limited.
 - Readiness: `GET /health/ready`, PostgreSQL plus successful local data, never
   dependent on `json.tarkov.dev` and never rate limited.
-- CORS: disabled unless explicit origins are configured; GET and `Accept` only,
-  with no credentials.
+- CORS: disabled unless explicit origins are configured outside Development;
+  Development also allows `http://localhost:5173`. GET and `Accept` only, with
+  no credentials.
 - Responses include `X-Content-Type-Options: nosniff`, `Referrer-Policy:
   no-referrer`, and `X-Frame-Options: DENY`. Production also emits HSTS on HTTPS.
 - Logs are structured JSON on stdout/stderr. Sync logs contain trigger, run ID,

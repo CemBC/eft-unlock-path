@@ -110,14 +110,16 @@ without a database connection. This is the generated JSON document; no Swagger U
 is bundled. Import it into an OpenAPI-compatible client to explore the API.
 See `docs/API_CONTRACTS.md` for parameters, response fields, and error codes.
 
-To allow the future local frontend, configure its origin before starting:
+Development automatically allows the local frontend at `http://localhost:5173`.
+Additional explicit origins can be configured before starting:
 
 ```powershell
 $env:Cors__AllowedOrigins__0 = 'http://localhost:5173'
 ```
 
-Cross-origin access defaults to disabled. Only configured origins and GET requests
-are permitted; credentials and wildcard origins are not enabled.
+Outside Development, cross-origin access defaults to disabled. Only the
+configured origins and GET requests are permitted; credentials and wildcard
+origins are not enabled.
 
 Configure PostgreSQL in the shell before using persistence (replace placeholders
 with your local credentials; do not commit them):

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EftUnlock.Infrastructure.Upstream;
+using EftUnlock.Infrastructure;
 using Xunit;
 
 namespace EftUnlock.Api.Tests;
@@ -109,6 +110,46 @@ internal static class AcquisitionFixtures
 
 public sealed class GeneralizedAcquisitionFixtureTests
 {
+    [Theory]
+    [InlineData("regular")]
+    [InlineData("pvp-season")]
+    [InlineData("pve")]
+    public void FractionalGpBarterCostsNormalizeWithoutChangingOtherItems(string mode)
+    {
+        var source = AcquisitionFixtures.Sources();
+        source.Items.Envelope.Data.Items[GpCoinQuantity.ItemId] = new()
+        { Id = GpCoinQuantity.ItemId, Name = GpCoinQuantity.ItemId, ShortName = null, IconLink = null, BuyFromTrader = [] };
+        source.ItemsEnglish.Envelope.Data[GpCoinQuantity.ItemId] = "GP coin";
+        var saleItem = source.Items.Envelope.Data.Items.Values.First(x => x?.BuyFromTrader.Length > 0)!;
+        var sale = saleItem.BuyFromTrader[0]!;
+        source.Items.Envelope.Data.Items[saleItem.Id] = saleItem with
+        { BuyFromTrader = [sale with { CurrencyItem = GpCoinQuantity.ItemId, Price = 93.57m }] };
+        var original = source.Barters.Envelope.Data.First(x => x is not null)!;
+        var gpBarters = new[] { 2.65m, 69.79m, 93.57m, 3.00m }.Select((count, index) => original with
+        {
+            Id = "gp-cost-" + index,
+            RequiredItems = [new RequiredItemSource { Item = GpCoinQuantity.ItemId, Count = count },
+                new RequiredItemSource { Item = original.RequiredItems[0]!.Item, Count = 2.5m }]
+        }).Cast<BarterSource?>().ToArray();
+        source = source with
+        {
+            Tasks = source.Tasks with { GameMode = mode }, TasksEnglish = source.TasksEnglish with { GameMode = mode },
+            Items = source.Items with { GameMode = mode }, ItemsEnglish = source.ItemsEnglish with { GameMode = mode },
+            Traders = source.Traders with { GameMode = mode }, TradersEnglish = source.TradersEnglish with { GameMode = mode },
+            Barters = source.Barters with { GameMode = mode, Envelope = source.Barters.Envelope with { Data = gpBarters } },
+            Crafts = source.Crafts with { GameMode = mode }, Hideout = source.Hideout with { GameMode = mode },
+            HideoutEnglish = source.HideoutEnglish with { GameMode = mode }
+        };
+        var result = ImportMapper.Map(source);
+        Assert.True(result.IsValid, string.Join(";", result.Diagnostics));
+        var offers = result.Data!.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter).OrderBy(x => x.ExternalOfferId).ToArray();
+        Assert.Equal(new[] { 3m, 70m, 94m, 3m }, offers.Select(x => x.Costs.Single(c => c.RequiredItemId == GpCoinQuantity.ItemId).Quantity));
+        Assert.All(offers, x => Assert.Equal(2.5m, x.Costs.Single(c => c.RequiredItemId != GpCoinQuantity.ItemId).Quantity));
+        Assert.All(offers, x => Assert.Equal(mode, x.GameMode));
+        Assert.Equal(94m, Assert.Single(result.Data.TraderOffers, x => x.SourceType == ImportOfferType.MoneySale &&
+            x.OfferedItemId == saleItem.Id && x.CurrencyItemId == GpCoinQuantity.ItemId).Price);
+    }
+
     [Theory]
     [InlineData("regular")]
     [InlineData("pvp-season")]

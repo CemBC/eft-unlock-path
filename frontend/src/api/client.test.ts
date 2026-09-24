@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getAcquisitionMethods, getAcquisitionPath, getUnlockOptions, getUnlockPath, searchItems } from './client'
+import { errorMessage } from './errorMessage'
+import { ApiClientError } from './client'
 import ammunitionCasePath from './fixtures/ammunition-case-acquisition-path.json'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -46,6 +48,10 @@ const questBarterPath = () => {
 
 
 describe('typed API client', () => {
+  it('shows a concise retry message for HTTP 429', () => {
+    expect(errorMessage(new ApiClientError({ type: 'about:blank', title: 'Too many requests', status: 429, code: 'rate_limit_exceeded' })))
+      .toBe('Too many requests. Wait briefly and try again.')
+  })
   it('retains normalized objective fields and unresolved gate metadata', async () => {
     const response = questBarterPath()
     const quest = asRecord((asRecord(response).nodes as unknown[])[0])

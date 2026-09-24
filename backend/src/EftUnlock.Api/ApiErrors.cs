@@ -18,10 +18,12 @@ public static class ApiErrors
             catch (Exception error) when (!context.Response.HasStarted)
             {
                 var badRequest = error is BadHttpRequestException;
-                app.Logger.LogError("Public request failed with {ErrorType}", error.GetType().Name);
+                var tooLarge = error is BadHttpRequestException { StatusCode: 413 };
+                app.Logger.LogError("Public request {TraceId} failed with {ErrorType}", context.TraceIdentifier, error.GetType().Name);
                 context.Response.Clear();
-                await Problem(badRequest ? 400 : 500, badRequest ? "invalid_request" : "internal_error",
-                    badRequest ? "Invalid request" : "An unexpected error occurred").ExecuteAsync(context);
+                await Problem(tooLarge ? 413 : badRequest ? 400 : 500,
+                    tooLarge ? "request_body_too_large" : badRequest ? "invalid_request" : "internal_error",
+                    tooLarge ? "Request body is too large" : badRequest ? "Invalid request" : "An unexpected error occurred").ExecuteAsync(context);
             }
         });
         app.UseStatusCodePages(async status =>

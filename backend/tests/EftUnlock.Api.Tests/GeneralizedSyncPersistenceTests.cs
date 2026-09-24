@@ -60,8 +60,8 @@ public sealed class GeneralizedSyncPersistenceTests
         using var http = app.CreateClient();
         var regularApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=.338%20Lapua%20Magnum%20FMJ"))!;
         var pveApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?gameMode=pve&search=.338%20Lapua%20Magnum%20FMJ"))!;
-        Assert.NotEqual(Assert.Single(regularApi.Items).Id, Assert.Single(pveApi.Items).Id);
-        Assert.Equal("5fc275cf85fd526b824a571a", Assert.Single(pveApi.Items).TarkovId);
+        Assert.NotEqual(regularApi.Items.First(x => x.TarkovId == "5fc275cf85fd526b824a571a").Id,
+            pveApi.Items.First(x => x.TarkovId == "5fc275cf85fd526b824a571a").Id);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/items?gameMode=unknown&search=x")).StatusCode);
         Assert.Equal(0, outage.Calls);
     }

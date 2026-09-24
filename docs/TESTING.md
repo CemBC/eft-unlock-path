@@ -1,5 +1,14 @@
 # Testing Strategy
 
+## Application security checks
+
+`ProductionHardeningTests` runs without upstream access or PostgreSQL and checks
+the public/graph/admin rate-limit policies, 429 and Retry-After, untrusted
+forwarded IP behavior, local CORS preflight, admin token and empty-body rules,
+input bounds, security headers, and sanitized errors. Search pagination and
+mode-isolated acquisition behavior remain covered by the disposable local
+PostgreSQL endpoint tests when `EFT_SYNC_TEST_POSTGRES` is configured.
+
 ## Testing pyramid
 
 ### Domain unit tests

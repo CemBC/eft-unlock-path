@@ -82,13 +82,14 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             .Select(x => new TraderSaleAcquisition(SnapshotId("sale", x.Id), item.Id, item.Name, x.ProducedItem,
                 Relation(item, x.ProducedItem), x.QuestRoot is not null, x.QuestRoot, x.Trader, x.MinTraderLevel,
                 x.Currency ?? throw new InvalidOperationException("Persisted money sale has no currency item."),
-                x.Price, x.OutputQuantity, x.BuyLimit, x.RestockAmount)));
+                GpCoinQuantity.Normalize(x.Currency!.TarkovId, x.Price), x.OutputQuantity, x.BuyLimit, x.RestockAmount)));
         methods.AddRange(offers.Where(x => x.SourceType == OfferSourceType.Barter)
             .OrderBy(x => x.ExternalOfferId, StringComparer.Ordinal)
             .Select(x => new TraderBarterAcquisition("barter:" + x.ExternalOfferId, item.Id, item.Name, x.ProducedItem,
                 Relation(item, x.ProducedItem), x.QuestRoot is not null, x.QuestRoot,
                 x.ExternalOfferId ?? throw new InvalidOperationException("Persisted barter has no external ID."),
-                x.Trader, x.MinTraderLevel, x.OutputQuantity, x.BuyLimit, x.RestockAmount, x.Costs)));
+                x.Trader, x.MinTraderLevel, x.OutputQuantity, x.BuyLimit, x.RestockAmount,
+                x.Costs.Select(c => c with { Quantity = GpCoinQuantity.Normalize(c.Item.TarkovId, c.Quantity) }).ToArray())));
         methods.AddRange(crafts.Select(x => new CraftAcquisition("craft:" + x.ExternalCraftId,
             item.Id, item.Name, item, "Direct", x.QuestRoot is not null, x.QuestRoot, x.ExternalCraftId, x.OutputQuantity,
             x.Station, x.StationLevel, x.DurationSeconds, x.GameEditions, x.Inputs)));

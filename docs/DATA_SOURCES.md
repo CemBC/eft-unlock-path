@@ -1,5 +1,11 @@
 # Tarkov Data Sources
 
+## GP coin barter quantity audit (2026-09-24)
+
+The structured GP coin item is `items.data.items[5d235b4d86f7742e017bc88a]`, referenced by `barters.data[].requiredItems[].item`. Current raw `/regular/barters` has `count: 69.79` for barter `6aacf0ba321213603307dac55` and `count: 155.1` for `6aacf0b8321213603307d96e8`; `/pve/barters` has `count: 2.65` for `6aacf0f1635db1d6a2023d5f6`. `/pvp-season/barters` also has `count: 155.1` for `6aacf1a796e11a5e0c0eb7246`. Integer examples include regular `25` and seasonal `99`. The reported `93.57` was absent from all three current barter snapshots, so it is a regression example, not a verified current upstream row.
+
+No current `items.data.items[*].buyFromTrader` sale uses GP as `currencyItem` in any mode. The source barter DTO uses decimal `count`; mapping, PostgreSQL `numeric`, API projection, and React display previously preserved it without any price conversion. Costs for this GP item are now ceiled at import (`2.65` → `3`, `69.79` → `70`, `93.57` → `94`, `3.00` → `3`), including a future GP-denominated direct sale. Other item quantities and prices remain unchanged. The public acquisition queries also normalize older persisted GP rows immediately. Sync fingerprint version 7 forces each mode's next successful sync to reconcile its canonical rows; raw source snapshots retain the unmodified upstream counts.
+
 ## Current quest semantics audit
 
 The 2026-09-22 [quest audit](QUEST_SEMANTICS_AUDIT.md) verifies Playing the Market

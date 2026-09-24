@@ -4,12 +4,14 @@ using System.Text.Json.Serialization;
 using EftUnlock.Infrastructure.Queries;
 using Microsoft.OpenApi;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EftUnlock.Api;
 
 public static class PublicApiConfiguration
 {
     public const string PublicRateLimitPolicy = "public-reads";
+    public const string ExpensiveRateLimitPolicy = "expensive-reads";
     public const string AdminRateLimitPolicy = "admin-sync";
 
     public static void AddPublicApi(this WebApplicationBuilder builder)
@@ -29,18 +31,26 @@ public static class PublicApiConfiguration
             options.OnRejected = async (context, token) =>
             {
                 if (!context.HttpContext.Response.HasStarted)
+                {
+                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                        context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     await ApiErrors.Problem(429, "rate_limit_exceeded", "Too many requests").ExecuteAsync(context.HttpContext);
+                }
             };
             options.AddPolicy(PublicRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.PublicPermitLimit, Window = limits.PublicWindow, QueueLimit = 0 }));
+            options.AddPolicy(ExpensiveRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                ClientKey(context),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.ExpensivePermitLimit, Window = limits.ExpensiveWindow, QueueLimit = 0 }));
             options.AddPolicy(AdminRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                ClientKey(context),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminPermitLimit, Window = limits.AdminWindow, QueueLimit = 0 }));
         });
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         {
             var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            if (builder.Environment.IsDevelopment()) origins = [.. origins, "http://localhost:5173"];
             if (origins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
                 uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || origin.Contains('*')))
                 throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP(S) origins without credentials, paths, queries, or wildcards.");
@@ -99,12 +109,20 @@ public static class PublicApiConfiguration
                     {
                         case "search":
                             mutable.Required = false;
-                            mutable.Description = "Optional literal name substring, at most 100 characters after trimming. Empty or whitespace search browses alphabetically. Percent and underscore are literal.";
+                            mutable.Description = "Optional token-aware item-name search, at most 100 characters and 12 distinct normalized tokens. Empty or whitespace search browses alphabetically.";
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String };
                             break;
                         case "limit":
-                            mutable.Description = "Maximum results, 1-50; default 20. Positive decimal integer.";
+                            mutable.Description = "Legacy page-size name, 1-50; default 20. Cannot be combined with pageSize.";
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
+                            break;
+                        case "pageSize":
+                            mutable.Description = "Page size, 1-50; default 20. Cannot be combined with limit.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
+                            break;
+                        case "page":
+                            mutable.Description = "One-based page number, 1-100; default 1.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "100", Default = JsonValue.Create(1) };
                             break;
                         case "methodId":
                             mutable.Required = true;
@@ -121,5 +139,11 @@ public static class PublicApiConfiguration
                 return Task.CompletedTask;
             });
         });
+    }
+
+    private static string ClientKey(HttpContext context)
+    {
+        var address = context.Connection.RemoteIpAddress;
+        return (address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4() : address)?.ToString() ?? "unknown";
     }
 }

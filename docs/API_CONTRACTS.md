@@ -102,18 +102,22 @@ Response:
 }
 ```
 
-`search` is optional, trimmed, and must contain at most 100 characters. An empty
-search browses the bounded result set alphabetically. A non-empty search is a
-case-insensitive literal substring of the item name; `%`, `_`, and backslash are
-not wildcard syntax. `category` is optional and must exactly match a persisted
+`search` is optional, trimmed, and must contain at most 100 characters and 12
+distinct normalized tokens. An empty search browses alphabetically. Search
+normalizes case, repeated whitespace and punctuation separators, then ranks
+exact names, contained phrases, all name tokens (including separated tokens),
+and partial token matches by matched-token count. Name prefix, lowercase name,
+original name and internal ID break ties. `%` and `_` do not act as SQL wildcards.
+`category` is optional and must exactly match a persisted
 upstream item type; it combines with text search. `categories` lists the distinct
-available selected-mode categories for picker chips. `limit` defaults to 20 and
-must be an integer from 1 to 50. Invalid input returns 400 Problem Details.
-Results sort by lowercase name using PostgreSQL C collation, then original name
-with C collation, then internal ID. No matches return 200 with `items: []`. Items
+available selected-mode categories for picker chips. `page` defaults to 1 and
+must be 1-100. `pageSize` defaults to 20 and must be 1-50; legacy `limit` is an
+alias and cannot be supplied together with `pageSize`. Browse pages retain
+PostgreSQL C-collated name/ID order. Invalid input returns 400 Problem Details.
+No matches return 200 with `items: []`. Items
 with zero acquisition methods remain browseable.
 
-Repeated `search`, `category`, `limit`, `gameMode`, or `tarkovId` parameters are invalid. Repeated `offerId` parameters
+Repeated `search`, `category`, `limit`, `page`, `pageSize`, `gameMode`, or `tarkovId` parameters are invalid. Repeated `offerId` parameters
 on unlock-path are also invalid. Optional offer selection behavior is unchanged:
 omitting offerId is valid only when exactly one option exists.
 
@@ -574,8 +578,11 @@ returns its persisted sync-run ID, mode, and `Succeeded` or `Unchanged`. Respons
 - `401 admin_unauthorized`
 - `404 admin_sync_disabled`
 - `409 sync_already_running`
+- `413 request_body_not_allowed`
 - `429 rate_limit_exceeded`
 - `503 sync_failed`
 
 The response never contains the configured token, raw upstream payloads, SQL,
 connection details, or internal exception text.
+Rate-limited responses include a numeric `Retry-After` header when the limiter
+provides one. The sync POST accepts no body.

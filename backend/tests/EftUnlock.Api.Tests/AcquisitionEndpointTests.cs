@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.Queries;
 using EftUnlock.Infrastructure.Sync;
@@ -25,10 +26,11 @@ public sealed class AcquisitionEndpointTests
             var emptyItem = new Item { TarkovId = "empty", Name = "Target empty item", UpdatedAt = DateTimeOffset.UtcNow };
             var currency = new Item { TarkovId = "currency", Name = "Roubles", ShortName = "RUB", UpdatedAt = DateTimeOffset.UtcNow };
             var ingredient = new Item { TarkovId = "ingredient", Name = "Required part", UpdatedAt = DateTimeOffset.UtcNow };
+            var gp = new Item { TarkovId = GpCoinQuantity.ItemId, Name = "GP coin", UpdatedAt = DateTimeOffset.UtcNow };
             var trader = new Trader { TarkovId = "trader", Name = "Mechanic" };
             var sourceTask = new QuestTask { TarkovId = "task", Name = "Source quest", Trader = trader, MinPlayerLevel = 12, WikiUrl = "https://example.test/task" };
             var station = new HideoutStation { TarkovId = "workbench", Name = "Workbench" };
-            db.AddRange(output, emptyItem, currency, ingredient, trader, sourceTask, station);
+            db.AddRange(output, emptyItem, currency, ingredient, gp, trader, sourceTask, station);
             await db.SaveChangesAsync();
             outputId = output.Id;
 
@@ -38,7 +40,7 @@ public sealed class AcquisitionEndpointTests
                 new() { SourceType = OfferSourceType.Barter, ExternalOfferId = "barter-a", OfferedItem = output, Trader = trader, MinTraderLevel = 1, OutputQuantity = 3,
                     Costs = [new() { RequiredItem = ingredient, Quantity = 2.5m }] },
                 new() { SourceType = OfferSourceType.Barter, ExternalOfferId = "barter-b", OfferedItem = output, Trader = trader, MinTraderLevel = 2, OutputQuantity = 4, TaskUnlock = sourceTask,
-                    Costs = [new() { RequiredItem = ingredient, Quantity = 5 }] });
+                    Costs = [new() { RequiredItem = ingredient, Quantity = 5 }, new() { RequiredItem = gp, Quantity = 93.57m }] });
             db.Crafts.AddRange(
                 new() { ExternalCraftId = "craft-a", OutputItem = output, OutputQuantity = 5, HideoutStation = station, StationLevel = 2, DurationSeconds = 60,
                     Inputs = [new() { RequiredItem = ingredient, Quantity = 1.5m }] },
@@ -78,6 +80,10 @@ public sealed class AcquisitionEndpointTests
         var barterCost = Assert.Single(barters[0].Costs);
         Assert.Equal(("Required part", 2.5m), (barterCost.Item.Name, barterCost.Quantity));
         Assert.False(barters[0].HasQuestPath); Assert.True(barters[1].HasQuestPath);
+        Assert.Equal(94m, barters[1].Costs.Single(x => x.Item.TarkovId == GpCoinQuantity.ItemId).Quantity);
+        Assert.Equal(5m, barters[1].Costs.Single(x => x.Item.TarkovId == "ingredient").Quantity);
+        var gpPath = (await http.GetFromJsonAsync<AcquisitionPathResponse>($"/api/items/{outputId}/acquisition-path?methodId=barter%3Abarter-b"))!;
+        Assert.Equal(94m, Assert.IsType<TraderBarterAcquisition>(gpPath.AcquisitionMethod).Costs.Single(x => x.Item.TarkovId == GpCoinQuantity.ItemId).Quantity);
 
         var crafts = response.AcquisitionMethods.OfType<CraftAcquisition>().ToArray();
         Assert.Equal(new[] { "craft:craft-a", "craft:craft-b" }, crafts.Select(x => x.Id));
@@ -172,7 +178,9 @@ public sealed class AcquisitionEndpointTests
         await using var app = database.App(outage);
         using var http = app.CreateClient();
         var search = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Base weapon"))!;
-        var weaponResult = Assert.Single(search.Items);
+        var weaponResult = search.Items[0];
+        Assert.Equal("weapon", weaponResult.TarkovId);
+        Assert.Contains(search.Items, item => item.TarkovId == "preset");
         Assert.Equal((4, 1), (weaponResult.AcquisitionMethodCount, weaponResult.QuestPathCount));
         var methods = (await http.GetFromJsonAsync<AcquisitionMethodsResponse>($"/api/items/{baseId}/acquisition-methods"))!;
         Assert.Equal(4, methods.AcquisitionMethods.Select(x => x.Id).Distinct().Count());
@@ -190,7 +198,7 @@ public sealed class AcquisitionEndpointTests
         Assert.Equal("AssembledPreset", path.AcquisitionMethod.SelectedItemRelation);
         Assert.Contains(path.Edges, x => x.Type == "QuestUnlocksAcquisition");
         Assert.Contains(path.Edges, x => x.Type == "AcquisitionProducesItem");
-        var attachmentResult = Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Preset attachment"))!.Items);
+        var attachmentResult = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Preset attachment"))!.Items[0];
         Assert.Equal(0, attachmentResult.AcquisitionMethodCount);
     }
 

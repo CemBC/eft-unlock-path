@@ -1,5 +1,46 @@
 # Security and Configuration
 
+## Public access and application limits
+
+The item and acquisition API remains public without user accounts. Per resolved
+client IP, the built-in fixed-window policies allow 120 normal reads per minute,
+30 graph/path reads per minute, and 2 admin sync attempts per five minutes.
+The graph policy covers both `unlock-path` and `acquisition-path`; admin sync has
+its own partitioned policy in addition to its token and concurrency lock.
+Excess requests return JSON Problem Details with HTTP 429 and `Retry-After`.
+Health endpoints are intentionally outside these policies; generated OpenAPI
+uses the normal public-read policy.
+The frontend checks three health routes once, debounces search by 250 ms,
+cancels stale searches, and normally issues one methods read plus one graph read
+per item selection. A mode switch resolves the item once and then repeats those
+two reads. This is comfortably below both per-minute public budgets; rapid
+method switching remains possible within the 30 graph-read allowance.
+
+By default the partition key is the direct connection IP. `X-Forwarded-For` is
+ignored. Forwarded IP/protocol headers are accepted only when `Proxy:Enabled`
+is true and each configured `Proxy:KnownProxies` entry is an explicit trusted IP;
+the forwarding limit is one hop. A shared reverse proxy without this setting
+shares one partition, so configure trusted proxy addresses before deployment.
+
+Item search accepts at most 100 trimmed characters and 12 distinct normalized
+tokens. `page` is 1-100 and `pageSize` (or legacy `limit`) is 1-50, with defaults
+of 1 and 20. The two size names cannot be combined. Invalid values return 400
+before database work. Kestrel caps request bodies at 16 KiB; the admin sync POST
+accepts no body. Public DB reads use request cancellation tokens and the bounded
+database command timeout. Upstream fetches share a 15-second deadline across at
+most three attempts by default. Admin sync has no extra HTTP request deadline
+because legitimate synchronization can take longer.
+
+Development allows `http://localhost:5173`; additional origins use
+`Cors:AllowedOrigins`. Outside Development no origin is allowed by default.
+CORS allows GET and `Accept`, with no credentials. API responses include
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and
+`X-Frame-Options: DENY`; production HTTPS also uses HSTS. Unexpected errors
+return generic Problem Details and structured server logs record a trace ID and
+error type without exception text, tokens, headers, or connection strings.
+No response cache is added: sync can replace mode-specific rows and snapshot-scoped
+sale/reward IDs, so safe invalidation needs more design than a short TTL alone.
+
 ## Secrets
 
 Never commit:
@@ -13,6 +54,14 @@ Provide example configuration with placeholders.
 ## Admin sync
 
 `POST /api/admin/sync` must be protected in production.
+
+Its configured token is required when the endpoint is enabled. Missing, duplicate,
+or incorrect token headers return 401; comparison uses SHA-256 hashes and a
+fixed-time comparison. The request body must be empty. Canonical game modes are
+validated before triggering sync, and the existing in-process semaphore and
+PostgreSQL advisory lock remain in place. In production the token must contain
+at least 32 characters and the upstream base URL must be exactly
+`https://json.tarkov.dev/`.
 
 MVP has no end-user authentication or user accounts. Authentication/authorization
 for internal/admin operations is allowed and required in production.
