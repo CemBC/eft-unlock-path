@@ -262,6 +262,8 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("GameMode", "Endpoint", "Id");
+
                     b.ToTable("SourceSnapshots");
                 });
 
@@ -279,6 +281,10 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("FinishedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("GameMode")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
                     b.Property<string>("SourceHash")
                         .HasColumnType("text");
 
@@ -290,6 +296,8 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GameMode", "Status", "Id");
 
                     b.ToTable("SyncRuns");
                 });

@@ -1,5 +1,18 @@
 # Public API Contracts
 
+## Game mode parameter
+
+All item, compatibility unlock, generalized acquisition, and acquisition-path
+routes accept optional `gameMode` with exact values `regular`, `pvp-season`, or
+`pve`. Omission defaults to `regular` for backward compatibility. Repeated or
+unknown values return 400 `invalid_game_mode`. Item IDs and opaque acquisition
+method IDs are scoped to the selected persisted mode and must not be reused after
+switching modes.
+
+`GET /api/items` also accepts optional exact `tarkovId` for cross-mode selection
+resolution. It combines with the selected mode and returns the normal bounded
+search response; invalid/repeated values return `invalid_tarkov_id`.
+
 ## Quest semantic presentation (2026-09-22)
 
 Generalized `acquisition-path` quest nodes add `requirements`; each objective
@@ -59,14 +72,13 @@ contract is exactly `MoneySale` or `Barter`. No timestamps are currently exposed
 
 Search target items.
 
-Phase 5 implements this route and `unlock-options`; Phase 6 implements
-`unlock-path`. Other routes remain planned. Public reads use only the local regular-mode database.
+Public reads use only the selected mode's local database rows and never fetch upstream.
 All internal IDs are positive decimal strings; `tarkovId` is the upstream ID.
 
 Query:
 
 ```text
-?search=m80&category=ammo&limit=20
+?search=m80&category=ammo&limit=20&gameMode=pve
 ```
 
 Response:
@@ -95,13 +107,13 @@ search browses the bounded result set alphabetically. A non-empty search is a
 case-insensitive literal substring of the item name; `%`, `_`, and backslash are
 not wildcard syntax. `category` is optional and must exactly match a persisted
 upstream item type; it combines with text search. `categories` lists the distinct
-available regular-mode categories for picker chips. `limit` defaults to 20 and
+available selected-mode categories for picker chips. `limit` defaults to 20 and
 must be an integer from 1 to 50. Invalid input returns 400 Problem Details.
 Results sort by lowercase name using PostgreSQL C collation, then original name
 with C collation, then internal ID. No matches return 200 with `items: []`. Items
 with zero acquisition methods remain browseable.
 
-Repeated `search`, `category`, or `limit` parameters are invalid. Repeated `offerId` parameters
+Repeated `search`, `category`, `limit`, `gameMode`, or `tarkovId` parameters are invalid. Repeated `offerId` parameters
 on unlock-path are also invalid. Optional offer selection behavior is unchanged:
 omitting offerId is valid only when exactly one option exists.
 
@@ -119,7 +131,7 @@ offers; crafts and task item rewards do not contribute.
 
 ## GET /api/items/{itemId}/acquisition-methods
 
-Returns every supported regular-mode persisted acquisition method for an item.
+Returns every supported persisted acquisition method for an item in the selected mode.
 Known items with no methods return 200 with zero summary counts and an empty
 `acquisitionMethods` array. Unknown items return 404. Malformed or nonpositive
 item IDs return 400. An uninitialized local dataset returns 503.
@@ -324,14 +336,14 @@ not prerequisite edges. `hasAdditionalGates: false` does not establish player
 availability or the absence of gates on ancestors. No complete path or prerequisite
 graph is returned; ancestor disclosure accompanies later graph work.
 
-Known items with no options return 200 with `unlockOptions: []`; unknown regular
-items return 404. Malformed/nonpositive item IDs return 400. Both routes return
-503 if there are no local regular-mode items yet. Errors use Problem Details.
+Known items with no options return 200 with `unlockOptions: []`; items unknown in
+the selected mode return 404. Malformed/nonpositive item IDs return 400. Both routes return
+503 if there are no local items for the selected mode yet. Errors use Problem Details.
 
 ## GET /api/items/{itemId}/unlock-path
 
 Implemented in Phase 6. `offerId` is the positive decimal internal option ID
-returned by Phase 5, for either source type. It must belong to this regular-mode
+returned by Phase 5, for either source type. It must belong to this selected-mode
 item. When omitted, a sole option is selected; multiple options return 400.
 An unknown item, absent option, option belonging to another item, or item with no
 options returns 404. Malformed/nonpositive IDs return 400. An uninitialized local
@@ -459,9 +471,7 @@ Response:
 
 ## POST /api/admin/sync
 
-Deferred to Phase 10; not exposed in Phase 7.
-
-Protected endpoint.
+Implemented as the protected, mode-aware operator endpoint documented below.
 
 Internal/admin protection is required in production even though MVP has no
 end-user authentication or user accounts.
@@ -497,13 +507,15 @@ and Production alike. There is no end-user authentication.
 | 400 | `invalid_method_id` | Missing, malformed or repeated generalized acquisition method ID |
 | 400 | `offer_selection_required` | Multiple options and no offerId |
 | 400 | `invalid_request` | Framework-rejected malformed request |
-| 404 | `item_not_found` | Item absent from regular-mode data |
+| 400 | `invalid_game_mode` | Unknown or repeated gameMode |
+| 400 | `invalid_tarkov_id` | Invalid or repeated exact Tarkov item ID |
+| 404 | `item_not_found` | Item absent from the selected mode |
 | 404 | `unlock_option_not_found` | Option absent or not associated with the selected item |
 | 404 | `acquisition_method_not_found` | Method absent or not associated with the selected item |
 | 404 | `route_not_found` | No matching route |
 | 405 | `method_not_allowed` | Unsupported HTTP method |
 | 500 | `internal_error` | Unexpected server failure; no internal detail returned |
-| 503 | `data_not_initialized` | No regular-mode items have been imported |
+| 503 | `data_not_initialized` | No items for the selected mode have been imported |
 
 Other bodyless framework errors use the same shape with `request_failed`.
 Caller-aborted requests do not receive a fabricated error body.
@@ -535,7 +547,7 @@ does not contact PostgreSQL or `json.tarkov.dev`.
 
 ### `GET /health/ready`
 
-Checks PostgreSQL connectivity and confirms that regular-mode data from at least
+Accepts optional `gameMode` (default `regular`) and confirms that mode's data from at least
 one successful or unchanged sync is present. It never checks the upstream API.
 Returns `200` when ready and `503` otherwise:
 
@@ -552,12 +564,12 @@ Returns `200` when ready and `503` otherwise:
 sync. Public item endpoints continue to return the existing sanitized
 `data_not_initialized` problem until data is available.
 
-### `POST /api/admin/sync`
+### `POST /api/admin/sync?gameMode=...`
 
 Triggers the existing transactional synchronization pipeline. This is an
 operator endpoint, separate from the public product API. Send the configured
-secret in `X-Admin-Token`. A successful run returns its persisted sync-run ID and
-`Succeeded` or `Unchanged`. Responses use the normal problem shape for:
+secret in `X-Admin-Token`. Omitted mode defaults to `regular`; a successful run
+returns its persisted sync-run ID, mode, and `Succeeded` or `Unchanged`. Responses use the normal problem shape for:
 
 - `401 admin_unauthorized`
 - `404 admin_sync_disabled`

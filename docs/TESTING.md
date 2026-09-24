@@ -65,6 +65,16 @@ Focus on user behavior:
 
 Do not over-test React Flow implementation internals.
 
+### Multi-mode regression tests
+
+Cover canonical mode parsing and URL generation, fixture mapping for every mode,
+same Tarkov IDs coexisting under different internal IDs, mode-owned snapshots and
+fingerprints, one-mode reconciliation preserving other modes, mode-aware search
+and acquisition queries, and same-mode prerequisite/offer/craft/reward/preset
+relations. Frontend coverage must verify the three-option keyboard-accessible
+selector, mode parameters, same-Tarkov-ID resolution, stale graph/detail clearing,
+and explicit unavailable-item state.
+
 ## Mandatory graph fixture
 
 Use this graph repeatedly:

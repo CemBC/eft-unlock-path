@@ -1,0 +1,2507 @@
+{
+  "items": {
+    "distinctIds": 5442,
+    "idsPerMode": {
+      "regular": 5442,
+      "pvp-season": 5442,
+      "pve": 5442
+    },
+    "commonToAllModes": 5442,
+    "commonWithModeRelevantDifferences": 2665,
+    "differingCommonSamples": [
+      {
+        "id": "5447a9cd4bdc2dbd208b4567",
+        "names": {
+          "regular": "Colt M4A1 5.56x45 assault rifle",
+          "pvp-season": "Colt M4A1 5.56x45 assault rifle",
+          "pve": "Colt M4A1 5.56x45 assault rifle"
+        },
+        "hashes": {
+          "regular": "862ba87092984334bc0e1905ece1f437907afccc4de1557aa106e72c2abec279",
+          "pvp-season": "547aed47d85ff651c25b8bac9b2204e9cfd1c9ded7ecaa505d89ef389a600926",
+          "pve": "547aed47d85ff651c25b8bac9b2204e9cfd1c9ded7ecaa505d89ef389a600926"
+        }
+      },
+      {
+        "id": "5448be9a4bdc2dfd2f8b456a",
+        "names": {
+          "regular": "RGD-5 hand grenade",
+          "pvp-season": "RGD-5 hand grenade",
+          "pve": "RGD-5 hand grenade"
+        },
+        "hashes": {
+          "regular": "d9bda4f5431f0abe89c9a4348e021ee5df4ca3c45ad7ee5590b634cd90e30d61",
+          "pvp-season": "91d1d7a0576dba76a01537dcdb60efe6c77fed13d75a5ee791e489a84b5335ce",
+          "pve": "91d1d7a0576dba76a01537dcdb60efe6c77fed13d75a5ee791e489a84b5335ce"
+        }
+      },
+      {
+        "id": "5448c12b4bdc2d02308b456f",
+        "names": {
+          "regular": "PM 9x18PM 90-93 8-round magazine",
+          "pvp-season": "PM 9x18PM 90-93 8-round magazine",
+          "pve": "PM 9x18PM 90-93 8-round magazine"
+        },
+        "hashes": {
+          "regular": "83d3e1f107107bcb7463ffbed674d0c7740a9d6723cf6a3526ca74f5e19feaf0",
+          "pvp-season": "b660c5daec3539d4b9b7d73ffbb727b25049477275e0397226d41155d4fff2a2",
+          "pve": "b660c5daec3539d4b9b7d73ffbb727b25049477275e0397226d41155d4fff2a2"
+        }
+      },
+      {
+        "id": "5448c1d04bdc2dff2f8b4569",
+        "names": {
+          "regular": "AR-15 5.56x45 Magpul PMAG 20 GEN M3 STANAG 20-round magazine",
+          "pvp-season": "AR-15 5.56x45 Magpul PMAG 20 GEN M3 STANAG 20-round magazine",
+          "pve": "AR-15 5.56x45 Magpul PMAG 20 GEN M3 STANAG 20-round magazine"
+        },
+        "hashes": {
+          "regular": "184d735de8d8d839a8b85a54abef8b26b5eafc51444d5df1b4705c4b8d61fb05",
+          "pvp-season": "184d735de8d8d839a8b85a54abef8b26b5eafc51444d5df1b4705c4b8d61fb05",
+          "pve": "8fe83ad4e1533e8feb1c7f57376b95c51a15bdc3f12b5c079e6727634cb9465c"
+        }
+      },
+      {
+        "id": "5448fee04bdc2dbc018b4567",
+        "names": {
+          "regular": "Bottle of water (0.6L)",
+          "pvp-season": "Bottle of water (0.6L)",
+          "pve": "Bottle of water (0.6L)"
+        },
+        "hashes": {
+          "regular": "75cd6328c31d2b5c99404186993156fdba92787ad5913db3c39eb8a557fbfc61",
+          "pvp-season": "75cd6328c31d2b5c99404186993156fdba92787ad5913db3c39eb8a557fbfc61",
+          "pve": "9d37817a8f4f97b83b052f59d7dbfbaf60f0c87b9ae97fb809d756e86a3c1bd4"
+        }
+      },
+      {
+        "id": "5448ff904bdc2d6f028b456e",
+        "names": {
+          "regular": "Army crackers",
+          "pvp-season": "Army crackers",
+          "pve": "Army crackers"
+        },
+        "hashes": {
+          "regular": "143c54a2bc0248577ee75d34d59cf7547af33bfb5044723747dacc4a0943bb46",
+          "pvp-season": "143c54a2bc0248577ee75d34d59cf7547af33bfb5044723747dacc4a0943bb46",
+          "pve": "55e4d3a4e982f7c0804c00ce596bc25f19029b5572756fdd4ff2df111e73fd86"
+        }
+      },
+      {
+        "id": "544909bb4bdc2d6f028b4577",
+        "names": {
+          "regular": "L3Harris AN/PEQ-15 tactical device",
+          "pvp-season": "L3Harris AN/PEQ-15 tactical device",
+          "pve": "L3Harris AN/PEQ-15 tactical device"
+        },
+        "hashes": {
+          "regular": "d678108a7db4338dc7a2b907042f97ef32151404d96f1ae8fac940932b397ceb",
+          "pvp-season": "d678108a7db4338dc7a2b907042f97ef32151404d96f1ae8fac940932b397ceb",
+          "pve": "ab8e040fe6ce4c7e5513878750cd3f63851f6a8f83dc187cc447c9cfe69f2214"
+        }
+      },
+      {
+        "id": "544a11ac4bdc2d470e8b456a",
+        "names": {
+          "regular": "Secure container Alpha",
+          "pvp-season": "Secure container Alpha",
+          "pve": "Secure container Alpha"
+        },
+        "hashes": {
+          "regular": "3c3543a08b7c1459f68ce56eab435a8e162312a3539ffc0ddee06557b01a6f4c",
+          "pvp-season": "3c3543a08b7c1459f68ce56eab435a8e162312a3539ffc0ddee06557b01a6f4c",
+          "pve": "13795ae0b5d151a4dcf211548777382a1f290fa74daa13208b8539268cc9835b"
+        }
+      },
+      {
+        "id": "544a378f4bdc2d30388b4567",
+        "names": {
+          "regular": "AR-15 5.56x45 Magpul PMAG 40 GEN M3 STANAG 40-round magazine",
+          "pvp-season": "AR-15 5.56x45 Magpul PMAG 40 GEN M3 STANAG 40-round magazine",
+          "pve": "AR-15 5.56x45 Magpul PMAG 40 GEN M3 STANAG 40-round magazine"
+        },
+        "hashes": {
+          "regular": "64f5fc55f8213eda62baedae67e1eb64448af7800d136612f5ef7e3401cd735e",
+          "pvp-season": "64f5fc55f8213eda62baedae67e1eb64448af7800d136612f5ef7e3401cd735e",
+          "pve": "1828739607d37993ff17fee095f4dc6c6143c3f393fa680810fbb0b56a40d7df"
+        }
+      },
+      {
+        "id": "544a38634bdc2d58388b4568",
+        "names": {
+          "regular": "AR-15 Colt USGI A2 5.56x45 flash hider",
+          "pvp-season": "AR-15 Colt USGI A2 5.56x45 flash hider",
+          "pve": "AR-15 Colt USGI A2 5.56x45 flash hider"
+        },
+        "hashes": {
+          "regular": "7376e24e2135a6a937958d0d25532d27a70d583cdcb5888babf9c0c89d73eec4",
+          "pvp-season": "3ff0585b663ae6c48c7708b837f3d25385fee7f7ed27b4d7b1c11e355c842a44",
+          "pve": "fa85f4a3832328f062f42d1abc05f43c1d987fd787a283663e9ff6d18873e270"
+        }
+      },
+      {
+        "id": "544a3a774bdc2d3a388b4567",
+        "names": {
+          "regular": "Leupold Mark 4 HAMR 4x24 DeltaPoint hybrid assault scope",
+          "pvp-season": "Leupold Mark 4 HAMR 4x24 DeltaPoint hybrid assault scope",
+          "pve": "Leupold Mark 4 HAMR 4x24 DeltaPoint hybrid assault scope"
+        },
+        "hashes": {
+          "regular": "90cbdad7d26514f71a092ab8d14db0c3e5f912534c0966ccfd7a556cc51ee5c7",
+          "pvp-season": "90cbdad7d26514f71a092ab8d14db0c3e5f912534c0966ccfd7a556cc51ee5c7",
+          "pve": "359ec85997b318d7e98cab28360338b21bbc79a6c244b0dca4a0c8b0ec2f07c7"
+        }
+      },
+      {
+        "id": "544a5cde4bdc2d39388b456b",
+        "names": {
+          "regular": "Flyye MBSS backpack (UCP)",
+          "pvp-season": "Flyye MBSS backpack (UCP)",
+          "pve": "Flyye MBSS backpack (UCP)"
+        },
+        "hashes": {
+          "regular": "908358f19160771e9514e842d4be3a06146138e98099079d9934f8b42dd90a9c",
+          "pvp-season": "024697dc65d557640ec1b92427595fa3dca4049f671c6b0b233ae1224d19331b",
+          "pve": "06ff40d54b634cd8e7c18a2edb2f242a81b07bd0ea7fb8b614fed7c7bb8ab635"
+        }
+      },
+      {
+        "id": "544fb25a4bdc2dfb738b4567",
+        "names": {
+          "regular": "Aseptic bandage",
+          "pvp-season": "Aseptic bandage",
+          "pve": "Aseptic bandage"
+        },
+        "hashes": {
+          "regular": "a5a131e913aa2c772e30ab23aa8c7606a5b4213e48c9fab0aedca964faadae27",
+          "pvp-season": "a5a131e913aa2c772e30ab23aa8c7606a5b4213e48c9fab0aedca964faadae27",
+          "pve": "31fa97afe47b0d49895054ae3174918ad76cc514d2e2613d27dccdbf069bab8a"
+        }
+      },
+      {
+        "id": "544fb3364bdc2d34748b456a",
+        "names": {
+          "regular": "Immobilizing splint",
+          "pvp-season": "Immobilizing splint",
+          "pve": "Immobilizing splint"
+        },
+        "hashes": {
+          "regular": "a543a4ec29b4b28a9ef41fa37b82f122dcbaadac3c519e53236a88c255f5e676",
+          "pvp-season": "a543a4ec29b4b28a9ef41fa37b82f122dcbaadac3c519e53236a88c255f5e676",
+          "pve": "d3f56b6ba557f7ae637042aeb422eaa9a7044cfd186c3180087e964874074ca4"
+        }
+      },
+      {
+        "id": "544fb37f4bdc2dee738b4567",
+        "names": {
+          "regular": "Analgin painkillers",
+          "pvp-season": "Analgin painkillers",
+          "pve": "Analgin painkillers"
+        },
+        "hashes": {
+          "regular": "dcbca7872d9f51e6fff2cca2f1c377d476009800daf76475ac276f9848f157ed",
+          "pvp-season": "dcbca7872d9f51e6fff2cca2f1c377d476009800daf76475ac276f9848f157ed",
+          "pve": "a961bb4070677c481bb2379a639c0d18d4b5cb4b79c65559e49db6521bbc1539"
+        }
+      },
+      {
+        "id": "544fb3f34bdc2d03748b456a",
+        "names": {
+          "regular": "Morphine injector",
+          "pvp-season": "Morphine injector",
+          "pve": "Morphine injector"
+        },
+        "hashes": {
+          "regular": "777e991d653435b407d7e673508a6e1160942e17bc61da81d7fdaea01e28bf88",
+          "pvp-season": "777e991d653435b407d7e673508a6e1160942e17bc61da81d7fdaea01e28bf88",
+          "pve": "1e68f51868d46e8011040e6286b726650de0107b437f0902353fb9c635e3d053"
+        }
+      },
+      {
+        "id": "544fb45d4bdc2dee738b4568",
+        "names": {
+          "regular": "Salewa first aid kit",
+          "pvp-season": "Salewa first aid kit",
+          "pve": "Salewa first aid kit"
+        },
+        "hashes": {
+          "regular": "fdbbc3e80efcbc5d4d9cd7c3c7ad963c5377b16a10306dff8c1d76813c65bde0",
+          "pvp-season": "fdbbc3e80efcbc5d4d9cd7c3c7ad963c5377b16a10306dff8c1d76813c65bde0",
+          "pve": "006ea41df640367341a6f1f5987f6e1466978c6f3a0736cf5aacbf6f805409a0"
+        }
+      },
+      {
+        "id": "544fb5454bdc2df8738b456a",
+        "names": {
+          "regular": "Leatherman Multitool",
+          "pvp-season": "Leatherman Multitool",
+          "pve": "Leatherman Multitool"
+        },
+        "hashes": {
+          "regular": "d9aea7dcb0ecc5e597d98c364020ee3a4c57826f9a9859f03f11780e9f9598ba",
+          "pvp-season": "27ba9c8c0408679b6545b55ff66735583f3665083ae17f9902863eeb60ece70a",
+          "pve": "eb1ad65c005d2e44d760dc0b3356f641a3da5204e773652719543781c2881562"
+        }
+      },
+      {
+        "id": "54527a984bdc2d4e668b4567",
+        "names": {
+          "regular": "5.56x45mm M855",
+          "pvp-season": "5.56x45mm M855",
+          "pve": "5.56x45mm M855"
+        },
+        "hashes": {
+          "regular": "c0abda080df91c4cb2cc3f699b1709cb4f55965a5fc961066d254b907b394f34",
+          "pvp-season": "c0abda080df91c4cb2cc3f699b1709cb4f55965a5fc961066d254b907b394f34",
+          "pve": "89edf9049969f9419d01a5c0f77c692d125fa0cafded8b0038be158e2cb3a251"
+        }
+      },
+      {
+        "id": "545cdae64bdc2d39198b4568",
+        "names": {
+          "regular": "Camelbak Tri-Zip assault backpack (Foliage)",
+          "pvp-season": "Camelbak Tri-Zip assault backpack (Foliage)",
+          "pve": "Camelbak Tri-Zip assault backpack (Foliage)"
+        },
+        "hashes": {
+          "regular": "6a86750acc539f8096ce259119b63fa979022b14363592e201185281086e994b",
+          "pvp-season": "e5a0936d4463d6e9086e6b1789e1fe429c9d44447d228c6e084b171e04c18e24",
+          "pve": "dc0166c22bbcb65ebccdbe21ce936159c8440a24b0926df35b30912b8e3b4426"
+        }
+      },
+      {
+        "id": "545cdb794bdc2d3a198b456a",
+        "names": {
+          "regular": "6B43 Zabralo-Sh body armor (EMR)",
+          "pvp-season": "6B43 Zabralo-Sh body armor (EMR)",
+          "pve": "6B43 Zabralo-Sh body armor (EMR)"
+        },
+        "hashes": {
+          "regular": "b12613e09af9e3b9bd2ec53c1863f4b41e9366e8184dd20af17c64cfde7dce3c",
+          "pvp-season": "b12613e09af9e3b9bd2ec53c1863f4b41e9366e8184dd20af17c64cfde7dce3c",
+          "pve": "9d74c85388a9ec44bbbc171ff2ca7b64f98777f5ad84728f0f19b5fc6d401b9e"
+        }
+      },
+      {
+        "id": "557ff21e4bdc2d89578b4586",
+        "names": {
+          "regular": "Tactical glasses",
+          "pvp-season": "Tactical glasses",
+          "pve": "Tactical glasses"
+        },
+        "hashes": {
+          "regular": "2adbf74920003595536cf1376957859a7f8624d0e3e45729ab09d689460f4c23",
+          "pvp-season": "b63030f290a9e02b3615852c6d6643b59f6e44cecd60b75dcb090465168bbf08",
+          "pve": "20e69c3f4439bc35683993196c34e381adb89e3b108abf01f795c4e81a52a3a2"
+        }
+      },
+      {
+        "id": "5580169d4bdc2d9d138b4585",
+        "names": {
+          "regular": "MP-43-1C 12ga 510mm barrel",
+          "pvp-season": "MP-43-1C 12ga 510mm barrel",
+          "pve": "MP-43-1C 12ga 510mm barrel"
+        },
+        "hashes": {
+          "regular": "444df234f724b0416c1667136f4e0c7259512f082a78b632ba7c7de5089fd667",
+          "pvp-season": "c43f54b8468e0e1ef0915f32d6079e642115537d5e4a0d00669f5c1b63713092",
+          "pve": "42feec1b4bca1cbde2426158cd15840782bd7bee89e7a1d97cfd74634c89cafa"
+        }
+      },
+      {
+        "id": "558022b54bdc2dac148b458d",
+        "names": {
+          "regular": "EOTech EXPS3-0 holographic sight (Tan)",
+          "pvp-season": "EOTech EXPS3-0 holographic sight (Tan)",
+          "pve": "EOTech EXPS3-0 holographic sight (Tan)"
+        },
+        "hashes": {
+          "regular": "16c9b7199f8a708d2d28f1b15635de2f07d0eb01e48a091e526f1054a816198b",
+          "pvp-season": "3add29e0f82c5c8e70352946af258e68f4f285232961a3a90c2e3d81580cc470",
+          "pve": "762bbff2344d2ab4f8713972e3a5ad132bfe89b8923fc25a85694345a3640a35"
+        }
+      },
+      {
+        "id": "55802d5f4bdc2dac148b458e",
+        "names": {
+          "regular": "AR-15 5.56x45 Magpul PMAG 30 GEN M3 W STANAG 30-round magazine",
+          "pvp-season": "AR-15 5.56x45 Magpul PMAG 30 GEN M3 W STANAG 30-round magazine",
+          "pve": "AR-15 5.56x45 Magpul PMAG 30 GEN M3 W STANAG 30-round magazine"
+        },
+        "hashes": {
+          "regular": "5e34ec546cffb630ca532af5cb155dbd7f84d469686653c595709e5acae57ed7",
+          "pvp-season": "5e34ec546cffb630ca532af5cb155dbd7f84d469686653c595709e5acae57ed7",
+          "pve": "da5b3b82b46480ae848ea408ed6f7ce47beeed4dacc80e6b3aee35338980284e"
+        }
+      },
+      {
+        "id": "55802f5d4bdc2dac148b458f",
+        "names": {
+          "regular": "AR-15 Magpul MOE pistol grip (Black)",
+          "pvp-season": "AR-15 Magpul MOE pistol grip (Black)",
+          "pve": "AR-15 Magpul MOE pistol grip (Black)"
+        },
+        "hashes": {
+          "regular": "ed4cc92f2a37e9752b4a67544383228c023b5f90f9299f076a1e0283c804edfa",
+          "pvp-season": "ed4cc92f2a37e9752b4a67544383228c023b5f90f9299f076a1e0283c804edfa",
+          "pve": "64ce6ca877a8d50ce17f0236340c7cc75373d0729b952ba5217229a67fce69e0"
+        }
+      },
+      {
+        "id": "558032614bdc2de7118b4585",
+        "names": {
+          "regular": "TangoDown Stubby BGV-MK46K foregrip (Black)",
+          "pvp-season": "TangoDown Stubby BGV-MK46K foregrip (Black)",
+          "pve": "TangoDown Stubby BGV-MK46K foregrip (Black)"
+        },
+        "hashes": {
+          "regular": "c227f4bd8b5a1abc02eeaae1c19c79816634e16eb55c7c50996aa4d7cbebbb3f",
+          "pvp-season": "cfddb6de089b5cb9e4ca71945b9cee77d89b06f33410e9672364419030b140af",
+          "pve": "d3400b5251c8a666a40faa0cc5027da6b128453464b3a9eac700fade929cd03c"
+        }
+      },
+      {
+        "id": "559ba5b34bdc2d1f1a8b4582",
+        "names": {
+          "regular": "SV-98 7.62x54R 10-round magazine",
+          "pvp-season": "SV-98 7.62x54R 10-round magazine",
+          "pve": "SV-98 7.62x54R 10-round magazine"
+        },
+        "hashes": {
+          "regular": "c1412787d834990437d84c64fd9fb7d832954fb09fca03f2a3ad4d957def46ce",
+          "pvp-season": "46a8a9176454418a525cc52e4c61c18877993dc701c204e93523f43fdbcf664e",
+          "pve": "46a8a9176454418a525cc52e4c61c18877993dc701c204e93523f43fdbcf664e"
+        }
+      },
+      {
+        "id": "55d355e64bdc2d962f8b4569",
+        "names": {
+          "regular": "M4A1 5.56x45 upper receiver",
+          "pvp-season": "M4A1 5.56x45 upper receiver",
+          "pve": "M4A1 5.56x45 upper receiver"
+        },
+        "hashes": {
+          "regular": "3137eea702a4462063e46ff5e3364c59652a8314d43c07d4867603ea8203814e",
+          "pvp-season": "414be9c03ae87c9a782ac7b1f7175f9bd047491d1cd7e836aaefa44e16c4e0e2",
+          "pve": "414be9c03ae87c9a782ac7b1f7175f9bd047491d1cd7e836aaefa44e16c4e0e2"
+        }
+      },
+      {
+        "id": "55d35ee94bdc2d61338b4568",
+        "names": {
+          "regular": "AR-15 5.56x45 10.3 inch barrel",
+          "pvp-season": "AR-15 5.56x45 10.3 inch barrel",
+          "pve": "AR-15 5.56x45 10.3 inch barrel"
+        },
+        "hashes": {
+          "regular": "6348c8d4d46e1594df5eb09f6017dc9b13668e28dd147c0dd08e483d6657088e",
+          "pvp-season": "6348c8d4d46e1594df5eb09f6017dc9b13668e28dd147c0dd08e483d6657088e",
+          "pve": "c3f73c9719f44725a5aa11a3a382f2cf50de71fbd8494c938ea370c94f65b7bc"
+        }
+      },
+      {
+        "id": "55d3632e4bdc2d972f8b4569",
+        "names": {
+          "regular": "AR-15 5.56x45 14.5 inch barrel",
+          "pvp-season": "AR-15 5.56x45 14.5 inch barrel",
+          "pve": "AR-15 5.56x45 14.5 inch barrel"
+        },
+        "hashes": {
+          "regular": "c0f6c770fa9975a63bd694f1fcff5703a0d64ecd7b0478fe691b2a9a01f268a1",
+          "pvp-season": "c0f6c770fa9975a63bd694f1fcff5703a0d64ecd7b0478fe691b2a9a01f268a1",
+          "pve": "69aa0cca1d9d21ea63b68672f687e4b9944c6ad5b32336a01a11f6656a6e7c8d"
+        }
+      },
+      {
+        "id": "55d447bb4bdc2d892f8b456f",
+        "names": {
+          "regular": "MP-43-1C 12ga 725mm barrel",
+          "pvp-season": "MP-43-1C 12ga 725mm barrel",
+          "pve": "MP-43-1C 12ga 725mm barrel"
+        },
+        "hashes": {
+          "regular": "7ec5a18b93e4e2f9ee591f9ad92c7c9d00efe4bdf4cb70d8602f3748f686ccf1",
+          "pvp-season": "729b23903e0aebab836360f986f564ed16ec78a6bc33715a21fbe01c159bc7af",
+          "pve": "deaad4ad3ad3c5f93267e0f8fbd29ca9b606dc29513de27eb76378487cbfa399"
+        }
+      },
+      {
+        "id": "55d448594bdc2d8c2f8b4569",
+        "names": {
+          "regular": "MP-133 12ga 610mm barrel",
+          "pvp-season": "MP-133 12ga 610mm barrel",
+          "pve": "MP-133 12ga 610mm barrel"
+        },
+        "hashes": {
+          "regular": "4e1d9d25814bb582f8c1ae97b3a1c31d0930da8681b8c75ba4271117c190da85",
+          "pvp-season": "1f72bb0d88ddbbbd7c4e94ba30b3d2f68ff102141ad004ade42a00a3eeaf6501",
+          "pve": "7b1221bf60fdee4bbfca1aafc0131efcd99f4977acce704e856e153df276edff"
+        }
+      },
+      {
+        "id": "55d4491a4bdc2d882f8b456e",
+        "names": {
+          "regular": "MP-133 12ga 510mm barrel",
+          "pvp-season": "MP-133 12ga 510mm barrel",
+          "pve": "MP-133 12ga 510mm barrel"
+        },
+        "hashes": {
+          "regular": "620605d00717997d88855afdd3b842af38d5627266eb8736e5881da637fec214",
+          "pvp-season": "62461fd439ec9109f540517abd9db30c5d0212e0b7e85e9e25f95f40691a92c2",
+          "pve": "f7954f2460eb18216621dab8e17f53250b959d799d9d301c7353fc67537d51ea"
+        }
+      },
+      {
+        "id": "55d449444bdc2d962f8b456d",
+        "names": {
+          "regular": "MP-133 12ga 610mm barrel with rib",
+          "pvp-season": "MP-133 12ga 610mm barrel with rib",
+          "pve": "MP-133 12ga 610mm barrel with rib"
+        },
+        "hashes": {
+          "regular": "6436e6e6c9992f3cf2eec2de6eec1d04327f36c077689c7e653e590437d90bb6",
+          "pvp-season": "5d466d303e5682e9cc4d9f9783d62dea6dd5fe7f3dda9563f489995764e31e1c",
+          "pve": "ffd7bb4d0a9bf0717993630f520cbf8ab4e75ff36ed02c63c164238da7959de5"
+        }
+      },
+      {
+        "id": "55d44fd14bdc2d962f8b456e",
+        "names": {
+          "regular": "AR-15 Colt charging handle",
+          "pvp-season": "AR-15 Colt charging handle",
+          "pve": "AR-15 Colt charging handle"
+        },
+        "hashes": {
+          "regular": "dd2cebb4eec6beeb41ecba9f78be0b66bd0ac188e9ff270aa518ceabd6faa1e0",
+          "pvp-season": "9ac3e03220aaccc01e35defe58fa8bd91b952f21e3a9dca7f0808057ba836f2d",
+          "pve": "0260b14c622d5a5fda36f39247c89fa7a4d99497cd3bdc61d965181d138b8f2a"
+        }
+      },
+      {
+        "id": "55d459824bdc2d892f8b4573",
+        "names": {
+          "regular": "AR-15 KAC RIS handguard",
+          "pvp-season": "AR-15 KAC RIS handguard",
+          "pve": "AR-15 KAC RIS handguard"
+        },
+        "hashes": {
+          "regular": "82b5ea1b85906e3e10dc56242332da629696032cd71d9ea6ed326d21037cf849",
+          "pvp-season": "82b5ea1b85906e3e10dc56242332da629696032cd71d9ea6ed326d21037cf849",
+          "pve": "35a914fb458785c13fdef424cc7d0b81f9f6d632a49a39577b61fc09139da911"
+        }
+      },
+      {
+        "id": "55d45f484bdc2d972f8b456d",
+        "names": {
+          "regular": "MP-133 custom plastic forestock with rails",
+          "pvp-season": "MP-133 custom plastic forestock with rails",
+          "pve": "MP-133 custom plastic forestock with rails"
+        },
+        "hashes": {
+          "regular": "8f6536e206f130db20a0380d50c6ff7a753930ce07cf17f4b804d61ff0507e30",
+          "pvp-season": "137b7035bd766930aaf6e0b55a68fc2f5d768faaf954f1cd21635042d680c351",
+          "pve": "e81ed97e680e078d5f4922fbfeea9f02f82adcbfee2e1c05ddec7484700da4f4"
+        }
+      },
+      {
+        "id": "55d480c04bdc2d1d4e8b456a",
+        "names": {
+          "regular": "AK-74 5.45x39 6L23 30-round magazine",
+          "pvp-season": "AK-74 5.45x39 6L23 30-round magazine",
+          "pve": "AK-74 5.45x39 6L23 30-round magazine"
+        },
+        "hashes": {
+          "regular": "5b3dc177b24d50f317d87066ff85136c30000b1fa4646c123e5bdbbd7292413c",
+          "pvp-season": "25e191e652f81800f92838e7b7a4550d8b8346e50000b119987fe81c24839b29",
+          "pve": "25e191e652f81800f92838e7b7a4550d8b8346e50000b119987fe81c24839b29"
+        }
+      },
+      {
+        "id": "55d481904bdc2d8c2f8b456a",
+        "names": {
+          "regular": "AK-74 5.45x39 6L26 45-round magazine",
+          "pvp-season": "AK-74 5.45x39 6L26 45-round magazine",
+          "pve": "AK-74 5.45x39 6L26 45-round magazine"
+        },
+        "hashes": {
+          "regular": "2dc6527f65fc4dac7a63be7c3fc7ff0e260fc517753cb18ddf2290a170dba87f",
+          "pvp-season": "017332da620ec1d91c3a8759d5edb22e7267550312deb37469ca99cac5b75758",
+          "pve": "017332da620ec1d91c3a8759d5edb22e7267550312deb37469ca99cac5b75758"
+        }
+      },
+      {
+        "id": "55d482194bdc2d1d4e8b456b",
+        "names": {
+          "regular": "AK-74 5.45x39 6L31 60-round magazine",
+          "pvp-season": "AK-74 5.45x39 6L31 60-round magazine",
+          "pve": "AK-74 5.45x39 6L31 60-round magazine"
+        },
+        "hashes": {
+          "regular": "c5f50020a431150fd4836945b3969f88dde529efcf29522c5a5c3a3c5c3fb990",
+          "pvp-season": "d170e0079440fe6f3fc99ab4060ff95c24840cb17334851bf78fb60b4a668ae0",
+          "pve": "d170e0079440fe6f3fc99ab4060ff95c24840cb17334851bf78fb60b4a668ae0"
+        }
+      },
+      {
+        "id": "55d4837c4bdc2d1d4e8b456c",
+        "names": {
+          "regular": "AK-74 \"Saiga 545\" 5.45x39 10-round magazine",
+          "pvp-season": "AK-74 \"Saiga 545\" 5.45x39 10-round magazine",
+          "pve": "AK-74 \"Saiga 545\" 5.45x39 10-round magazine"
+        },
+        "hashes": {
+          "regular": "51258c366d3a6e1fe7f604a5451e75abcda3146dac070c69e62186d6118bad9e",
+          "pvp-season": "0f801d9b7c1551b6ae8446e242c20a77243ead5a41f13255893c9cc364dd3c21",
+          "pve": "51258c366d3a6e1fe7f604a5451e75abcda3146dac070c69e62186d6118bad9e"
+        }
+      },
+      {
+        "id": "55d484b44bdc2d1d4e8b456d",
+        "names": {
+          "regular": "MP-133 12ga 6-shell magazine",
+          "pvp-season": "MP-133 12ga 6-shell magazine",
+          "pve": "MP-133 12ga 6-shell magazine"
+        },
+        "hashes": {
+          "regular": "e1b967069fc4e1386593b722780e5c2c7f90a43332d177dc1037ce9ec7008434",
+          "pvp-season": "625b96a43c73dfb2a33624cdcccb317696f27c395a63c92c568573bb3c60a4fb",
+          "pve": "34742123e5e26c740ef7fdaea8502caa31f7d200e72457c68ee66f97d9b7a225"
+        }
+      },
+      {
+        "id": "55d485804bdc2d8c2f8b456b",
+        "names": {
+          "regular": "MP-133 12ga 8-shell magazine",
+          "pvp-season": "MP-133 12ga 8-shell magazine",
+          "pve": "MP-133 12ga 8-shell magazine"
+        },
+        "hashes": {
+          "regular": "5fb198e11f7e2703bb91d576c1d2a026291cc7573dfe00c888c7223eaf0243e7",
+          "pvp-season": "2f599db151d6d4e98971f26c6006124298852bcd266531bd659a7cc10ea57f61",
+          "pve": "072b0e1ba299f3909d8ce236c7dc2938c2d4c934cbafcc079e065b128ecae5fc"
+        }
+      },
+      {
+        "id": "55d485be4bdc2d962f8b456f",
+        "names": {
+          "regular": "PM 9x18PM 84-round makeshift drum magazine",
+          "pvp-season": "PM 9x18PM 84-round makeshift drum magazine",
+          "pve": "PM 9x18PM 84-round makeshift drum magazine"
+        },
+        "hashes": {
+          "regular": "d4bcfc798ebc0c307f3a5eb3128bd0f8f6b9b7dd3c3769a307c0657ce0d34770",
+          "pvp-season": "7419fc44a6a6dd35a6725be43dc6315fffa3f810d47bf9d44db36903d56e2825",
+          "pve": "8ba8fc117dfa9c0f6b2a639edc2d8e6a4c3779d85a46382cf4e1a01c21e4d71e"
+        }
+      },
+      {
+        "id": "55d4887d4bdc2d962f8b4570",
+        "names": {
+          "regular": "AR-15 5.56x45 Colt STANAG 30-round magazine",
+          "pvp-season": "AR-15 5.56x45 Colt STANAG 30-round magazine",
+          "pve": "AR-15 5.56x45 Colt STANAG 30-round magazine"
+        },
+        "hashes": {
+          "regular": "48fc255b9d33ed4e6c9def9f458770e227d3cceb1d84402785b75b608607b12a",
+          "pvp-season": "48fc255b9d33ed4e6c9def9f458770e227d3cceb1d84402785b75b608607b12a",
+          "pve": "98689fe5be26a13c36478793b453fd79d725233edbecbe6468ccd1cf8d76e37b"
+        }
+      },
+      {
+        "id": "55d48a634bdc2d8b2f8b456a",
+        "names": {
+          "regular": "Kiba Arms SPRM rail mount for pump-action shotguns",
+          "pvp-season": "Kiba Arms SPRM rail mount for pump-action shotguns",
+          "pve": "Kiba Arms SPRM rail mount for pump-action shotguns"
+        },
+        "hashes": {
+          "regular": "1599712eaa1cf632b55c383723529a55e4118cd8221af579388d4f72f223a5af",
+          "pvp-season": "388e160c1ea1c3bf1244509d3d99790e339746f9653b21dc5943fe49fe6a800e",
+          "pve": "2f962b28fc1c52df70f0d426db67d5490209a78c8cde3bf073894ad3d98c02d3"
+        }
+      },
+      {
+        "id": "55d48ebc4bdc2d8c2f8b456c",
+        "names": {
+          "regular": "Delta-Tek Sprut mount for pump-action shotguns",
+          "pvp-season": "Delta-Tek Sprut mount for pump-action shotguns",
+          "pve": "Delta-Tek Sprut mount for pump-action shotguns"
+        },
+        "hashes": {
+          "regular": "8ece32b3ad6253188857eddb3359df8e8ff5b980a3d2508288bb11dd5fc7c90b",
+          "pvp-season": "476419b715f1caba0ae56d8bf5fd5aec0d09495d7732e0a45031b1ef3e2c4914",
+          "pve": "65fb27465101ad6969467128dcd236be02c97e764d4a286732bd7b31b7091c8a"
+        }
+      },
+      {
+        "id": "55d4ae6c4bdc2d8b2f8b456e",
+        "names": {
+          "regular": "AR-15 High Standard M4SS Stock",
+          "pvp-season": "AR-15 High Standard M4SS Stock",
+          "pve": "AR-15 High Standard M4SS Stock"
+        },
+        "hashes": {
+          "regular": "d2e2623c56aeb3ce15956ae8abee5f3ffca5fde5ec744bb8da437343795c8825",
+          "pvp-season": "d2e2623c56aeb3ce15956ae8abee5f3ffca5fde5ec744bb8da437343795c8825",
+          "pve": "18f11756f6db4648a9e20a36965ba123df2c532c9c951cf9dde01243dec8eea8"
+        }
+      },
+      {
+        "id": "55d4af3a4bdc2d972f8b456f",
+        "names": {
+          "regular": "AR-15 Leapers UTG Low Profile A2 front sight",
+          "pvp-season": "AR-15 Leapers UTG Low Profile A2 front sight",
+          "pve": "AR-15 Leapers UTG Low Profile A2 front sight"
+        },
+        "hashes": {
+          "regular": "51c7b525b8e548e1d9d63da1cd0ecc42e979b1bee1d3459c4dd19a62a7b20040",
+          "pvp-season": "6dc0403b0a0ddd0a1483e16c1abb14143ea27d9f15a1dca3cb5888c7c0cbc211",
+          "pve": "9e46464447dfda4b1d661f8c847b620fd4ced3e7370f30eb950615c5fa78c032"
+        }
+      }
+    ],
+    "onlyInCounts": {
+      "regular": 0,
+      "pvp-season": 0,
+      "pve": 0
+    },
+    "onlyInSamples": {
+      "regular": [],
+      "pvp-season": [],
+      "pve": []
+    }
+  },
+  "tasks": {
+    "distinctIds": 538,
+    "idsPerMode": {
+      "regular": 515,
+      "pvp-season": 489,
+      "pve": 512
+    },
+    "commonToAllModes": 489,
+    "commonWithModeRelevantDifferences": 13,
+    "differingCommonSamples": [
+      {
+        "id": "596a218586f77420d232807c",
+        "names": {
+          "regular": "Car Repair",
+          "pvp-season": "Car Repair",
+          "pve": "Car Repair"
+        },
+        "hashes": {
+          "regular": "fcd267f54918291c6316aa2b161f02cb9ac4309d337a0fe4edcbfc66223bfa90",
+          "pvp-season": "ba0f6161b49db395771d2461e257022906a462d463551fd1da8665494b01a272",
+          "pve": "c5f3e0ebf661daeed122ec4b7626bde1b32537bf58e5a81d84204f4598557020"
+        }
+      },
+      {
+        "id": "59c512ad86f7741f0d09de9b",
+        "names": {
+          "regular": "The Punisher - Part 1",
+          "pvp-season": "The Punisher - Part 1",
+          "pve": "The Punisher - Part 1"
+        },
+        "hashes": {
+          "regular": "2b8235d4afc84246566421f69e137221e03c138c6c687bcb0e3de45c38c2a42f",
+          "pvp-season": "845dc4c61771fddba266c37b852334a6554358219834c4c747e25fad4bcf7210",
+          "pve": "5d09d3394f91526b523694c3a923acaf0fd98b4049e5e54dcb4cd9bfc35fdc20"
+        }
+      },
+      {
+        "id": "5a27bc1586f7741f6d40fa2f",
+        "names": {
+          "regular": "Wet Job - Part 3",
+          "pvp-season": "Wet Job - Part 3",
+          "pve": "Wet Job - Part 3"
+        },
+        "hashes": {
+          "regular": "7c24a526674eb82f0c30d680eef058a7ebb0366ef6a85083146878fc5f81d9cd",
+          "pvp-season": "1eea0fa98782580e68837283c5a0e62c8c920a3522481a95fd84e0df9a63f100",
+          "pve": "a0028c4e06912acea278306cffb19d28b280c77d81442d83ab04a7e63aa0c202"
+        }
+      },
+      {
+        "id": "5ac3475486f7741d6224abd3",
+        "names": {
+          "regular": "Bad Habit",
+          "pvp-season": "Bad Habit",
+          "pve": "Bad Habit"
+        },
+        "hashes": {
+          "regular": "ccb5de9e38e71a1705f587df1daba77571d65b1c99c77690f1b01dc9b051d329",
+          "pvp-season": "4b9fb6ae464b4343d901d1e348adb59e832022e2e20d9e01fd579dbbbb11fdef",
+          "pve": "7293448af860978c89919080bfdc6f4a9b9b9496d75ed6199d704f07ba4f829c"
+        }
+      },
+      {
+        "id": "5c0bd94186f7747a727f09b2",
+        "names": {
+          "regular": "The Tarkov Import",
+          "pvp-season": "The Tarkov Import",
+          "pve": "The Tarkov Import"
+        },
+        "hashes": {
+          "regular": "5288e5d7e2fdee2f6ffc2a6d63cdc56a3c1c9c0302b547d0d13ab0ab4ffe7a16",
+          "pvp-season": "c6ccc455ccc9c50ff7c0f90d57f43fb66b32e51e060277cd32317e11b37bab53",
+          "pve": "052b355bd35954d6ec1054d99cdab90143634d9cced1f4984a9cf2e8bd88d16f"
+        }
+      },
+      {
+        "id": "5d25d2c186f77443e35162e5",
+        "names": {
+          "regular": "The Survivalist Path - Cold Blooded",
+          "pvp-season": "The Survivalist Path - Cold Blooded",
+          "pve": "The Survivalist Path - Cold Blooded"
+        },
+        "hashes": {
+          "regular": "80303ebe1291f0886c76483fd9eca5d5b7f3ba6916a3d15dae318511f9fbafb0",
+          "pvp-season": "f3f5c12bd543769f1906c1560aa635bcc40a256ab3596b2b472d118cbd712cd3",
+          "pve": "95bbc5b982e28180c5bb17c3be958bf259f5096aec188b90f95444c1caa017ba"
+        }
+      },
+      {
+        "id": "60e71ce009d7c801eb0c0ec6",
+        "names": {
+          "regular": "Special Equipment",
+          "pvp-season": "Special Equipment",
+          "pve": "Special Equipment"
+        },
+        "hashes": {
+          "regular": "82da3b0ca7d2c52cb5d79db5f5baa91e6f10587b5314d5bf40aebea303adc485",
+          "pvp-season": "321dd22d53c130fcb518d9cb1d01ec2b9caa4975e3591e3822d95533420f3226",
+          "pve": "0fb888a0e3d207dd20fdca5062f76b3ad09a0918c80c8da0639b3549c66f5dc5"
+        }
+      },
+      {
+        "id": "6391d912f8e5dd32bf4e3ab2",
+        "names": {
+          "regular": "Make Amends",
+          "pvp-season": "Make Amends",
+          "pve": "Make Amends"
+        },
+        "hashes": {
+          "regular": "f515e47e99a29e8b2214327594494a134a2f7a53507fe6eb397ea59918ee796b",
+          "pvp-season": "0bec3fe026472af9aacd951e79c62c485b0516d32237e06ec394c72c5d69bc52",
+          "pve": "da7b238ce5b9d500134c45248e79da845194a88573c78758c6b9442115c43927"
+        }
+      },
+      {
+        "id": "6391d9144b15ca31f76bc323",
+        "names": {
+          "regular": "Make Amends",
+          "pvp-season": "Make Amends",
+          "pve": "Make Amends"
+        },
+        "hashes": {
+          "regular": "bbd577e8f763d41d862e6d4779f119368b12b13b3711be93e4efad361fc147a4",
+          "pvp-season": "ee5735acc13f186703c23fa4baa9888310c5ea7f74b188af3f3ab16cbfbb7fb2",
+          "pve": "fe528c62aa8e9dd3b2eb84110418af6a912149ab680138956b01531dfcd1107a"
+        }
+      },
+      {
+        "id": "6396700fea19ac7ed845db32",
+        "names": {
+          "regular": "Spotter",
+          "pvp-season": "Spotter",
+          "pve": "Spotter"
+        },
+        "hashes": {
+          "regular": "e2f36906018d84f5c62c8b5eb2ef8c2d55f534a0b6226548b2da56cc45dbfb10",
+          "pvp-season": "7a420f174756ea41a45d6c3415183829a7eca929a5e32c16e14f9dcaff9e5a6c",
+          "pve": "127a60ca67f4abcba08e0cec3d5b858d7f1418b0c3f6784f188777d9219f3397"
+        }
+      },
+      {
+        "id": "64f5deac39e45b527a7c4232",
+        "names": {
+          "regular": "Job for a Patriot",
+          "pvp-season": "Job for a Patriot",
+          "pve": "Job for a Patriot"
+        },
+        "hashes": {
+          "regular": "b8de86905bc7a5c512e4a0085252166d15415a6cbd04bc2e8c2b79a662eda6a6",
+          "pvp-season": "695c105e8b903148a8d231f348cf6f90e10c0c43ef81745175b2c0dd59e4031e",
+          "pve": "14843dff277d1a767f65ca9f63a74ae8edfc4e0ffe0b01ebf633f09613705f68"
+        }
+      },
+      {
+        "id": "675c15fbf7da9792a4059871",
+        "names": {
+          "regular": "Provide Viewership",
+          "pvp-season": "Provide Viewership",
+          "pve": "Provide Viewership"
+        },
+        "hashes": {
+          "regular": "dc5633c05ac04e8ec4484b857f542a455f4ed6ac9b89fae2e7f0dd9a6d7b488f",
+          "pvp-season": "a8767774091a2f8ffee4db97b4c7378320c5b3e2c6787000a45741c6a620613b",
+          "pve": "a8767774091a2f8ffee4db97b4c7378320c5b3e2c6787000a45741c6a620613b"
+        }
+      },
+      {
+        "id": "69ce1f84ebbdbf36a200627c",
+        "names": {
+          "regular": "Peaceful Atom",
+          "pvp-season": "Peaceful Atom",
+          "pve": "Peaceful Atom"
+        },
+        "hashes": {
+          "regular": "3bd45d22527cbb5e4a49fcb479069a0241b016accabbe421556e8f486d3b851c",
+          "pvp-season": "12b03e54aae8dcae27c3d4bc1738e9b71044f43df4a44bad069aadd47bdfa865",
+          "pve": "babaf3b01d9363a7c76051af553598ad0c00d1d3c21823601eea9a51e3073d42"
+        }
+      }
+    ],
+    "onlyInCounts": {
+      "regular": 26,
+      "pvp-season": 0,
+      "pve": 23
+    },
+    "onlyInSamples": {
+      "regular": [
+        {
+          "id": "66058cb22cee99303f1ba067",
+          "name": "Easy Money - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "66058cb5ae4719735349b9e8",
+          "name": "Easy Money - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "66058cb7c7f3584787181476",
+          "name": "Balancing - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "66058cb9e8e4f17985230805",
+          "name": "Balancing - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "66058cbb06ef1d50a60c1f46",
+          "name": "Surprise [PVP ZONE]"
+        },
+        {
+          "id": "66058cbd9f59e625462acc8e",
+          "name": "Create a Distraction - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "66058cbf2f19c31a5a1337ec",
+          "name": "Create a Distraction - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "66058cc1da30b620a34e6e86",
+          "name": "To Great Heights! - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "66058cc208308761cf390993",
+          "name": "To Great Heights! - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "66058cc5bb83da7ba474aba9",
+          "name": "To Great Heights! - Part 3 [PVP ZONE]"
+        },
+        {
+          "id": "66058cc72cee99303f1ba069",
+          "name": "To Great Heights! - Part 4 [PVP ZONE]"
+        },
+        {
+          "id": "66058cc9ae4719735349b9ea",
+          "name": "To Great Heights! - Part 5 [PVP ZONE]"
+        },
+        {
+          "id": "66058ccbc7f3584787181478",
+          "name": "Against the Conscience - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "66058ccde8e4f17985230807",
+          "name": "Against the Conscience - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "66058ccf06ef1d50a60c1f48",
+          "name": "Between Two Fires [PVP ZONE]"
+        },
+        {
+          "id": "66058cd19f59e625462acc90",
+          "name": "Decisions, Decisions [PVP ZONE]"
+        },
+        {
+          "id": "6761ff17cdc36bd66102e9d0",
+          "name": "New Beginning"
+        },
+        {
+          "id": "67e993b1ac26bf29380a320b",
+          "name": "Surprise Gift [PVP ZONE]"
+        },
+        {
+          "id": "67e993f5ed537409f009da75",
+          "name": "Postponed Reward [PVP ZONE]"
+        },
+        {
+          "id": "6848100b00afffa81f09e365",
+          "name": "New Beginning"
+        },
+        {
+          "id": "68481881f43abfdda2058369",
+          "name": "New Beginning"
+        },
+        {
+          "id": "697877e0c639962b2e0cf24f",
+          "name": "Arena Business [PVP ZONE]\n"
+        },
+        {
+          "id": "69788c2bac719606e40b4e77",
+          "name": "Professional Fitness - Part 1 [PVP ZONE]"
+        },
+        {
+          "id": "69788db3878a4385d10c0718",
+          "name": "Professional Fitness - Part 2 [PVP ZONE]"
+        },
+        {
+          "id": "69789418b2187365e70bb947",
+          "name": "To Great Heights! - Part 6 [PVP ZONE]"
+        },
+        {
+          "id": "697895b6c639962b2e0cf268",
+          "name": "Hold the Lead [PVP ZONE]"
+        }
+      ],
+      "pvp-season": [],
+      "pve": [
+        {
+          "id": "6834145ebc1f443d7603c8a7",
+          "name": "Easy Money - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "6834158f2f0e2a7eb90b62c8",
+          "name": "Easy Money - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "68341846186efa3c5b07f989",
+          "name": "Balancing - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "68341a0b2f0e2a7eb90b62d4",
+          "name": "Balancing - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "68341b407559f4e6d50bc0ce",
+          "name": "Surprise [PVE ZONE]"
+        },
+        {
+          "id": "68341c4babec72d95d0c1260",
+          "name": "Create a Distraction - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "68341d7d7559f4e6d50bc0db",
+          "name": "Create a Distraction - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "68341eb25619c8e2a9031501",
+          "name": "To Great Heights! - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "68341f6fe2e7ef70a3060a0a",
+          "name": "To Great Heights! - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "6834202a186efa3c5b07f9a2",
+          "name": "To Great Heights! - Part 3 [PVE ZONE]"
+        },
+        {
+          "id": "683421515619c8e2a9031511",
+          "name": "To Great Heights! - Part 4 [PVE ZONE]"
+        },
+        {
+          "id": "68342265a8d674b5740b31f0",
+          "name": "To Great Heights! - Part 5 [PVE ZONE]"
+        },
+        {
+          "id": "6834233fecd5cf3a440d855b",
+          "name": "Against the Conscience - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "68342446a8d674b5740b31fc",
+          "name": "Against the Conscience - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "6834254f2f0e2a7eb90b62ef",
+          "name": "Decisions, Decisions [PVE ZONE]"
+        },
+        {
+          "id": "683425dd8f5b18d29a05d9d1",
+          "name": "Between Two Fires [PVE ZONE]"
+        },
+        {
+          "id": "683427418f5b18d29a05d9e3",
+          "name": "Surprise Gift [PVE ZONE]"
+        },
+        {
+          "id": "6834287b7559f4e6d50bc0fa",
+          "name": "Postponed Reward [PVE ZONE]"
+        },
+        {
+          "id": "697878057aa1273126030fb0",
+          "name": "Arena Business [PVE ZONE]\n"
+        },
+        {
+          "id": "69788d4e963f08d9140bce19",
+          "name": "Professional Fitness - Part 1 [PVE ZONE]"
+        },
+        {
+          "id": "6978907718bd6d7cbd0e8b8e",
+          "name": "Professional Fitness - Part 2 [PVE ZONE]"
+        },
+        {
+          "id": "697895277d31587eab080266",
+          "name": "To Great Heights! - Part 6 [PVE ZONE]"
+        },
+        {
+          "id": "69789660b2187365e70bb94a",
+          "name": "Hold the Lead [PVE ZONE]"
+        }
+      ]
+    }
+  },
+  "traders": {
+    "distinctIds": 16,
+    "idsPerMode": {
+      "regular": 16,
+      "pvp-season": 16,
+      "pve": 16
+    },
+    "commonToAllModes": 16,
+    "commonWithModeRelevantDifferences": 16,
+    "differingCommonSamples": [
+      {
+        "id": "54cb50c76803fa8b248b4571",
+        "names": {
+          "regular": "Prapor",
+          "pvp-season": "Prapor",
+          "pve": "Prapor"
+        },
+        "hashes": {
+          "regular": "a24fe61f4c0ba3363bd9af180b86f8ccd8a970b5218f0586c41196538b9772f1",
+          "pvp-season": "56e896f5a21c7f11675380a96c489215b52e2415780fcf1832a8fe59593c7f55",
+          "pve": "b8756c04bc0e41066cf9f41564621c88c7ed6c770a748ba23b751f93fdcc5ac0"
+        }
+      },
+      {
+        "id": "54cb57776803fa99248b456e",
+        "names": {
+          "regular": "Therapist",
+          "pvp-season": "Therapist",
+          "pve": "Therapist"
+        },
+        "hashes": {
+          "regular": "e201a96a989dd4f2079e0e277275c6b301bb34bb4f2e4e372f43b10de13cbd8e",
+          "pvp-season": "d4d2b1b6af555b45e4fda54cc3174bcd69c7b6c82110c863a16fa06e8664d41e",
+          "pve": "57cb7048f9d668187a8074b68d846970f78e305b803460d524d74b7a5af017b0"
+        }
+      },
+      {
+        "id": "579dc571d53a0658a154fbec",
+        "names": {
+          "regular": "Fence",
+          "pvp-season": "Fence",
+          "pve": "Fence"
+        },
+        "hashes": {
+          "regular": "7d658d18a50a9ec520681fbc01cd039e9df786ec96ebb552c731be87558e088b",
+          "pvp-season": "d8cea96d6477fb7098472645ed3e18649915949883dc859643ac6f7a53579668",
+          "pve": "08db297acacd66c599541bd33cd59d81118bbb27e285854a80ee42159be40ff1"
+        }
+      },
+      {
+        "id": "58330581ace78e27b8b10cee",
+        "names": {
+          "regular": "Skier",
+          "pvp-season": "Skier",
+          "pve": "Skier"
+        },
+        "hashes": {
+          "regular": "759674e112b34b78de8e58e9bb732a94a1fc487c2693cd97653423e63be50baa",
+          "pvp-season": "8633e0d36de39959b391b738f7655abb5aebb1a1d590b37fc0e0b2026a1423fb",
+          "pve": "03b9dd7c828ee9be64b8601a654b4fb06693e6eb96c9aa3033e774fa6288a4e2"
+        }
+      },
+      {
+        "id": "5935c25fb3acc3127c3d8cd9",
+        "names": {
+          "regular": "Peacekeeper",
+          "pvp-season": "Peacekeeper",
+          "pve": "Peacekeeper"
+        },
+        "hashes": {
+          "regular": "fb953dd79148250343ca3bb1256cd5142b52cfd7e28d1203bf4dcffd65e3342c",
+          "pvp-season": "83de632955ae980b2d825de83678281f45b32008ffe4b5a248da644db763a1f7",
+          "pve": "b4782b4083369ad3640bf52fbc02e514bfb226d0d2bed35c5b8e45f0acf84527"
+        }
+      },
+      {
+        "id": "5a7c2eca46aef81a7ca2145d",
+        "names": {
+          "regular": "Mechanic",
+          "pvp-season": "Mechanic",
+          "pve": "Mechanic"
+        },
+        "hashes": {
+          "regular": "368273ad70b5e23882065f7002dfdb1df941c8393cb8061badac2d4199e6504e",
+          "pvp-season": "ba73cbd5a17e5db525e05404de2674afdca89822244d57f99bbc7215a6dee622",
+          "pve": "bb1fc83f9304499b8c03e058afa3b697704371beb1f6e6bb88237f5e6aade53b"
+        }
+      },
+      {
+        "id": "5ac3b934156ae10c4430e83c",
+        "names": {
+          "regular": "Ragman",
+          "pvp-season": "Ragman",
+          "pve": "Ragman"
+        },
+        "hashes": {
+          "regular": "82a74e7d55fccd406368961662101d463767eaf2bbf87631e9f9e1a7c4abbe3d",
+          "pvp-season": "4da5b11de9882e4c0f1ab212b614f127e9e6d7d99d2b9dcafa7fa9ce8b8b86fb",
+          "pve": "7a3804fe2dbbb7490081da46135641382963226b9c86d5ab48175a25967b1341"
+        }
+      },
+      {
+        "id": "5c0647fdd443bc2504c2d371",
+        "names": {
+          "regular": "Jaeger",
+          "pvp-season": "Jaeger",
+          "pve": "Jaeger"
+        },
+        "hashes": {
+          "regular": "86e8cdd98b3189d040b3b257f58d42845ad39fd6de5a833954c9e556f9d91ae3",
+          "pvp-season": "2d7ecd08430718a963398b8c5415369d158e1618619a0e283be48685343b4543",
+          "pve": "cf11c3a23f59405d7619d3cb85bf88bb2e7bc2d8d9b35511bad49a874a913f0c"
+        }
+      },
+      {
+        "id": "638f541a29ffd1183d187f57",
+        "names": {
+          "regular": "Lightkeeper",
+          "pvp-season": "Lightkeeper",
+          "pve": "Lightkeeper"
+        },
+        "hashes": {
+          "regular": "27ef4b358f0479a41031e6bca7efc45a73ba5dea2098ae8689ca44a480beb774",
+          "pvp-season": "0d47f5e7abe7be17acd9e7cc5117670db74103dd9878861dda5169dd027a74a9",
+          "pve": "15dbadf84c3146fbb7ef8a5363e3b84c985c8872de09dd79ae0b91a8aae5af0a"
+        }
+      },
+      {
+        "id": "656f0f98d80a697f855d34b1",
+        "names": {
+          "regular": "BTR Driver",
+          "pvp-season": "BTR Driver",
+          "pve": "BTR Driver"
+        },
+        "hashes": {
+          "regular": "d38a59379d5d3af26c7af93f20a2f5d141343e1e507e5bcc3bfbd5e7ea5388d3",
+          "pvp-season": "917d724938574917e9a02ff38aab2dad2072f376af1614e9aadf11b783289148",
+          "pve": "c955edf7b2f76f7c7ed99470994002ce7cdf7ed740a292d5a82560626701cff3"
+        }
+      },
+      {
+        "id": "6617beeaa9cfa777ca915b7c",
+        "names": {
+          "regular": "Ref",
+          "pvp-season": "Ref",
+          "pve": "Ref"
+        },
+        "hashes": {
+          "regular": "eb49271083103f4c3b51111d12787f2a7269da87043648c735bf878bd3daf6ed",
+          "pvp-season": "5700683968fa1ef761f1bd1688505764565bdf36e89fadca1134417f5857e091",
+          "pve": "73c06898df9c6a3c91fe66a4e363bef9b1dffa08c9e47292bc020375f10ec9e1"
+        }
+      },
+      {
+        "id": "688246518448b05efd61d461",
+        "names": {
+          "regular": "Mr. Kerman",
+          "pvp-season": "Mr. Kerman",
+          "pve": "Mr. Kerman"
+        },
+        "hashes": {
+          "regular": "5bf80179c610f3694cbc5092fd4d68e44a22adc458d14309d3bfe24d99164dd1",
+          "pvp-season": "299209ea32a43f2c3779d01bab5f134b403e28d4300ab1888ecca0dc8546692e",
+          "pve": "9b6bc664bef7153ca46affad1c43695c36bc8e61fd3a708e47def95bd874d147"
+        }
+      },
+      {
+        "id": "688246958448b05efd61d462",
+        "names": {
+          "regular": "Voevoda",
+          "pvp-season": "Voevoda",
+          "pve": "Voevoda"
+        },
+        "hashes": {
+          "regular": "8e1af8438a2a7bcef6d85d52869be07922a904354a3f84daaf41d8af2d51eb35",
+          "pvp-season": "c13b0516f262ac0e2854504fa04640f2d054b66919285590347506a6b208ee21",
+          "pve": "b5d5b5cfd9603c273e33b33dcfbaa9ca9d525f5d839cf6bbe52138d0e188e3a2"
+        }
+      },
+      {
+        "id": "68fe15910f29ba3fdbba9d54",
+        "names": {
+          "regular": "Taran",
+          "pvp-season": "Taran",
+          "pve": "Taran"
+        },
+        "hashes": {
+          "regular": "675de6954af23d8ee125840ef8f3cd9d966b3bf232d15dbfc8fb7cdd9e3a5ebe",
+          "pvp-season": "3f7027089fa828c26cb50b931075d72fca9111d83fc205e495a5b41a8041b21f",
+          "pve": "62376a2e1f7d7f5b9dbca3f4b5438c1f5d506526ecce4e5fe27330525f2ce048"
+        }
+      },
+      {
+        "id": "68fe15990f29ba3fdbba9d55",
+        "names": {
+          "regular": "Radio station",
+          "pvp-season": "Radio station",
+          "pve": "Radio station"
+        },
+        "hashes": {
+          "regular": "db25f02f35a19eb29662ab3856463ef545b1cebb9f9d3b3f17b179ff0bbd61d3",
+          "pvp-season": "1cc4c54221fae614787247f0025905889f22fbf04fa3b20e9f426ffd78670f35",
+          "pve": "ba4d047edaf510f3da9cc513aa9f7b6e9afd07485bf0544a3f1e219b3a3575b3"
+        }
+      },
+      {
+        "id": "69e0d6cc77b63940375b9173",
+        "names": {
+          "regular": "Survivor",
+          "pvp-season": "Survivor",
+          "pve": "Survivor"
+        },
+        "hashes": {
+          "regular": "86dabfa9129b661cba3445c4a189b90a96e9c03f67be610f85d788c407ed5779",
+          "pvp-season": "872a2454155b81696dcebefae19c3ca0845d980444ee24c4e7e028fe7655f5d7",
+          "pve": "303cfb1cf59e24bbaf02ecab78c509ddf0476bc865ab5dbbff1cb2367bfd0ab9"
+        }
+      }
+    ],
+    "onlyInCounts": {
+      "regular": 0,
+      "pvp-season": 0,
+      "pve": 0
+    },
+    "onlyInSamples": {
+      "regular": [],
+      "pvp-season": [],
+      "pve": []
+    }
+  },
+  "barters": {
+    "distinctIds": 2582,
+    "idsPerMode": {
+      "regular": 855,
+      "pvp-season": 872,
+      "pve": 855
+    },
+    "commonToAllModes": 0,
+    "commonWithModeRelevantDifferences": 0,
+    "differingCommonSamples": [],
+    "onlyInCounts": {
+      "regular": 855,
+      "pvp-season": 872,
+      "pve": 855
+    },
+    "onlyInSamples": {
+      "regular": [
+        {
+          "id": "6aacf0b3321213603307d6355",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d63d3",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6405",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6442",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6442-5cc80f38e4a949001152b560",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d64a3",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d64d2",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d64d2-5fc275cf85fd526b824a571a",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6538",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6572",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6572-5e023e6e34d52a55c3304f71",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d65d3",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6605",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6642",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d6673",
+          "name": null
+        },
+        {
+          "id": "6aacf0b3321213603307d66a1",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d67e3",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6813",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6842",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6842-6529302b8c26af6326029fb7",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d68a5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d68e5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6973",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d69a6",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d69e5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6a43",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6a75",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6ab5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6af5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6b65",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6ba5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6c11",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6d25",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6d65",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6da5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6deb",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6e11",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6ef2",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6ef2-5e023d34e8a400319a28ed44",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d6f55",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d7061",
+          "name": null
+        },
+        {
+          "id": "6aacf0b4321213603307d7141",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d7235",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d72c5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d7305",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d7342",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d7342-5a26ac0ec4a28200741e1e18",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d73a5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d73e5",
+          "name": null
+        },
+        {
+          "id": "6aacf0b5321213603307d7425",
+          "name": null
+        }
+      ],
+      "pvp-season": [
+        {
+          "id": "6aacf1a296e11a5e0c0eb42e3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4321",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4353",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4392",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4392-5cc80f38e4a949001152b560",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb43f1",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4422",
+          "name": null
+        },
+        {
+          "id": "6aacf1a296e11a5e0c0eb4422-5fc275cf85fd526b824a571a",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4486",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb44c2",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb44c2-5e023e6e34d52a55c3304f71",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4521",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4553",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4592",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb45c1",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb45f4",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4731",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4761",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4792",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4792-6529302b8c26af6326029fb7",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb47f3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4831",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4867",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb48a3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4901",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4933",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4973",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb49b3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4a24",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4b33",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4b73",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4bb3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4bf5",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4c24",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4d02",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4d02-5e023d34e8a400319a28ed44",
+          "name": null
+        },
+        {
+          "id": "6aacf1a396e11a5e0c0eb4d63",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb4e74",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb4f54",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5043",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5083",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb50c2",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb50c2-5a26ac0ec4a28200741e1e18",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5123",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5163",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb51a3",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb51e5",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5223",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb5291",
+          "name": null
+        },
+        {
+          "id": "6aacf1a496e11a5e0c0eb52c3",
+          "name": null
+        }
+      ],
+      "pve": [
+        {
+          "id": "6aacf0ef635db1d6a2023cbf1",
+          "name": null
+        },
+        {
+          "id": "6aacf0ef635db1d6a2023cc35",
+          "name": null
+        },
+        {
+          "id": "6aacf0ef635db1d6a2023cc65",
+          "name": null
+        },
+        {
+          "id": "6aacf0ef635db1d6a2023cc96",
+          "name": null
+        },
+        {
+          "id": "6aacf0ef635db1d6a2023cc96-6529302b8c26af6326029fb7",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ccf3",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cd31",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cd75",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cda5",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cdd1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ce11",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ce56",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ce56-5cc80f38e4a949001152b560",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ceb6",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023ceb6-5e023e6e34d52a55c3304f71",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cf15",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cf45",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cf75",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023cfa1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d031",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d0a5",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d0d1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d132",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d271",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d2b6",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d2b6-5fc275cf85fd526b824a571a",
+          "name": null
+        },
+        {
+          "id": "6aacf0f0635db1d6a2023d311",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d356",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d381",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d3c4",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d402",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d442",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d531",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d571",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d5b1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d5f6",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d5f6-56dff0bed2720bb0668b4567",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d651",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d695",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d6c1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d702",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d802",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d831",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d875",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d8a1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d8e6",
+          "name": null
+        },
+        {
+          "id": "6aacf0f1635db1d6a2023d912",
+          "name": null
+        },
+        {
+          "id": "6aacf0f2635db1d6a2023d9d1",
+          "name": null
+        },
+        {
+          "id": "6aacf0f2635db1d6a2023db11",
+          "name": null
+        },
+        {
+          "id": "6aacf0f2635db1d6a2023db51",
+          "name": null
+        }
+      ]
+    }
+  },
+  "crafts": {
+    "distinctIds": 214,
+    "idsPerMode": {
+      "regular": 214,
+      "pvp-season": 214,
+      "pve": 214
+    },
+    "commonToAllModes": 214,
+    "commonWithModeRelevantDifferences": 0,
+    "differingCommonSamples": [],
+    "onlyInCounts": {
+      "regular": 0,
+      "pvp-season": 0,
+      "pve": 0
+    },
+    "onlyInSamples": {
+      "regular": [],
+      "pvp-season": [],
+      "pve": []
+    }
+  },
+  "hideout": {
+    "distinctIds": 26,
+    "idsPerMode": {
+      "regular": 26,
+      "pvp-season": 26,
+      "pve": 26
+    },
+    "commonToAllModes": 26,
+    "commonWithModeRelevantDifferences": 24,
+    "differingCommonSamples": [
+      {
+        "id": "5d388e97081959000a123acf",
+        "names": {
+          "regular": "Heating",
+          "pvp-season": "Heating",
+          "pve": "Heating"
+        },
+        "hashes": {
+          "regular": "320f6db7ef0debe8b673b862883acca6d1d069010b4623baace2c1adfa152143",
+          "pvp-season": "fc5a8261938a70119598c40d5f1b203a9c12aad095f174052d8c624e6a97455c",
+          "pve": "320f6db7ef0debe8b673b862883acca6d1d069010b4623baace2c1adfa152143"
+        }
+      },
+      {
+        "id": "5d3b396e33c48f02b81cd9f3",
+        "names": {
+          "regular": "Generator",
+          "pvp-season": "Generator",
+          "pve": "Generator"
+        },
+        "hashes": {
+          "regular": "9abfd52a1173cfb2c9d97d1d6cc45896060225be69d77e83ff1567f3b7d58b70",
+          "pvp-season": "739a4f850901fb7c8d8491c672cdc68e284165840798f9bd3afe4b9b5b488a54",
+          "pve": "9abfd52a1173cfb2c9d97d1d6cc45896060225be69d77e83ff1567f3b7d58b70"
+        }
+      },
+      {
+        "id": "5d473c1e081959000e530190",
+        "names": {
+          "regular": "Vents",
+          "pvp-season": "Vents",
+          "pve": "Vents"
+        },
+        "hashes": {
+          "regular": "018afe6d5f19a37afb5ff4a517fe60619f056368437b5d505656fcf97190f310",
+          "pvp-season": "4c542f42686ae5cf1c65fa616989759c627076f6ea9fbf8820805d540afca44b",
+          "pve": "018afe6d5f19a37afb5ff4a517fe60619f056368437b5d505656fcf97190f310"
+        }
+      },
+      {
+        "id": "5d484fb3654e7600681d9314",
+        "names": {
+          "regular": "Security",
+          "pvp-season": "Security",
+          "pve": "Security"
+        },
+        "hashes": {
+          "regular": "7a4207c71f4f4e55564ed69b332f4935ad90394c94e20767ee488e8033812f9b",
+          "pvp-season": "881636ceb8acd1b58e7a9dfa2186c3bc4e20919cfa7eb99186f9d16f78f888fa",
+          "pve": "7a4207c71f4f4e55564ed69b332f4935ad90394c94e20767ee488e8033812f9b"
+        }
+      },
+      {
+        "id": "5d484fba654e7600691aadf7",
+        "names": {
+          "regular": "Lavatory",
+          "pvp-season": "Lavatory",
+          "pve": "Lavatory"
+        },
+        "hashes": {
+          "regular": "6ba8eabab3e4ceb20b6056865a78839225d48097eae8750197f1d5e8eb738983",
+          "pvp-season": "a17ba65a65db0ca08ef63c89f888f3a1f483fdf7aa26b7d44583176d464cbd88",
+          "pve": "6ba8eabab3e4ceb20b6056865a78839225d48097eae8750197f1d5e8eb738983"
+        }
+      },
+      {
+        "id": "5d484fc0654e76006657e0ab",
+        "names": {
+          "regular": "Stash",
+          "pvp-season": "Stash",
+          "pve": "Stash"
+        },
+        "hashes": {
+          "regular": "dc45ef47a7b5990e8d58b43538e53689bfdc855c1f9bc1f35be64af6d00e9aeb",
+          "pvp-season": "fb09a8cc486777d4687b8726fe262678e66022589488b594369dbcc6f5b6ca5d",
+          "pve": "dc45ef47a7b5990e8d58b43538e53689bfdc855c1f9bc1f35be64af6d00e9aeb"
+        }
+      },
+      {
+        "id": "5d484fc8654e760065037abf",
+        "names": {
+          "regular": "Water Collector",
+          "pvp-season": "Water Collector",
+          "pve": "Water Collector"
+        },
+        "hashes": {
+          "regular": "16a98c6ca86a1e832369ac0b7989ca2d6a8e4867e0037761b1a21ba61b1a60fc",
+          "pvp-season": "bbeac7e4482820718532f6b1f4443bd6d46314b2c731997cf349717cbc83446f",
+          "pve": "16a98c6ca86a1e832369ac0b7989ca2d6a8e4867e0037761b1a21ba61b1a60fc"
+        }
+      },
+      {
+        "id": "5d484fcd654e7668ec2ec322",
+        "names": {
+          "regular": "Medstation",
+          "pvp-season": "Medstation",
+          "pve": "Medstation"
+        },
+        "hashes": {
+          "regular": "19ef4e363d758c2552e238dd6a4b97917bc1f11ce7165d8eed725db169e444ea",
+          "pvp-season": "ccbfaedc03812b80080f22c3793e5ee98bf15ee1ec829315e27427012fe6cf4d",
+          "pve": "19ef4e363d758c2552e238dd6a4b97917bc1f11ce7165d8eed725db169e444ea"
+        }
+      },
+      {
+        "id": "5d484fd1654e76006732bf2e",
+        "names": {
+          "regular": "Nutrition Unit",
+          "pvp-season": "Nutrition Unit",
+          "pve": "Nutrition Unit"
+        },
+        "hashes": {
+          "regular": "751236cf1304d3e233ad47e42faf4c1f6a742a185ee89378a84c52988a9ec7c3",
+          "pvp-season": "c31cbecce22573fbab29c47e6b6a035e3a32fbcf808244c94947c7af874e10bf",
+          "pve": "751236cf1304d3e233ad47e42faf4c1f6a742a185ee89378a84c52988a9ec7c3"
+        }
+      },
+      {
+        "id": "5d484fda654e7600681d9315",
+        "names": {
+          "regular": "Workbench",
+          "pvp-season": "Workbench",
+          "pve": "Workbench"
+        },
+        "hashes": {
+          "regular": "8294784d49bd2bf8eff5f0bdf490276e3a2fac8108703a02bc38fb7ab78ff5ce",
+          "pvp-season": "6b79d2def12d92c4a1086ca2b2256f98328ce31afc2898ad3d7e5113c1f7caee",
+          "pve": "8294784d49bd2bf8eff5f0bdf490276e3a2fac8108703a02bc38fb7ab78ff5ce"
+        }
+      },
+      {
+        "id": "5d484fdf654e7600691aadf8",
+        "names": {
+          "regular": "Intelligence Center",
+          "pvp-season": "Intelligence Center",
+          "pve": "Intelligence Center"
+        },
+        "hashes": {
+          "regular": "c956e6ccbea3bd9a30e70fb76feb640b57b9e5d0870ce41fd3c0186095fade5a",
+          "pvp-season": "eb5e0de310ce3f862bd1acf8e609dda4a7f45c760bf411a048c2598529f90047",
+          "pve": "c956e6ccbea3bd9a30e70fb76feb640b57b9e5d0870ce41fd3c0186095fade5a"
+        }
+      },
+      {
+        "id": "5d484fe3654e76006657e0ac",
+        "names": {
+          "regular": "Shooting Range",
+          "pvp-season": "Shooting Range",
+          "pve": "Shooting Range"
+        },
+        "hashes": {
+          "regular": "6752e9df44e1a4eb99011eca1d98394d8e370b202d3f04a7ea489e8faf8d1bf3",
+          "pvp-season": "cb187e229f8526e2019c01c7acd58f3bc92115c8c9453503f92fa31b6d934c57",
+          "pve": "6752e9df44e1a4eb99011eca1d98394d8e370b202d3f04a7ea489e8faf8d1bf3"
+        }
+      },
+      {
+        "id": "5d494a0e5b56502f18c98a02",
+        "names": {
+          "regular": "Library",
+          "pvp-season": "Library",
+          "pve": "Library"
+        },
+        "hashes": {
+          "regular": "7c931e36a68eb3e2e59d4d0b9c099d04986e682d6a6f9b24019bcf052deb9d94",
+          "pvp-season": "2d630f45b3ca1ab6beb83074df05de33a3e86f3f7e0f50ebecb3729edc901a95",
+          "pve": "7c931e36a68eb3e2e59d4d0b9c099d04986e682d6a6f9b24019bcf052deb9d94"
+        }
+      },
+      {
+        "id": "5d494a175b56502f18c98a04",
+        "names": {
+          "regular": "Scav Case",
+          "pvp-season": "Scav Case",
+          "pve": "Scav Case"
+        },
+        "hashes": {
+          "regular": "ccf3ba36b0902e6a7ca28d655c9f18cd65381e68ef2e8c26ef163e7dd73934d9",
+          "pvp-season": "f577a266c4ae50319973e100bb8ca63f6673ecefe77258a157dc0503028a39c8",
+          "pve": "ccf3ba36b0902e6a7ca28d655c9f18cd65381e68ef2e8c26ef163e7dd73934d9"
+        }
+      },
+      {
+        "id": "5d494a205b56502f18c98a06",
+        "names": {
+          "regular": "Illumination",
+          "pvp-season": "Illumination",
+          "pve": "Illumination"
+        },
+        "hashes": {
+          "regular": "8cd23061e6bf8d76f934b6a22634d28fd706db9db7829838e85558c06a50ce7d",
+          "pvp-season": "f39255d7ba9cbe5d2e358640484831d3d59db52cc91750728f05411766c8c38a",
+          "pve": "8cd23061e6bf8d76f934b6a22634d28fd706db9db7829838e85558c06a50ce7d"
+        }
+      },
+      {
+        "id": "5d494a295b56502f18c98a08",
+        "names": {
+          "regular": "Hall of Fame",
+          "pvp-season": "Hall of Fame",
+          "pve": "Hall of Fame"
+        },
+        "hashes": {
+          "regular": "4f19946e381b5847dd8f238608f86733dd504d37f7f558be74f6acee0ab153be",
+          "pvp-season": "a1b23da3e74027e5b87582df2027298bf111a4acb94e9107c143878bee93298c",
+          "pve": "4f19946e381b5847dd8f238608f86733dd504d37f7f558be74f6acee0ab153be"
+        }
+      },
+      {
+        "id": "5d494a315b56502f18c98a0a",
+        "names": {
+          "regular": "Air Filtering Unit",
+          "pvp-season": "Air Filtering Unit",
+          "pve": "Air Filtering Unit"
+        },
+        "hashes": {
+          "regular": "df3c052fe9e48139b604472a450ddec8d04f5b6f30ed1c54a71d9c139ee0d664",
+          "pvp-season": "b6bdeb7bd5ab29795b4ebbbb237876a568cc33f19a12bfc63f1b766aff4a76e9",
+          "pve": "df3c052fe9e48139b604472a450ddec8d04f5b6f30ed1c54a71d9c139ee0d664"
+        }
+      },
+      {
+        "id": "5d494a385b56502f18c98a0c",
+        "names": {
+          "regular": "Solar Power",
+          "pvp-season": "Solar Power",
+          "pve": "Solar Power"
+        },
+        "hashes": {
+          "regular": "15bf6ccbe45724a74306f294a0d94b7af0b569508429bc1491abd012cf3bc170",
+          "pvp-season": "5b04a1b9d74fba87049e9765b5f58b2aa17926e416eecc40d0a4b82bbc65cddd",
+          "pve": "15bf6ccbe45724a74306f294a0d94b7af0b569508429bc1491abd012cf3bc170"
+        }
+      },
+      {
+        "id": "5d494a3f5b56502f18c98a0e",
+        "names": {
+          "regular": "Booze Generator",
+          "pvp-season": "Booze Generator",
+          "pve": "Booze Generator"
+        },
+        "hashes": {
+          "regular": "6fcd9e11cbd5be355d70e8132e37849437dd37ab6c4dd891d42add4cadc76eb2",
+          "pvp-season": "597320e09d442cbd574aa2a9d9905ecc0d3007c77c56cce266dfd5e3b7b1dfc4",
+          "pve": "6fcd9e11cbd5be355d70e8132e37849437dd37ab6c4dd891d42add4cadc76eb2"
+        }
+      },
+      {
+        "id": "5d494a445b56502f18c98a10",
+        "names": {
+          "regular": "Bitcoin Farm",
+          "pvp-season": "Bitcoin Farm",
+          "pve": "Bitcoin Farm"
+        },
+        "hashes": {
+          "regular": "583a8746bf98508df92617e3e8cf40f0a82a1dcdde97f032f2fd31c4d71cce4b",
+          "pvp-season": "70dea26bee54fcd5e9277eaff78e37d48e617c0ad653e2ea308eca9151e066f9",
+          "pve": "583a8746bf98508df92617e3e8cf40f0a82a1dcdde97f032f2fd31c4d71cce4b"
+        }
+      },
+      {
+        "id": "6377a9b9a93bde8fa30eb79a",
+        "names": {
+          "regular": "Gym",
+          "pvp-season": "Gym",
+          "pve": "Gym"
+        },
+        "hashes": {
+          "regular": "02cf1749f9d1f623c580595447101f9425567c9103e9300d35875fc3b712703e",
+          "pvp-season": "1f18b63e9f7544df46ffbecd82945d4ca499405faae56fb06de4973a812f3ebb",
+          "pve": "02cf1749f9d1f623c580595447101f9425567c9103e9300d35875fc3b712703e"
+        }
+      },
+      {
+        "id": "63db64cbf9963741dc0d741f",
+        "names": {
+          "regular": "Weapon Rack",
+          "pvp-season": "Weapon Rack",
+          "pve": "Weapon Rack"
+        },
+        "hashes": {
+          "regular": "94e5c5ea68fa34a41a20f6266089eadf3ceb2837003a8adc637296cf22a2dfc3",
+          "pvp-season": "f4b81f36204d840e4887622cbbac6f18d310278ae275a24851e20dd626904ea5",
+          "pve": "94e5c5ea68fa34a41a20f6266089eadf3ceb2837003a8adc637296cf22a2dfc3"
+        }
+      },
+      {
+        "id": "65e5bb1713227bb7690cea0a",
+        "names": {
+          "regular": "Gear Rack",
+          "pvp-season": "Gear Rack",
+          "pve": "Gear Rack"
+        },
+        "hashes": {
+          "regular": "27c33e3deccd838a70dbc574128e6e332eda37235ffed8c36cb85beb6b69c567",
+          "pvp-season": "8885e78fbd18d50e01145e22a5a2135dda0b94e15ca47a38f74e551c9a49ee31",
+          "pve": "27c33e3deccd838a70dbc574128e6e332eda37235ffed8c36cb85beb6b69c567"
+        }
+      },
+      {
+        "id": "667298e75ea6b4493c08f266",
+        "names": {
+          "regular": "Cultist Circle",
+          "pvp-season": "Cultist Circle",
+          "pve": "Cultist Circle"
+        },
+        "hashes": {
+          "regular": "e63d700c72c3d0915f70f527f11829d61bcb86f405c2a86eb6f43a5bcfc9b0a3",
+          "pvp-season": "e53cffdaa954a38136a73b28643cbff4de18ed4152c3498bf69e0170b24dbafb",
+          "pve": "e63d700c72c3d0915f70f527f11829d61bcb86f405c2a86eb6f43a5bcfc9b0a3"
+        }
+      }
+    ],
+    "onlyInCounts": {
+      "regular": 0,
+      "pvp-season": 0,
+      "pve": 0
+    },
+    "onlyInSamples": {
+      "regular": [],
+      "pvp-season": [],
+      "pve": []
+    }
+  },
+  "maps": {
+    "distinctIds": 62,
+    "idsPerMode": {
+      "regular": 59,
+      "pvp-season": 62,
+      "pve": 61
+    },
+    "commonToAllModes": 59,
+    "commonWithModeRelevantDifferences": 16,
+    "differingCommonSamples": [
+      {
+        "id": "55f2d3fd4bdc2d5f408b4567",
+        "names": {
+          "regular": "Factory",
+          "pvp-season": "Factory",
+          "pve": "Factory"
+        },
+        "hashes": {
+          "regular": "0848d72b6ed73c299d72410ed972321bfd8b67a7c16fd18805e25644b0752850",
+          "pvp-season": "0848d72b6ed73c299d72410ed972321bfd8b67a7c16fd18805e25644b0752850",
+          "pve": "9afd6da4e2f4d1870b8e15028655fe55840766fbfe000f6c155cc2bfbc34ecbd"
+        }
+      },
+      {
+        "id": "56f40101d2720b2a4d8b45d6",
+        "names": {
+          "regular": "Customs",
+          "pvp-season": "Customs",
+          "pve": "Customs"
+        },
+        "hashes": {
+          "regular": "4a02fcd51b656d2972048921ca45fc169c4515ce7654dc11f93aa7d6b6b519e8",
+          "pvp-season": "4a02fcd51b656d2972048921ca45fc169c4515ce7654dc11f93aa7d6b6b519e8",
+          "pve": "7e8c122aa7708169a113720062b818b13c04ee91a1885006706cd7b39fb0e17d"
+        }
+      },
+      {
+        "id": "5704e3c2d2720bac5b8b4567",
+        "names": {
+          "regular": "Woods",
+          "pvp-season": "Woods",
+          "pve": "Woods"
+        },
+        "hashes": {
+          "regular": "d9eb87264c386db19a1719dbc20f38dfd1b30762287bda225a11e9617b914048",
+          "pvp-season": "7e83767a90b4d2fb3567c0d9705e0508f5aac8b341fcffe7f821e80b80e8a79b",
+          "pve": "d31b97d36d0252e65b8faac601f3233cfab8d4be2dae2e0e629f1542e5ea8f74"
+        }
+      },
+      {
+        "id": "5704e4dad2720bb55b8b4567",
+        "names": {
+          "regular": "Lighthouse",
+          "pvp-season": "Lighthouse",
+          "pve": "Lighthouse"
+        },
+        "hashes": {
+          "regular": "c9e1804aaa51c9919c0320d3812af9118f4de9980f517833930a3a87f701e3c2",
+          "pvp-season": "c9e1804aaa51c9919c0320d3812af9118f4de9980f517833930a3a87f701e3c2",
+          "pve": "ed15ecd34da47b2d2633b1a6c48ebd704cf709dceb245fb89c8a10608677f4fa"
+        }
+      },
+      {
+        "id": "5704e554d2720bac5b8b456e",
+        "names": {
+          "regular": "Shoreline",
+          "pvp-season": "Shoreline",
+          "pve": "Shoreline"
+        },
+        "hashes": {
+          "regular": "6d2c067a9543f4002cee4ba2f2b1e5188dba1559629939c6ce6e3430dc72e562",
+          "pvp-season": "3b5443b681c650e52049fb85b095512c8f4b303d02b7e7adea7ab9e27558c867",
+          "pve": "5a2e92a09d24baa2a2299d12750d488702025d3799e0f64ca6cc5a272dff6497"
+        }
+      },
+      {
+        "id": "5704e5fad2720bc05b8b4567",
+        "names": {
+          "regular": "Reserve",
+          "pvp-season": "Reserve",
+          "pve": "Reserve"
+        },
+        "hashes": {
+          "regular": "f6e75849f00bc98dccb94e194ba21d8260afd0523ae9d6c3e9bdf8e673540315",
+          "pvp-season": "f6e75849f00bc98dccb94e194ba21d8260afd0523ae9d6c3e9bdf8e673540315",
+          "pve": "65fbf92d596781eb3d9b209e548489b78a0d8e57b21250ac98bf1ebbac77f738"
+        }
+      },
+      {
+        "id": "5714dbc024597771384a510d",
+        "names": {
+          "regular": "Interchange",
+          "pvp-season": "Interchange",
+          "pve": "Interchange"
+        },
+        "hashes": {
+          "regular": "48387c0335068f680a2df410e5f375448ae725345db04c7861cb84b88d21b3e4",
+          "pvp-season": "48387c0335068f680a2df410e5f375448ae725345db04c7861cb84b88d21b3e4",
+          "pve": "19c825ba93b630f4ba523971d5cae334dcd1ba8ac4debe355170483b59e6ab1b"
+        }
+      },
+      {
+        "id": "5714dc692459777137212e12",
+        "names": {
+          "regular": "Streets of Tarkov",
+          "pvp-season": "Streets of Tarkov",
+          "pve": "Streets of Tarkov"
+        },
+        "hashes": {
+          "regular": "8e43a17dd951590b93ed153d6566735babc34776964bf47764d29965da9f6067",
+          "pvp-season": "0f105196ad2612413e41be8c0ff3965b218358f041c76dac50d7d02b487d8d5b",
+          "pve": "86f3d9b9c4c1c266cdf9ce20529c94253fa0ef872336d61c49cc5fd9fd0da53f"
+        }
+      },
+      {
+        "id": "59fc81d786f774390775787e",
+        "names": {
+          "regular": "Night Factory",
+          "pvp-season": "Night Factory",
+          "pve": "Night Factory"
+        },
+        "hashes": {
+          "regular": "0c07a630396329980a0bcdf2731b230728a2fd1a3e35b14e920b2eea65a0f7ab",
+          "pvp-season": "fad155d7367867089f03364fce59f7c18bc51c7c0b5021cec193b8edb325d5d1",
+          "pve": "79dfc602388cc2e90611fb3ce6ce233a106a864431cb0bff6040a8d0ba49b4c8"
+        }
+      },
+      {
+        "id": "5b0fc42d86f7744a585f9105",
+        "names": {
+          "regular": "The Lab",
+          "pvp-season": "The Lab",
+          "pve": "The Lab"
+        },
+        "hashes": {
+          "regular": "e468ea50292717daca424826a03146de9a69cc86e43dfc1eacc74af160e41a73",
+          "pvp-season": "64793600229988622f69687c8c5f9dd40d41ef6a5c0c200be09d1664318dd8f7",
+          "pve": "c70c1d03069dc719fbfaf22d7a801366eb0018cac4d9fdea30b0fbb046839e71"
+        }
+      },
+      {
+        "id": "653e6760052c01c1c805532f",
+        "names": {
+          "regular": "Ground Zero",
+          "pvp-season": "Ground Zero",
+          "pve": "Ground Zero"
+        },
+        "hashes": {
+          "regular": "26e32f15d2eb35a8de044a73928f29a2df757111475f1487527fd37d22fda116",
+          "pvp-season": "26e32f15d2eb35a8de044a73928f29a2df757111475f1487527fd37d22fda116",
+          "pve": "9e4de8eca747589da3f7a544d44084ebf71c9f42379510b0112b02f00164e5c8"
+        }
+      },
+      {
+        "id": "65b8d6f5cdde2479cb2a3125",
+        "names": {
+          "regular": "Ground Zero 21+",
+          "pvp-season": "Ground Zero 21+",
+          "pve": "Ground Zero 21+"
+        },
+        "hashes": {
+          "regular": "dd95e5e3c27b1d9928ea5528f178d284fda4856848c02240103029749a819778",
+          "pvp-season": "09cd62c8335b61f9192924653ae5271f89078f0fbfb23e801bdd43b6f8b16033",
+          "pve": "6388d490ed58a6d4ebb5726546ab1b3a1ac6d1e9c14acd4820e2868e5e94c427"
+        }
+      },
+      {
+        "id": "65cc8f81a9aac3e77d0cfd3e",
+        "names": {
+          "regular": "Terminal",
+          "pvp-season": "Terminal",
+          "pve": "Terminal"
+        },
+        "hashes": {
+          "regular": "2492a4a6b122033abe7a737625c4898f1bee03b25208c8729bb29f60a5dd9d5b",
+          "pvp-season": "2492a4a6b122033abe7a737625c4898f1bee03b25208c8729bb29f60a5dd9d5b",
+          "pve": "87a4bf89556ac5dc2c1e470822916afae5beafe7272e9f90c74c334da83fff6e"
+        }
+      },
+      {
+        "id": "6733700029c367a3d40b02af",
+        "names": {
+          "regular": "The Labyrinth",
+          "pvp-season": "The Labyrinth",
+          "pve": "The Labyrinth"
+        },
+        "hashes": {
+          "regular": "8dab48da03f9560da80b22022f55522d3b277ccf092ff498e2dfb065ff184685",
+          "pvp-season": "8dab48da03f9560da80b22022f55522d3b277ccf092ff498e2dfb065ff184685",
+          "pve": "65216c8f30bb398fc12933c7e7f905e1e654173ae7932f5cdf0d6550e845ff5f"
+        }
+      },
+      {
+        "id": "69af492a4819ea4ba10a69c5",
+        "names": {
+          "regular": "Icebreaker",
+          "pvp-season": "Icebreaker",
+          "pve": "Icebreaker"
+        },
+        "hashes": {
+          "regular": "293fa3a0b450e427c7096f33c3ea1707a4937dd3dc97b21333f210a34c2c1aaf",
+          "pvp-season": "293fa3a0b450e427c7096f33c3ea1707a4937dd3dc97b21333f210a34c2c1aaf",
+          "pve": "e50e5ae31802118cdcd8df0884dbb3d876fab42fa1f6008aa232ff7f52f3f54f"
+        }
+      },
+      {
+        "id": "6a294a5b5eb5f9a1700417b7",
+        "names": {
+          "regular": "The Lab (Dark)",
+          "pvp-season": "The Lab (Dark)",
+          "pve": "The Lab (Dark)"
+        },
+        "hashes": {
+          "regular": "f50ea2cebe46c905bc8c89e888cc6604da9591307c69c4e17d51e972bf91560c",
+          "pvp-season": "f802a4d5e087a2386321a976151a739281868cfc2fe4988c3d718bbc556ab6b6",
+          "pve": "ca901540561746954b5666b6e116ec5b4427049408db1c7d3875bc5b0dee98dd"
+        }
+      }
+    ],
+    "onlyInCounts": {
+      "regular": 0,
+      "pvp-season": 1,
+      "pve": 0
+    },
+    "onlyInSamples": {
+      "regular": [],
+      "pvp-season": [
+        {
+          "id": "pmcBotBlackDivSeason",
+          "name": "Black Div. (Season)"
+        }
+      ],
+      "pve": []
+    }
+  }
+}

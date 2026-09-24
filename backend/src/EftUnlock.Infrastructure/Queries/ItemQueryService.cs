@@ -10,18 +10,23 @@ public sealed class ItemQueryService(UnlockDbContext db)
     public const int DefaultLimit = 20;
     public const int MaximumLimit = 50;
     public const int MaximumSearchLength = 100;
-    private const string Mode = "regular";
-
-    public Task<bool> IsReadyAsync(CancellationToken ct) => db.Items.AsNoTracking().AnyAsync(x => x.GameMode == Mode, ct);
+    public Task<bool> IsReadyAsync(CancellationToken ct) => IsReadyAsync(GameMode.RegularPvp, ct);
+    public Task<bool> IsReadyAsync(GameMode gameMode, CancellationToken ct) =>
+        db.Items.AsNoTracking().AnyAsync(x => x.GameMode == gameMode.ToSourceValue(), ct);
 
     public async Task<ItemSearchResponse> SearchAsync(string? search, string? category, int limit, CancellationToken ct)
+        => await SearchAsync(GameMode.RegularPvp, search, category, null, limit, ct);
+
+    public async Task<ItemSearchResponse> SearchAsync(GameMode gameMode, string? search, string? category,
+        string? tarkovId, int limit, CancellationToken ct)
     {
+        var mode = gameMode.ToSourceValue();
         var term = search?.Trim() ?? string.Empty;
         if (term.Length > MaximumSearchLength || limit is < 1 or > MaximumLimit)
             throw new ArgumentException("Invalid search or result limit.");
-        var categories = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Category != null)
+        var categories = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Category != null)
             .Select(x => x.Category!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
-        var query = db.Items.AsNoTracking().Where(x => x.GameMode == Mode);
+        var query = db.Items.AsNoTracking().Where(x => x.GameMode == mode);
         if (term.Length > 0)
         {
             // Treat LIKE metacharacters as literal user input.
@@ -29,32 +34,37 @@ public sealed class ItemQueryService(UnlockDbContext db)
             query = query.Where(x => EF.Functions.ILike(x.Name, pattern, "\\"));
         }
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
+        if (!string.IsNullOrWhiteSpace(tarkovId)) query = query.Where(x => x.TarkovId == tarkovId);
         var items = await query
             .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Take(limit)
             .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category,
-                db.TraderOffers.Count(o => o.GameMode == Mode && (o.OfferedItemId == x.Id ||
+                db.TraderOffers.Count(o => o.GameMode == mode && (o.OfferedItemId == x.Id ||
                     db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
-                db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id) +
-                db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
-                db.TraderOffers.Count(o => o.GameMode == Mode && o.TaskUnlockId != null && (o.OfferedItemId == x.Id ||
+                db.Crafts.Count(c => c.GameMode == mode && c.OutputItemId == x.Id) +
+                db.TaskItemRewards.Count(r => r.GameMode == mode && r.ItemId == x.Id),
+                db.TraderOffers.Count(o => o.GameMode == mode && o.TaskUnlockId != null && (o.OfferedItemId == x.Id ||
                     db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
-                db.Crafts.Count(c => c.GameMode == Mode && c.OutputItemId == x.Id && c.TaskUnlockId != null) +
-                db.TaskItemRewards.Count(r => r.GameMode == Mode && r.ItemId == x.Id),
-                db.TraderOffers.Count(o => o.GameMode == Mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
+                db.Crafts.Count(c => c.GameMode == mode && c.OutputItemId == x.Id && c.TaskUnlockId != null) +
+                db.TaskItemRewards.Count(r => r.GameMode == mode && r.ItemId == x.Id),
+                db.TraderOffers.Count(o => o.GameMode == mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
             .ToArrayAsync(ct);
         return new(items, categories);
     }
 
     public async Task<UnlockOptionsResponse?> GetUnlockOptionsAsync(long itemId, CancellationToken ct)
+        => await GetUnlockOptionsAsync(GameMode.RegularPvp, itemId, ct);
+
+    public async Task<UnlockOptionsResponse?> GetUnlockOptionsAsync(GameMode gameMode, long itemId, CancellationToken ct)
     {
+        var mode = gameMode.ToSourceValue();
         // All batches see the same committed import even if sync commits mid-request.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == itemId)
+        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Id == itemId)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl)).SingleOrDefaultAsync(ct);
         if (item is null) return null;
-        var offers = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode && x.OfferedItemId == itemId && x.TaskUnlockId != null)
+        var offers = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == mode && x.OfferedItemId == itemId && x.TaskUnlockId != null)
             .OrderBy(x => EF.Functions.Collate(x.Trader.Name, "C")).ThenBy(x => x.TraderId)
             .ThenBy(x => x.MinTraderLevel).ThenBy(x => x.SourceType).ThenBy(x => x.Id)
             .Select(x => new

@@ -164,8 +164,11 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         links.HasOne(x => x.DialogueRequirement).WithMany(x => x.Traders).HasForeignKey(x => x.DialogueRequirementId).OnDelete(DeleteBehavior.Cascade);
         links.HasOne(x => x.Trader).WithMany().HasForeignKey(x => x.TraderId).OnDelete(DeleteBehavior.Restrict);
 
-        model.Entity<SyncRun>().HasKey(x => x.Id);
-        model.Entity<SyncRun>().Property(x => x.Status).HasColumnType("varchar");
+        var syncRuns = model.Entity<SyncRun>();
+        syncRuns.HasKey(x => x.Id);
+        syncRuns.Property(x => x.GameMode).HasColumnType("varchar");
+        syncRuns.Property(x => x.Status).HasColumnType("varchar");
+        syncRuns.HasIndex(x => new { x.GameMode, x.Status, x.Id });
         var snapshots = model.Entity<SourceSnapshot>();
         snapshots.HasKey(x => x.Id);
         snapshots.Property(x => x.Endpoint).HasColumnType("varchar");
@@ -173,5 +176,6 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         snapshots.Property(x => x.Locale).HasColumnType("varchar");
         snapshots.Property(x => x.Hash).HasColumnType("varchar");
         snapshots.Property(x => x.Payload).HasColumnType("jsonb");
+        snapshots.HasIndex(x => new { x.GameMode, x.Endpoint, x.Id });
     }
 }

@@ -7,17 +7,19 @@ namespace EftUnlock.Infrastructure.Queries;
 // Called inside the graph's repeatable-read transaction; no upstream or process cache is involved.
 internal static class ObjectiveReferenceCatalog
 {
-    public static async Task<Dictionary<string, Dictionary<string, string>>> LoadAsync(UnlockDbContext db, string[] ids, CancellationToken ct)
+    public static async Task<Dictionary<string, Dictionary<string, string>>> LoadAsync(UnlockDbContext db, string gameMode, string[] ids, CancellationToken ct)
     {
         if (ids.Length == 0) return new(StringComparer.Ordinal);
+        var mapsEndpoint = $"%/{gameMode}/maps";
+        var mapsLocaleEndpoint = $"%/{gameMode}/maps_en";
         var rows = await db.Database.SqlQuery<ReferenceNameRow>($"""
             WITH source AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/maps'
+                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {mapsEndpoint}
                 ORDER BY "Id" DESC LIMIT 1
             ), locale AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/maps_en'
+                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {mapsLocaleEndpoint}
                 ORDER BY "Id" DESC LIMIT 1
             )
             SELECT kind AS "Kind", entry.key AS "SourceId",
@@ -33,17 +35,19 @@ internal static class ObjectiveReferenceCatalog
     }
 
     public static async Task<Dictionary<(string TaskSourceId, string ObjectiveId), ObjectiveMetadata>> LoadObjectiveMetadataAsync(
-        UnlockDbContext db, string[] objectiveIds, CancellationToken ct)
+        UnlockDbContext db, string gameMode, string[] objectiveIds, CancellationToken ct)
     {
         if (objectiveIds.Length == 0) return [];
+        var tasksEndpoint = $"%/{gameMode}/tasks";
+        var tasksLocaleEndpoint = $"%/{gameMode}/tasks_en";
         var rows = await db.Database.SqlQuery<ObjectiveMetadataRow>($"""
             WITH source AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/tasks'
+                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {tasksEndpoint}
                 ORDER BY "Id" DESC LIMIT 1
             ), locale AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = 'regular' AND "Endpoint" LIKE '%/regular/tasks_en'
+                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {tasksLocaleEndpoint}
                 ORDER BY "Id" DESC LIMIT 1
             )
             SELECT task.key AS "TaskSourceId", objective.value ->> 'id' AS "ObjectiveId",

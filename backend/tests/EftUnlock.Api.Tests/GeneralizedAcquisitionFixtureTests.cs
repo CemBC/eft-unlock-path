@@ -109,6 +109,31 @@ internal static class AcquisitionFixtures
 
 public sealed class GeneralizedAcquisitionFixtureTests
 {
+    [Theory]
+    [InlineData("regular")]
+    [InlineData("pvp-season")]
+    [InlineData("pve")]
+    public void CompatibleFixturesMapWithCanonicalModeProvenance(string mode)
+    {
+        var source = AcquisitionFixtures.Sources();
+        source = source with
+        {
+            Tasks = source.Tasks with { GameMode = mode }, TasksEnglish = source.TasksEnglish with { GameMode = mode },
+            Items = source.Items with { GameMode = mode }, ItemsEnglish = source.ItemsEnglish with { GameMode = mode },
+            Traders = source.Traders with { GameMode = mode }, TradersEnglish = source.TradersEnglish with { GameMode = mode },
+            Barters = source.Barters with { GameMode = mode }, Crafts = source.Crafts with { GameMode = mode },
+            Hideout = source.Hideout with { GameMode = mode }, HideoutEnglish = source.HideoutEnglish with { GameMode = mode }
+        };
+
+        var result = ImportMapper.Map(source);
+
+        Assert.True(result.IsValid, string.Join(";", result.Diagnostics));
+        Assert.Equal(mode, result.Data!.GameMode);
+        Assert.All(result.Data.TraderOffers, offer => Assert.Equal(mode, offer.GameMode));
+        Assert.All(result.Data.Crafts, craft => Assert.Equal(mode, craft.GameMode));
+        Assert.All(result.Data.TaskItemRewards, reward => Assert.Equal(mode, reward.GameMode));
+    }
+
     [Fact]
     public void ExactDuplicateTaskItemRewardsCollapseWithoutInventingHiddenSemantics()
     {

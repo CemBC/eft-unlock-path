@@ -393,11 +393,13 @@ not a reason to defer preserving these known facts in Phase 2.
 SyncRuns
 --------
 Id bigint PK
+GameMode varchar NOT NULL
 StartedAt timestamptz NOT NULL
 FinishedAt timestamptz NULL
 Status varchar NOT NULL
 SourceHash text NULL
 Error text NULL
+INDEX(GameMode, Status, Id)
 ```
 
 ### SourceSnapshots
@@ -412,9 +414,16 @@ Locale varchar NULL
 Payload jsonb NOT NULL
 Hash varchar NOT NULL
 FetchedAt timestamptz NOT NULL
+INDEX(GameMode, Endpoint, Id)
 ```
 
 Retention can be limited later.
+
+Sync-run hashes and last-success lookups are mode-local. Existing SyncRuns are
+backfilled to `regular` by `MultiGameModeSyncRuns`; principal entity uniqueness
+continues to use `(GameMode, TarkovId)`. Relations use internal IDs resolved from
+mode-scoped dictionaries during transactional import, and graph/offer/craft/reward
+queries retain the same mode predicate throughout a request.
 
 ## ER diagram
 

@@ -84,7 +84,7 @@ Tasks, Items, Traders, or HideoutStations.
 
 ## Superseded Phase 1.5 reconciliation policy
 
-Validate the complete regular-mode candidate before touching operational data.
+Validate the complete selected-mode candidate before touching operational data.
 Reduced repository fixtures are test inputs, never authoritative replacement
 snapshots. Reject missing required datasets/fields and unresolved references;
 an incomplete fetch must not be interpreted as a valid empty dataset.
@@ -209,9 +209,35 @@ Possible strategies:
 
 Store the successful source hash in `SyncRuns`.
 
+Multi-mode fingerprints use fingerprint version 6 and hash the canonical tuple
+`(GameMode, sorted endpoint/hash pairs)`. The previous successful hash comparison
+is filtered to the same GameMode, so a changed PvE source cannot cause Regular
+PvP reconciliation and vice versa.
+
 ## Snapshot storage
 
 Store raw envelopes after successful fetch/validation.
+
+Every snapshot explicitly stores GameMode, endpoint, locale, capture time, hash,
+and payload. Snapshot lookup for task/objective/map presentation is filtered by
+both GameMode and the mode-specific endpoint path.
+
+## Multi-mode execution
+
+`SyncService.RunAsync(GameMode)` fetches, validates, maps, hashes, and reconciles
+exactly one mode. Reconciliation deletes stale rows only inside that mode.
+Scheduled execution runs `regular`, `pvp-season`, then `pve` sequentially. Manual
+execution accepts the same single mode through the protected admin endpoint.
+
+All mode syncs intentionally share the existing global PostgreSQL advisory lock.
+The datasets are small and daily; global serialization keeps transaction and
+operator behavior simple and prevents overlapping writers. A failed mode run is
+recorded independently and cannot roll back a previously committed mode.
+
+Completeness floors remain conservative safety floors (items 100, tasks 100,
+traders 5, at least one barter and craft), not parity assertions. The live audit
+shows every supported mode well above them, while permitting legitimate count
+differences. See `MULTI_MODE_AUDIT.md`.
 
 Use snapshots to:
 
@@ -285,5 +311,5 @@ Surviving entity, stable barter/craft, objective, and requirement keys retain in
 by task pair, task/condition ID, or the trader requirement policy in DATABASE.md.
 Dialogue joins reconcile by condition/trader PK. Missing relations and offers are
 deleted before missing tasks, then missing items/traders, all in the transaction.
-Only regular-mode rows are reconciled. Empty requirement and owned child sets are
+Only rows in the requested game mode are reconciled. Empty requirement and owned child sets are
 valid removals when the complete source passes validation and configured safety floors.

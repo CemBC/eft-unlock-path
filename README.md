@@ -46,6 +46,16 @@ Primary source:
 The browser must **never** depend directly on the upstream API.
 The backend synchronizes static game data into our own database.
 
+Supported datasets are isolated by canonical mode key:
+
+- `regular` — Regular PvP (the backward-compatible default)
+- `pvp-season` — Seasonal PvP
+- `pve` — PvE
+
+Public item/acquisition routes accept optional `gameMode`; omitting it selects
+`regular`. The protected sync route uses the same values. See
+`docs/MULTI_MODE_AUDIT.md` for live endpoint/schema/identity evidence.
+
 See:
 
 - `docs/DATA_SOURCES.md`
@@ -152,8 +162,9 @@ The pure mapper produces external-ID import records and diagnostics; any mapping
 error withholds the import candidate. Missing English translations retain the
 source text with a warning. See `docs/DATA_SOURCES.md` for the exact policy.
 Fixture and fake-HTTP tests require neither a live upstream nor PostgreSQL.
-The transactional sync service runs on a configuration-driven 24-hour production
-schedule and through the protected `POST /api/admin/sync` operator endpoint.
+The transactional sync service runs all supported modes sequentially on a
+configuration-driven 24-hour production schedule. Operators can sync one mode
+through `POST /api/admin/sync?gameMode=regular|pvp-season|pve`.
 Neither startup nor public reads wait for upstream availability. See
 [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) for deployment
 configuration, migrations, initial synchronization, probes, and rollback.

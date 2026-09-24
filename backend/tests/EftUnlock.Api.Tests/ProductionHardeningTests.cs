@@ -122,7 +122,7 @@ public sealed class ProductionHardeningTests
         public SyncOutcome? Outcome { get; init; }
         public string? Trigger { get; private set; }
         public TaskCompletionSource Called { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public Task<SyncOutcome?> TryRunAsync(string trigger, CancellationToken cancellationToken)
+        public Task<SyncOutcome?> TryRunAsync(EftUnlock.Infrastructure.GameMode gameMode, string trigger, CancellationToken cancellationToken)
         {
             Trigger = trigger; Called.TrySetResult(); return Task.FromResult(Outcome);
         }

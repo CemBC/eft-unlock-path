@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -133,12 +133,28 @@ async function get<T>(path: string, validate: (value: unknown) => value is T, si
   }
 }
 
-export const searchItems = (search: string, signal?: AbortSignal, category?: string | null): Promise<ItemSearchResponse> => {
+export const searchItems = (search: string, signal?: AbortSignal, category?: string | null, gameMode?: GameMode,
+  tarkovId?: string): Promise<ItemSearchResponse> => {
   const query = new URLSearchParams({ search, limit: '20' })
   if (category) query.set('category', category)
+  if (gameMode) query.set('gameMode', gameMode)
+  if (tarkovId) query.set('tarkovId', tarkovId)
   return get(`/api/items?${query}`, isItemSearchResponse, signal)
 }
-export const getUnlockOptions = (itemId: string, signal?: AbortSignal): Promise<UnlockOptionsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-options`, isUnlockOptionsResponse, signal)
-export const getUnlockPath = (itemId: string, offerId: string, signal?: AbortSignal): Promise<UnlockPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-path?${new URLSearchParams({ offerId })}`, isUnlockPathResponse, signal)
-export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal): Promise<AcquisitionMethodsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-methods`, isAcquisitionMethodsResponse, signal)
-export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams({ methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)
+export const resolveItem = async (tarkovId: string, gameMode: GameMode, signal?: AbortSignal): Promise<ItemSearchEntry | null> =>
+  (await searchItems('', signal, null, gameMode, tarkovId)).items.find((item) => item.tarkovId === tarkovId) ?? null
+export const getModeAvailability = async (gameMode: GameMode, signal?: AbortSignal): Promise<boolean> => {
+  try {
+    const response = await fetch(`${apiBaseUrl}/health/ready?${new URLSearchParams({ gameMode })}`, {
+      method: 'GET', headers: { Accept: 'application/json' }, signal,
+    })
+    return response.ok
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    return false
+  }
+}
+export const getUnlockOptions = (itemId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<UnlockOptionsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-options${gameMode ? `?${new URLSearchParams({ gameMode })}` : ''}`, isUnlockOptionsResponse, signal)
+export const getUnlockPath = (itemId: string, offerId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<UnlockPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-path?${new URLSearchParams(gameMode ? { offerId, gameMode } : { offerId })}`, isUnlockPathResponse, signal)
+export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionMethodsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-methods${gameMode ? `?${new URLSearchParams({ gameMode })}` : ''}`, isAcquisitionMethodsResponse, signal)
+export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams(gameMode ? { methodId, gameMode } : { methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)

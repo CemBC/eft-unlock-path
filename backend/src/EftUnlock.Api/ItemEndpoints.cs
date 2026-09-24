@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Queries;
 
 namespace EftUnlock.Api;
@@ -7,14 +8,15 @@ public static class ItemEndpoints
 {
     public static void MapItemEndpoints(this WebApplication app)
     {
-        Document(app.MapGet("/api/items/{itemId}/unlock-path", async (string itemId, string? offerId, HttpRequest request, ItemQueryService items, GraphQueryService graphs, CancellationToken ct) =>
+        Document(app.MapGet("/api/items/{itemId}/unlock-path", async (string itemId, string? offerId, string? gameMode, HttpRequest request, ItemQueryService items, GraphQueryService graphs, CancellationToken ct) =>
         {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
             if (request.Query["offerId"].Count > 1) return ApiErrors.Problem(400, "invalid_offer_id", "Supply one offerId");
             if (!TryId(itemId, out var id)) return InvalidItem();
             long selectedOffer = 0;
             if (offerId is not null && !TryId(offerId, out selectedOffer)) return ApiErrors.Problem(400, "invalid_offer_id", "Invalid offer ID");
-            if (!await items.IsReadyAsync(ct)) return NotReady();
-            var result = await graphs.GetAsync(id, offerId is null ? null : selectedOffer, ct);
+            if (!await items.IsReadyAsync(mode, ct)) return NotReady();
+            var result = await graphs.GetAsync(mode, id, offerId is null ? null : selectedOffer, ct);
             return result.Status switch
             {
                 GraphQueryStatus.Found => Results.Ok(result.Response),
@@ -26,50 +28,56 @@ public static class ItemEndpoints
             .WithDescription("Uses persisted option IDs. Omit offerId only when the item has one option. Additional gates remain metadata; cycles are skipped and counted, never interpreted as requirements.")
             .Produces<UnlockPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
 
-        Document(app.MapGet("/api/items", async (string? search, string? category, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
+        Document(app.MapGet("/api/items", async (string? search, string? category, string? tarkovId, string? gameMode, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
             if (request.Query["search"].Count > 1 || (search?.Trim().Length ?? 0) > ItemQueryService.MaximumSearchLength)
                 return ApiErrors.Problem(400, "invalid_search", "Search must contain no more than 100 characters after trimming");
             if (request.Query["category"].Count > 1 || category is { Length: > 50 } || (category is not null && string.IsNullOrWhiteSpace(category)))
                 return ApiErrors.Problem(400, "invalid_category", "Category must contain 1-50 characters when supplied");
+            if (request.Query["tarkovId"].Count > 1 || tarkovId is { Length: > 100 } || (tarkovId is not null && string.IsNullOrWhiteSpace(tarkovId)))
+                return ApiErrors.Problem(400, "invalid_tarkov_id", "Tarkov ID must contain 1-100 characters when supplied");
             var count = ItemQueryService.DefaultLimit;
             if (request.Query["limit"].Count > 1 || (limit is not null && !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out count)) || count is < 1 or > ItemQueryService.MaximumLimit)
                 return ApiErrors.Problem(400, "invalid_limit", "Limit must be an integer from 1 to 50");
-            if (!await queries.IsReadyAsync(ct)) return NotReady();
-            return Results.Ok(await queries.SearchAsync(search, category, count, ct));
-        }).WithName("SearchItems").WithSummary("Browse or search regular-mode items")
+            if (!await queries.IsReadyAsync(mode, ct)) return NotReady();
+            return Results.Ok(await queries.SearchAsync(mode, search, category, tarkovId, count, ct));
+        }).WithName("SearchItems").WithSummary("Browse or search items in one game mode")
             .WithDescription("An empty search browses alphabetically. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
             .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
 
-        Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, ItemQueryService queries, CancellationToken ct) =>
+        Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, string? gameMode, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
             if (!TryId(itemId, out var id)) return InvalidItem();
-            if (!await queries.IsReadyAsync(ct)) return NotReady();
-            var result = await queries.GetUnlockOptionsAsync(id, ct);
+            if (!await queries.IsReadyAsync(mode, ct)) return NotReady();
+            var result = await queries.GetUnlockOptionsAsync(mode, id, ct);
             return result is null ? ApiErrors.Problem(404, "item_not_found", "Item not found") : Results.Ok(result);
         }).WithName("GetUnlockOptions").WithSummary("List quest-gated trader options for an item")
             .WithDescription("Known items without options return an empty array. MoneySale has no external offer ID; Barter retains it. offerId resolves uniquely through unlock-path.")
             .Produces<UnlockOptionsResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
 
-        Document(app.MapGet("/api/items/{itemId}/acquisition-methods", async (string itemId, ItemQueryService items,
+        Document(app.MapGet("/api/items/{itemId}/acquisition-methods", async (string itemId, string? gameMode, HttpRequest request, ItemQueryService items,
             AcquisitionQueryService acquisitions, CancellationToken ct) =>
         {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
             if (!TryId(itemId, out var id)) return InvalidItem();
-            if (!await items.IsReadyAsync(ct)) return NotReady();
-            var result = await acquisitions.GetAsync(id, ct);
+            if (!await items.IsReadyAsync(mode, ct)) return NotReady();
+            var result = await acquisitions.GetAsync(mode, id, ct);
             return result is null ? ApiErrors.Problem(404, "item_not_found", "Item not found") : Results.Ok(result);
         }).WithName("GetAcquisitionMethods").WithSummary("List all supported acquisition methods for an item")
             .WithDescription("Returns typed sale, barter, craft, completion-reward, and start-item methods. Quest roots identify methods eligible for future quest-path resolution; no prerequisite graph is computed here.")
             .Produces<AcquisitionMethodsResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
 
-        Document(app.MapGet("/api/items/{itemId}/acquisition-path", async (string itemId, string? methodId,
+        Document(app.MapGet("/api/items/{itemId}/acquisition-path", async (string itemId, string? methodId, string? gameMode,
             HttpRequest request, ItemQueryService items, AcquisitionGraphQueryService graphs, CancellationToken ct) =>
         {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
             if (!TryId(itemId, out var id)) return InvalidItem();
             if (request.Query["methodId"].Count != 1 || !ValidMethodId(methodId))
                 return ApiErrors.Problem(400, "invalid_method_id", "Supply one valid methodId");
-            if (!await items.IsReadyAsync(ct)) return NotReady();
-            var result = await graphs.GetAsync(id, methodId!, ct);
+            if (!await items.IsReadyAsync(mode, ct)) return NotReady();
+            var result = await graphs.GetAsync(mode, id, methodId!, ct);
             return result.Status switch
             {
                 AcquisitionGraphQueryStatus.Found => Results.Ok(result.Response),
@@ -88,6 +96,12 @@ public static class ItemEndpoints
         if (notFound) endpoint.Produces<PublicApiProblem>(404, "application/problem+json");
     }
     private static bool TryId(string value, out long id) => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out id) && id > 0;
+    private static bool TryGameMode(string? value, HttpRequest request, out GameMode mode)
+    {
+        if (request.Query["gameMode"].Count <= 1) return GameModes.TryParse(value, out mode);
+        mode = default;
+        return false;
+    }
     private static bool ValidMethodId(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return false;
@@ -97,5 +111,6 @@ public static class ItemEndpoints
             (value.StartsWith("craft:", StringComparison.Ordinal) && value.Length > 6);
     }
     private static IResult InvalidItem() => ApiErrors.Problem(400, "invalid_item_id", "Invalid item ID");
+    private static IResult InvalidGameMode() => ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");
     private static IResult NotReady() => ApiErrors.Problem(503, "data_not_initialized", "Local data not initialized");
 }

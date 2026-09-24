@@ -11,6 +11,19 @@ The MVP may be one main application screen:
 
 Do not create many unrelated pages.
 
+## Game mode selector
+
+The compact header selector exposes `PvP`, `Seasonal PvP`, and `PvE`, backed by
+`regular`, `pvp-season`, and `pve`. Regular PvP is the default. Buttons use
+`aria-pressed`, visible focus, and remain visible at narrow viewports. The UI
+checks `/health/ready` for each mode; a mode is disabled and explicitly labelled
+unavailable until its persisted dataset has completed a successful sync.
+
+Changing mode immediately clears methods, graph, and quest detail state. If an
+item is selected, resolve its Tarkov ID in the target mode; retain it with the
+target mode's internal ID when present, otherwise show a concise unavailable
+state. Previous-mode acquisition data must never remain visible during loading.
+
 ## Header information actions
 
 Keep two compact, independently accessible information actions beside the brand:

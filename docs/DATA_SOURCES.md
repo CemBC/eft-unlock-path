@@ -19,6 +19,13 @@ Use the static JSON API:
 
 `https://json.tarkov.dev`
 
+The 2026-09-24 endpoint catalog advertises exact modes `regular`, `pve`, and
+`pvp-season`. All required items/tasks/traders/barters/crafts/hideout/maps base
+and English-locale endpoints returned HTTP 200 and compatible schemas for every
+mode. The advertised `/pvp-season/info` and `_en` paths returned 404 and are not
+used. Exact URLs, timestamps, hashes, counts, ID findings, and deltas are in
+`MULTI_MODE_AUDIT.md` and `fixtures/multi-mode-audit/`.
+
 Production code must not use the legacy `api.tarkov.dev/graphql` endpoint.
 
 Current endpoint catalog:
