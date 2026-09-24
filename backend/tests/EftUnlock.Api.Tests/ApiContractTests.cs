@@ -131,7 +131,7 @@ public sealed class ApiContractTests
     [Fact]
     public async Task CorsDefaultsToNoCrossOriginAccess()
     {
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseEnvironment("Staging"));
         using var http = app.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/health/live");
         request.Headers.Add("Origin", "http://localhost:5173");
@@ -152,7 +152,7 @@ public sealed class ApiContractTests
         var readiness = await http.GetFromJsonAsync<ReadinessResponse>("/health/ready");
         Assert.NotNull(readiness); Assert.True(readiness.DatabaseAvailable); Assert.True(readiness.DataReady); Assert.NotNull(readiness.LastSuccessfulSyncAt);
         Assert.Equal(0, outage.Calls);
-        var item = Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Ammunition"))!.Items);
+        var item = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Ammunition case"))!.Items[0];
         var url = $"/api/items/{item.Id}";
         var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url + "/unlock-options"))!;
         Assert.Equal(item.QuestGatedUnlockCount, options.UnlockOptions.Count);

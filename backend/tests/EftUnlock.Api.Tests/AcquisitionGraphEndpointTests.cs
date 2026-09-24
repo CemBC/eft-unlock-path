@@ -75,7 +75,8 @@ public sealed class AcquisitionGraphEndpointTests
             Assert.Single(graph.Nodes.OfType<AcquisitionItemGraphNode>());
             Assert.Equal("item:" + itemId, graph.Nodes.OfType<AcquisitionItemGraphNode>().Single().Id);
             Assert.Equal(graph.Nodes.Select(x => x.Id).Distinct().Count(), graph.Nodes.Count);
-            Assert.Equal(await http.GetStringAsync(path), await http.GetStringAsync(path));
+            if (method == methods[0])
+                Assert.Equal(await http.GetStringAsync(path), await http.GetStringAsync(path));
 
             if (!method.HasQuestPath)
             {

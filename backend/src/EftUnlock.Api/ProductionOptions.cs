@@ -29,9 +29,13 @@ public sealed class ApiRateLimitOptions
 {
     public int PublicPermitLimit { get; set; } = 120;
     public TimeSpan PublicWindow { get; set; } = TimeSpan.FromMinutes(1);
+    public int ExpensivePermitLimit { get; set; } = 30;
+    public TimeSpan ExpensiveWindow { get; set; } = TimeSpan.FromMinutes(1);
     public int AdminPermitLimit { get; set; } = 2;
     public TimeSpan AdminWindow { get; set; } = TimeSpan.FromMinutes(5);
     public bool IsValid() => PublicPermitLimit is >= 10 and <= 10_000 && PublicWindow >= TimeSpan.FromSeconds(10) && PublicWindow <= TimeSpan.FromHours(1)
+        && ExpensivePermitLimit is >= 1 and <= 1_000
+        && ExpensiveWindow >= TimeSpan.FromSeconds(10) && ExpensiveWindow <= TimeSpan.FromHours(1)
         && AdminPermitLimit is >= 1 and <= 100 && AdminWindow >= TimeSpan.FromSeconds(10) && AdminWindow <= TimeSpan.FromHours(24);
 }
 
@@ -53,6 +57,8 @@ public static class ProductionConfiguration
         var admin = app.Configuration.GetSection("AdminSync").Get<AdminSyncOptions>() ?? new();
         if (!admin.Enabled) missing.Add("AdminSync:Enabled");
         if (admin.Token.Length < 32) missing.Add("AdminSync:Token (minimum 32 characters)");
+        if (app.Configuration["TarkovJson:BaseUrl"]?.TrimEnd('/') != "https://json.tarkov.dev")
+            missing.Add("TarkovJson:BaseUrl (must be https://json.tarkov.dev)");
         if (missing.Count > 0)
             throw new InvalidOperationException("Production configuration is incomplete: " + string.Join(", ", missing) + ".");
     }
@@ -67,6 +73,7 @@ public static class ProductionConfiguration
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             options.ForwardLimit = 1;
             options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
             foreach (var value in proxy.KnownProxies)
                 if (IPAddress.TryParse(value, out var address)) options.KnownProxies.Add(address);
                 else throw new OptionsValidationException(nameof(ProxyOptions), typeof(ProxyOptions), [$"Invalid known proxy IP: {value}"]);

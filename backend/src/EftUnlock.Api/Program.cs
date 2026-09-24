@@ -16,6 +16,7 @@ if (!string.IsNullOrWhiteSpace(platformPort))
 }
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16 * 1024);
 ProductionConfiguration.ConfigureForwarding(builder);
 builder.AddPublicApi();
 builder.Services.AddOptions<TarkovJsonOptions>()
@@ -65,8 +66,33 @@ app.Use(async (context, next) =>
 if (app.Environment.IsProduction()) app.UseHsts();
 if (app.Configuration.GetValue<bool>("Proxy:RedirectHttps")) app.UseHttpsRedirection();
 app.UseRateLimiter();
+app.Use(async (context, next) =>
+{
+    var canHaveBody = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true;
+    if (context.Request.ContentLength > 16 * 1024)
+    {
+        await ApiErrors.Problem(413, "request_body_too_large", "Request body is too large").ExecuteAsync(context);
+        return;
+    }
+    if (HttpMethods.IsGet(context.Request.Method) && canHaveBody)
+    {
+        await ApiErrors.Problem(413, "request_body_not_allowed", "This endpoint does not accept a request body").ExecuteAsync(context);
+        return;
+    }
+    if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/api/admin/sync", StringComparison.OrdinalIgnoreCase))
+    {
+        var bodyLimit = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = 0;
+        if (context.Request.ContentLength.GetValueOrDefault() > 0 || context.Request.Headers.ContainsKey("Transfer-Encoding") || canHaveBody)
+        {
+            await ApiErrors.Problem(413, "request_body_not_allowed", "This endpoint does not accept a request body").ExecuteAsync(context);
+            return;
+        }
+    }
+    await next();
+});
 app.UseCors();
-app.MapOpenApi();
+app.MapOpenApi().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy);
 app.MapOperationalEndpoints();
 app.MapItemEndpoints();
 

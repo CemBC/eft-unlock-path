@@ -107,7 +107,8 @@ public static class ImportMapper
                     Positive(sale.Price, path + "/price");
                     NonNegative(sale.RestockAmount, path + "/restockAmount");
                     offers.Add(new(mode, ImportOfferType.MoneySale, null, id, 1m, sale.Trader,
-                        sale.MinTraderLevel, sale.TaskUnlock, sale.CurrencyItem, sale.Price,
+                        sale.MinTraderLevel, sale.TaskUnlock, sale.CurrencyItem,
+                        GpCoinQuantity.Normalize(sale.CurrencyItem, sale.Price),
                         sale.BuyLimit, sale.RestockAmount, []));
                 }
             }
@@ -264,7 +265,7 @@ public static class ImportMapper
         }
 
         private IReadOnlyList<ImportOfferCost> MapCosts(RequiredItemSource?[] source, HashSet<string> itemIds, string path) =>
-            MapRequiredItems(source, itemIds, path, (x, _) => new ImportOfferCost(x.Item, x.Count));
+            MapRequiredItems(source, itemIds, path, (x, _) => new ImportOfferCost(x.Item, GpCoinQuantity.Normalize(x.Item, x.Count)));
 
         private IReadOnlyList<ImportCraftInput> MapCraftInputs(RequiredItemSource?[] source, HashSet<string> itemIds, string path) =>
             MapRequiredItems(source, itemIds, path, (x, location) => new ImportCraftInput(x.Item, x.Count,

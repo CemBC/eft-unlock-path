@@ -26,22 +26,32 @@ public static class ItemEndpoints
             };
         }).WithName("GetUnlockPath").WithSummary("Get the prerequisite DAG for one quest-gated option")
             .WithDescription("Uses persisted option IDs. Omit offerId only when the item has one option. Additional gates remain metadata; cycles are skipped and counted, never interpreted as requirements.")
-            .Produces<UnlockPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
+            .Produces<UnlockPathResponse>().RequireRateLimiting(PublicApiConfiguration.ExpensiveRateLimitPolicy), true);
 
-        Document(app.MapGet("/api/items", async (string? search, string? category, string? tarkovId, string? gameMode, string? limit, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
+        Document(app.MapGet("/api/items", async (string? search, string? category, string? tarkovId, string? gameMode, string? limit,
+            string? page, string? pageSize, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>
         {
             if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
-            if (request.Query["search"].Count > 1 || (search?.Trim().Length ?? 0) > ItemQueryService.MaximumSearchLength)
-                return ApiErrors.Problem(400, "invalid_search", "Search must contain no more than 100 characters after trimming");
+            if (request.Query["search"].Count > 1 || (search?.Trim().Length ?? 0) > ItemQueryService.MaximumSearchLength ||
+                ItemQueryService.CountSearchTokens(search) > ItemQueryService.MaximumSearchTokens)
+                return ApiErrors.Problem(400, "invalid_search", "Search must contain no more than 100 characters and 12 distinct tokens");
             if (request.Query["category"].Count > 1 || category is { Length: > 50 } || (category is not null && string.IsNullOrWhiteSpace(category)))
                 return ApiErrors.Problem(400, "invalid_category", "Category must contain 1-50 characters when supplied");
             if (request.Query["tarkovId"].Count > 1 || tarkovId is { Length: > 100 } || (tarkovId is not null && string.IsNullOrWhiteSpace(tarkovId)))
                 return ApiErrors.Problem(400, "invalid_tarkov_id", "Tarkov ID must contain 1-100 characters when supplied");
             var count = ItemQueryService.DefaultLimit;
-            if (request.Query["limit"].Count > 1 || (limit is not null && !int.TryParse(limit, NumberStyles.None, CultureInfo.InvariantCulture, out count)) || count is < 1 or > ItemQueryService.MaximumLimit)
-                return ApiErrors.Problem(400, "invalid_limit", "Limit must be an integer from 1 to 50");
+            if (request.Query["limit"].Count > 1 || request.Query["pageSize"].Count > 1 ||
+                (limit is not null && pageSize is not null) ||
+                ((limit ?? pageSize) is { } size && !int.TryParse(size, NumberStyles.None, CultureInfo.InvariantCulture, out count)) ||
+                count is < 1 or > ItemQueryService.MaximumLimit)
+                return ApiErrors.Problem(400, limit is not null ? "invalid_limit" : "invalid_page_size",
+                    "Page size must be an integer from 1 to 50; supply limit or pageSize");
+            var pageNumber = 1;
+            if (request.Query["page"].Count > 1 || (page is not null && !int.TryParse(page, NumberStyles.None, CultureInfo.InvariantCulture, out pageNumber)) ||
+                pageNumber is < 1 or > ItemQueryService.MaximumPage)
+                return ApiErrors.Problem(400, "invalid_page", "Page must be an integer from 1 to 100");
             if (!await queries.IsReadyAsync(mode, ct)) return NotReady();
-            return Results.Ok(await queries.SearchAsync(mode, search, category, tarkovId, count, ct));
+            return Results.Ok(await queries.SearchPageAsync(mode, search, category, tarkovId, pageNumber, count, ct));
         }).WithName("SearchItems").WithSummary("Browse or search items in one game mode")
             .WithDescription("An empty search browses alphabetically. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
             .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
@@ -86,12 +96,13 @@ public static class ItemEndpoints
             };
         }).WithName("GetAcquisitionPath").WithSummary("Get one generalized acquisition path graph")
             .WithDescription("Resolves one methodId from acquisition-methods. Reuses the prerequisite DAG for quest-linked methods; non-quest methods contain only acquisition and item nodes.")
-            .Produces<AcquisitionPathResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), true);
+            .Produces<AcquisitionPathResponse>().RequireRateLimiting(PublicApiConfiguration.ExpensiveRateLimitPolicy), true);
     }
 
     private static void Document(RouteHandlerBuilder endpoint, bool notFound)
     {
         endpoint.WithTags("Items").Produces<PublicApiProblem>(400, "application/problem+json")
+            .Produces<PublicApiProblem>(413, "application/problem+json")
             .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(500, "application/problem+json").Produces<PublicApiProblem>(503, "application/problem+json");
         if (notFound) endpoint.Produces<PublicApiProblem>(404, "application/problem+json");
     }
@@ -104,7 +115,7 @@ public static class ItemEndpoints
     }
     private static bool ValidMethodId(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return false;
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 128) return false;
         foreach (var prefix in new[] { "sale", "finish", "start" })
             if (value.StartsWith(prefix + ":", StringComparison.Ordinal)) return TryId(value[(prefix.Length + 1)..], out _);
         return (value.StartsWith("barter:", StringComparison.Ordinal) && value.Length > 7) ||

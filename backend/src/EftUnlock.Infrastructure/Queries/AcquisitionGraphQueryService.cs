@@ -107,7 +107,8 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                         x.TaskUnlock.MinPlayerLevel > 0 ? x.TaskUnlock.MinPlayerLevel : null, x.TaskUnlock.WikiUrl)
                 }).SingleOrDefaultAsync(ct);
             return row is null ? null : new(new TraderSaleAcquisition(methodId, item.Id, item.Name, row.ProducedItem,
-                Relation(item, row.ProducedItem), row.Task is not null, row.Task, row.Trader, row.MinTraderLevel, row.Currency, row.Price,
+                Relation(item, row.ProducedItem), row.Task is not null, row.Task, row.Trader, row.MinTraderLevel, row.Currency,
+                GpCoinQuantity.Normalize(row.Currency.TarkovId, row.Price),
                 row.OutputQuantity, row.BuyLimit, row.RestockAmount), row.TaskUnlockId);
         }
         if (methodId.StartsWith("barter:", StringComparison.Ordinal) && methodId.Length > 7)
@@ -136,7 +137,8 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
                 }).SingleOrDefaultAsync(ct);
             return row is null ? null : new(new TraderBarterAcquisition(methodId, item.Id, item.Name, row.ProducedItem,
                 Relation(item, row.ProducedItem), row.Task is not null, row.Task, row.ExternalOfferId!, row.Trader, row.MinTraderLevel,
-                row.OutputQuantity, row.BuyLimit, row.RestockAmount, row.Costs), row.TaskUnlockId);
+                row.OutputQuantity, row.BuyLimit, row.RestockAmount,
+                row.Costs.Select(c => c with { Quantity = GpCoinQuantity.Normalize(c.Item.TarkovId, c.Quantity) }).ToArray()), row.TaskUnlockId);
         }
         if (methodId.StartsWith("craft:", StringComparison.Ordinal) && methodId.Length > 6)
         {

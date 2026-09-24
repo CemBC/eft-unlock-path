@@ -34,6 +34,12 @@ public sealed class ItemEndpointTests
                 new Item { TarkovId = "literal", Name = "100%_literal", Category = "barter", UpdatedAt = DateTimeOffset.UtcNow },
                 new Item { TarkovId = "browse-a", Name = "Alpha browse item", Category = "browseType", UpdatedAt = DateTimeOffset.UtcNow },
                 new Item { TarkovId = "browse-b", Name = "Beta browse item", Category = "browseType", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sig-exact", Name = "SIG SPEAR", Category = "gun", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sig-phrase", Name = "The SIG SPEAR rifle", Category = "gun", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sig-separated", Name = "SIG MCX SPEAR", Category = "gun", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sig-only", Name = "SIG scope", Category = "gun", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "spear-only", Name = "SPEAR magazine", Category = "barter", UpdatedAt = DateTimeOffset.UtcNow },
+                new Item { TarkovId = "sig-other-mode", Name = "SIG SPEAR PvE", Category = "gun", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow },
                 new Item { TarkovId = "other-mode", Name = "Ammunition case", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow });
             for (var i = 0; i < 55; i++) db.Items.Add(new Item { TarkovId = $"bounded-{i}", Name = $"bounded {i:D2}", UpdatedAt = DateTimeOffset.UtcNow });
             await db.SaveChangesAsync();
@@ -42,11 +48,19 @@ public sealed class ItemEndpointTests
         await using var app = database.App(outage);
         using var http = app.CreateClient();
         var exact = await Search(http, "Ammunition case");
-        var ammo = Assert.Single(exact.Items);
+        var ammo = exact.Items[0];
         Assert.Equal("5aafbde786f774389d0cbc0f", ammo.TarkovId);
         Assert.Equal(2, ammo.QuestGatedUnlockCount);
-        Assert.Equal(ammo, Assert.Single((await Search(http, "aMMuNiTiON")).Items));
-        Assert.Equal(ammo, Assert.Single((await Search(http, "  Ammunition case  ")).Items));
+        Assert.Contains((await Search(http, "aMMuNiTiON")).Items, x => x == ammo);
+        Assert.Equal(ammo, (await Search(http, "  Ammunition case  ")).Items[0]);
+        var sig = await Search(http, "  sIg   spear  ");
+        Assert.Equal(new[] { "sig-exact", "sig-phrase", "sig-separated" },
+            sig.Items.Take(3).Select(x => x.TarkovId));
+        Assert.Contains(sig.Items, x => x.TarkovId == "sig-only");
+        Assert.Contains(sig.Items, x => x.TarkovId == "spear-only");
+        Assert.DoesNotContain(sig.Items, x => x.TarkovId == "sig-other-mode");
+        Assert.Equal(new[] { "sig-exact", "sig-phrase", "sig-separated", "sig-only" },
+            (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=SIG%20SPEAR&category=gun"))!.Items.Select(x => x.TarkovId));
         var sorted = await Search(http, "needle");
         Assert.Equal(new[] { "Alpha needle", "alpha needle", "zeta needle" }, sorted.Items.Select(x => x.Name));
         var browse = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=browseType"))!;
@@ -59,9 +73,11 @@ public sealed class ItemEndpointTests
         Assert.All(sorted.Items, x => Assert.Equal(0, x.QuestGatedUnlockCount));
         Assert.Equal(sorted.Items, (await Search(http, "needle")).Items);
         Assert.Single((await Search(http, "%_")).Items);
-        Assert.Empty((await Search(http, "not-an-existing-item")).Items);
+        Assert.Empty((await Search(http, "zzzxxyyunfindable")).Items);
         Assert.Equal(20, (await Search(http, "bounded")).Items.Count);
         Assert.Equal(50, (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=bounded&limit=50"))!.Items.Count);
+        Assert.Equal("bounded-20", (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=bounded&page=2&pageSize=20"))!.Items[0].TarkovId);
+        Assert.Equal(15, (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=bounded&page=3&pageSize=20"))!.Items.Count);
         Assert.Equal("Alpha needle", Assert.Single((await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=needle&limit=1"))!.Items).Name);
         foreach (var url in new[] { "/api/items?category=%20", "/api/items?search=a&limit=0", "/api/items?search=a&limit=51", "/api/items?search=a&limit=oops", "/api/items?search=" + new string('x', 101) })
             await Problem(http, url, HttpStatusCode.BadRequest);
@@ -81,7 +97,7 @@ public sealed class ItemEndpointTests
             Assert.Equal("Failed", (await scope.ServiceProvider.GetRequiredService<SyncService>().RunAsync()).Status);
         var upstreamCalls = outage.Calls;
         Assert.True(upstreamCalls > 0);
-        var ammo = Assert.Single((await Search(http, "Ammunition case")).Items);
+        var ammo = (await Search(http, "Ammunition case")).Items[0];
         var url = $"/api/items/{ammo.Id}/unlock-options";
         commands.Sql.Clear();
         var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url))!;
