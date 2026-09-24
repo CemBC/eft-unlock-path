@@ -26,13 +26,14 @@ state. Previous-mode acquisition data must never remain visible during loading.
 
 ## Header information actions
 
-Keep two compact, independently accessible information actions beside the brand:
+Keep compact, independently accessible information and report actions beside the brand:
 
 - `?` explains the source and general reliability model.
 - a distinct layers icon explains that purchase prices and craft durations can vary
   with seasonal modifiers, trader loyalty, Hideout Management, and Crafting skill.
+- a bug icon opens an issue-report dialog linking to the project's GitHub issue form.
 
-Both actions open modal dialogs with a close button, Escape and backdrop dismissal,
+All actions open modal dialogs with a close button, Escape and backdrop dismissal,
 focus containment, and focus restoration to the trigger.
 
 ## Item search

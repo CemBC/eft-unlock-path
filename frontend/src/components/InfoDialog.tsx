@@ -12,6 +12,7 @@ type InfoDialogProps = {
 
 export function InfoDialog({ children, closeLabel, eyebrow, summaryId, title, titleId, onClose }: InfoDialogProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const dialogRef = useRef<HTMLElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -23,8 +24,20 @@ export function InfoDialog({ children, closeLabel, eyebrow, summaryId, title, ti
         event.preventDefault()
         onClose()
       } else if (event.key === 'Tab') {
-        event.preventDefault()
-        closeButtonRef.current?.focus()
+        const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (!first || !last) return
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        } else if (!dialogRef.current?.contains(document.activeElement)) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
 
@@ -36,7 +49,7 @@ export function InfoDialog({ children, closeLabel, eyebrow, summaryId, title, ti
   }, [onClose])
 
   return <div className="data-info-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-    <section className="data-info-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={summaryId}>
+    <section ref={dialogRef} className="data-info-dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={summaryId}>
       <header>
         <div><p className="eyebrow">{eyebrow}</p><h2 id={titleId}>{title}</h2></div>
         <button ref={closeButtonRef} type="button" className="data-info-close" onClick={onClose} aria-label={closeLabel}>×</button>
