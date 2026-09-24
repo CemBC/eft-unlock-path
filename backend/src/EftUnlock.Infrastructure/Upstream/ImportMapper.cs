@@ -9,7 +9,7 @@ public static class ImportMapper
     // Per-call state only: mapping has no I/O, clock, database, or shared mutable state.
     private sealed class Mapping
     {
-        private const string Mode = "regular";
+        private string mode = GameModes.Regular;
         private readonly List<ImportDiagnostic> diagnostics = [];
         private readonly List<ImportItem> items = [];
         private readonly List<ImportItemPreset> itemPresets = [];
@@ -28,6 +28,12 @@ public static class ImportMapper
 
         public ImportResult Map(ImportSources source)
         {
+            mode = source.Tasks?.GameMode ?? string.Empty;
+            if (!GameModes.TryParse(mode, out var parsedMode) || parsedMode.ToSourceValue() != mode)
+            {
+                Error("UnsupportedMode", "tasks", $"Unsupported game-mode provenance: {mode}.");
+                return Result();
+            }
             var taskData = Data(source.Tasks, "tasks")?.Tasks;
             var itemData = Data(source.Items, "items")?.Items;
             var traderData = Data(source.Traders, "traders");
@@ -100,7 +106,7 @@ public static class ImportMapper
                     Required(sale.Currency, path + "/currency");
                     Positive(sale.Price, path + "/price");
                     NonNegative(sale.RestockAmount, path + "/restockAmount");
-                    offers.Add(new(Mode, ImportOfferType.MoneySale, null, id, 1m, sale.Trader,
+                    offers.Add(new(mode, ImportOfferType.MoneySale, null, id, 1m, sale.Trader,
                         sale.MinTraderLevel, sale.TaskUnlock, sale.CurrencyItem, sale.Price,
                         sale.BuyLimit, sale.RestockAmount, []));
                 }
@@ -110,7 +116,7 @@ public static class ImportMapper
                 if (task is null) continue;
                 var path = $"tasks/{id}";
                 if (task.Trader is not null) Reference(task.Trader, traderIds, path + "/trader");
-                tasks.Add(new(id, Localize(task.Name, "$.data.tasks.*.name", source.Tasks.Envelope.Translations,
+                tasks.Add(new(id, Localize(task.Name, "$.data.tasks.*.name", source.Tasks!.Envelope.Translations,
                     taskEnglish, path + "/name"), task.Trader, task.MinPlayerLevel, task.FactionName, task.WikiLink));
                 var prerequisiteIds = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var (requirement, index) in Array(task.TaskRequirements, path + "/taskRequirements").Select((x, i) => (x, i)))
@@ -152,7 +158,7 @@ public static class ImportMapper
                 {
                     Positive(barter.OfferedItem.Count, path + "/offeredItem/count");
                     NonNegative(barter.RestockAmount, path + "/restockAmount");
-                    offers.Add(new(Mode, ImportOfferType.Barter, barter.Id, barter.OfferedItem.Item,
+                    offers.Add(new(mode, ImportOfferType.Barter, barter.Id, barter.OfferedItem.Item,
                         barter.OfferedItem.Count, barter.Trader, barter.MinTraderLevel, barter.TaskUnlock,
                         null, null, barter.BuyLimit, barter.RestockAmount, costs));
                 }
@@ -176,7 +182,7 @@ public static class ImportMapper
                     foreach (var (edition, editionIndex) in gameEditions.Select((value, editionIndex) => (value, editionIndex)))
                         Required(edition, path + $"/gameEditions/{editionIndex}");
                     if (stationIds.Contains(craft.Station)) usedStations.Add(craft.Station);
-                    crafts.Add(new(Mode, craft.Id, craft.ProductItem.Item, craft.ProductItem.Count, craft.TaskUnlock,
+                    crafts.Add(new(mode, craft.Id, craft.ProductItem.Item, craft.ProductItem.Count, craft.TaskUnlock,
                         craft.Station, craft.Level, craft.Duration,
                         gameEditions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(), inputs));
                 }
@@ -229,7 +235,7 @@ public static class ImportMapper
                         "Exact duplicate task item reward collapsed within its owning task and reward state.");
                     continue;
                 }
-                rewards.Add(new(Mode, taskId, state, reward.Item, reward.Count));
+                rewards.Add(new(mode, taskId, state, reward.Item, reward.Count));
             }
         }
 
@@ -370,8 +376,8 @@ public static class ImportMapper
                 Error("MissingDataset", path, "Dataset is required.");
                 return null;
             }
-            if (!string.Equals(document.GameMode, Mode, StringComparison.Ordinal))
-                Error("ModeMismatch", path, $"Expected regular provenance, got {document.GameMode}.");
+            if (!string.Equals(document.GameMode, mode, StringComparison.Ordinal))
+                Error("ModeMismatch", path, $"Expected {mode} provenance, got {document.GameMode}.");
             return document.Envelope.Data;
         }
 
@@ -404,7 +410,7 @@ public static class ImportMapper
         private void Reference(string? id, HashSet<string> known, string path)
         {
             if (Required(id, path) && !known.Contains(id!))
-                Error("MissingReference", path, $"No regular-mode entity for '{id}'.");
+                Error("MissingReference", path, $"No {mode} entity for '{id}'.");
         }
 
         private bool Required(string? value, string path)
@@ -424,7 +430,7 @@ public static class ImportMapper
         private void Error(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Error, code, path, message));
         private void Warn(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Warning, code, path, message));
         private ImportResult Result() => new(diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error) ? null :
-            new ImportData(Mode, items.ToArray(), itemPresets.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
+            new ImportData(mode, items.ToArray(), itemPresets.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
                 traderRequirements.ToArray(), variables.ToArray(), dialogues.ToArray(), dialogueTraders.ToArray(), offers.ToArray(),
                 hideoutStations.ToArray(), crafts.ToArray(), rewards.ToArray(), objectives.ToArray()), diagnostics.ToArray());
     }

@@ -10,17 +10,19 @@ namespace EftUnlock.Infrastructure.Queries;
 
 public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<AcquisitionGraphQueryService> logger)
 {
-    private const string Mode = "regular";
+    public Task<AcquisitionGraphQueryResult> GetAsync(long itemId, string methodId, CancellationToken ct) =>
+        GetAsync(GameMode.RegularPvp, itemId, methodId, ct);
 
-    public async Task<AcquisitionGraphQueryResult> GetAsync(long itemId, string methodId, CancellationToken ct)
+    public async Task<AcquisitionGraphQueryResult> GetAsync(GameMode gameMode, long itemId, string methodId, CancellationToken ct)
     {
+        var mode = gameMode.ToSourceValue();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == itemId)
+        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Id == itemId)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
             .SingleOrDefaultAsync(ct);
         if (item is null) return new(AcquisitionGraphQueryStatus.ItemNotFound);
 
-        var resolved = await ResolveMethodAsync(itemId, item, methodId, ct);
+        var resolved = await ResolveMethodAsync(mode, itemId, item, methodId, ct);
         if (resolved is null) return new(AcquisitionGraphQueryStatus.MethodNotFound);
 
         var nodes = new List<AcquisitionGraphNode>();
@@ -29,7 +31,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         var cycles = 0;
         if (resolved.QuestRootId is long questRootId)
         {
-            var quest = await BuildQuestGraphAsync(questRootId, methodId, ct);
+            var quest = await BuildQuestGraphAsync(mode, questRootId, methodId, ct);
             nodes.AddRange(quest.Nodes);
             edges.AddRange(quest.Edges);
             hasGates = quest.Metadata.HasAdditionalGates;
@@ -83,11 +85,11 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         }
     }
 
-    private async Task<ResolvedMethod?> ResolveMethodAsync(long itemId, ItemSummary item, string methodId, CancellationToken ct)
+    private async Task<ResolvedMethod?> ResolveMethodAsync(string mode, long itemId, ItemSummary item, string methodId, CancellationToken ct)
     {
         if (TryRowId(methodId, "sale", out var saleId))
         {
-            var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == saleId &&
+            var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == mode && x.Id == saleId &&
                     (x.OfferedItemId == itemId || db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)) &&
                     x.SourceType == OfferSourceType.MoneySale)
                 .Select(x => new
@@ -111,7 +113,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         if (methodId.StartsWith("barter:", StringComparison.Ordinal) && methodId.Length > 7)
         {
             var externalId = methodId[7..];
-            var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == Mode &&
+            var row = await db.TraderOffers.AsNoTracking().Where(x => x.GameMode == mode &&
                     (x.OfferedItemId == itemId || db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)) &&
                     x.SourceType == OfferSourceType.Barter &&
                     x.ExternalOfferId == externalId)
@@ -139,7 +141,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         if (methodId.StartsWith("craft:", StringComparison.Ordinal) && methodId.Length > 6)
         {
             var externalId = methodId[6..];
-            var row = await db.Crafts.AsNoTracking().Where(x => x.GameMode == Mode &&
+            var row = await db.Crafts.AsNoTracking().Where(x => x.GameMode == mode &&
                     x.OutputItemId == itemId && x.ExternalCraftId == externalId)
                 .Select(x => new
                 {
@@ -169,7 +171,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         if (!finish && !start) return null;
         var rewardId = finish ? finishId : startId;
         var state = finish ? TaskItemRewardState.Finish : TaskItemRewardState.Start;
-        var reward = await db.TaskItemRewards.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == rewardId &&
+        var reward = await db.TaskItemRewards.AsNoTracking().Where(x => x.GameMode == mode && x.Id == rewardId &&
                 x.ItemId == itemId && x.RewardState == state)
             .Select(x => new
             {
@@ -188,17 +190,17 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
     private static string Relation(ItemSummary selected, ItemSummary produced) =>
         selected.Id == produced.Id ? "Direct" : "AssembledPreset";
 
-    private async Task<QuestPart> BuildQuestGraphAsync(long rootId, string methodId, CancellationToken ct)
+    private async Task<QuestPart> BuildQuestGraphAsync(string mode, long rootId, string methodId, CancellationToken ct)
     {
         var links = await db.TaskPrerequisites.AsNoTracking()
-            .Where(x => x.Task.GameMode == Mode && x.RequiredTask.GameMode == Mode)
+            .Where(x => x.Task.GameMode == mode && x.RequiredTask.GameMode == mode)
             .Select(x => new PrerequisiteLink(x.TaskId, x.RequiredTaskId, x.RequiredStatuses)).ToArrayAsync(ct);
         var graph = PrerequisiteGraphBuilder.Build(rootId, links, ct);
         foreach (var cycle in graph.Cycles)
             logger.LogWarning("Skipped cycle prerequisite {RequiredTaskId} -> {TaskId} for acquisition method {MethodId}",
                 cycle.RequiredTaskId, cycle.TaskId, methodId);
         var ids = graph.Depths.Keys.ToArray();
-        var tasks = await db.Tasks.AsNoTracking().Where(x => x.GameMode == Mode && ids.Contains(x.Id))
+        var tasks = await db.Tasks.AsNoTracking().Where(x => x.GameMode == mode && ids.Contains(x.Id))
             .Select(x => new
             {
                 x.Id, x.TarkovId, x.Name, x.MinPlayerLevel, x.WikiUrl,
@@ -243,13 +245,13 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         var objectiveItemIds = parsedObjectives.SelectMany(x => QuestPresentation.ItemIds(x.RawPayload))
             .Distinct(StringComparer.Ordinal).ToArray();
         var objectiveItems = await db.Items.AsNoTracking()
-            .Where(x => x.GameMode == Mode && objectiveItemIds.Contains(x.TarkovId))
+            .Where(x => x.GameMode == mode && objectiveItemIds.Contains(x.TarkovId))
             .OrderBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
             .ToDictionaryAsync(x => x.TarkovId, StringComparer.Ordinal, ct);
-        var referenceNames = await ObjectiveReferenceCatalog.LoadAsync(db,
+        var referenceNames = await ObjectiveReferenceCatalog.LoadAsync(db, mode,
             parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(), ct);
-        var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db,
+        var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db, mode,
             parsedObjectives.Select(x => x.ObjectiveId).Distinct(StringComparer.Ordinal).ToArray(), ct);
         referenceNames.TryGetValue("maps", out var mapNames);
         referenceNames.TryGetValue("mobs", out var targetNames);

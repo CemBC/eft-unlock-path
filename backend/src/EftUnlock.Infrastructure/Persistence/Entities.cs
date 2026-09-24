@@ -191,6 +191,7 @@ public sealed class TaskDialogueRequirementTrader
 public sealed class SyncRun
 {
     public long Id { get; set; }
+    public string GameMode { get; set; } = GameModes.Regular;
     public DateTimeOffset StartedAt { get; set; }
     public DateTimeOffset? FinishedAt { get; set; }
     public required string Status { get; set; }

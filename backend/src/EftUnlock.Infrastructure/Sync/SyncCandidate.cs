@@ -39,8 +39,9 @@ public static class SyncCandidate
                 string.Join("; ", details) + (errors.Length > 5 ? $"; and {errors.Length - 5} more" : ""));
         }
         var data = result.Data!;
-        if (data.GameMode != "regular" || data.Items.Count == 0 || data.Tasks.Count == 0 || data.Traders.Count == 0)
-            throw new InvalidDataException("Incomplete regular replacement candidate.");
+        if (!GameModes.TryParse(data.GameMode, out var parsedMode) || parsedMode.ToSourceValue() != data.GameMode ||
+            data.Items.Count == 0 || data.Tasks.Count == 0 || data.Traders.Count == 0)
+            throw new InvalidDataException("Incomplete or unsupported replacement candidate.");
         var requirements = data.TaskTraderRequirements.GroupBy(TraderRequirementKey).Select(group =>
         {
             if (group.Distinct().Count() != 1) throw new InvalidDataException("Conflicting trader requirement identity.");

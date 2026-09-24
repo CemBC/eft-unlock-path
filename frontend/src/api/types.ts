@@ -1,3 +1,5 @@
+export type GameMode = 'regular' | 'pvp-season' | 'pve'
+
 export type ItemSearchEntry = {
   id: string
   tarkovId: string

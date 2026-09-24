@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.Queries;
 using EftUnlock.Infrastructure.Sync;
@@ -13,6 +15,57 @@ namespace EftUnlock.Api.Tests;
 
 public sealed class GeneralizedSyncPersistenceTests
 {
+    [LocalPostgresFact]
+    public async Task ModeOwnedRowsSnapshotsAndFingerprintsCoexistWithoutCrossModeDeletion()
+    {
+        await using var database = await ItemEndpointTests.QueryDatabase.Create();
+        using var source = new GeneralizedHandler();
+
+        Assert.Equal("Succeeded", (await Run(database, source, GameMode.RegularPvp)).Status);
+        Assert.Equal("Succeeded", (await Run(database, source, GameMode.Pve)).Status);
+
+        await using var db = database.Context();
+        var regularCount = await db.Items.CountAsync(x => x.GameMode == GameModes.Regular);
+        var pveCount = await db.Items.CountAsync(x => x.GameMode == GameModes.Pve);
+        Assert.True(regularCount > 0);
+        Assert.Equal(regularCount, pveCount);
+        var shared = await db.Items.Where(x => x.TarkovId == "5fc275cf85fd526b824a571a")
+            .OrderBy(x => x.GameMode).ToArrayAsync();
+        Assert.Equal(2, shared.Length);
+        Assert.NotEqual(shared[0].Id, shared[1].Id);
+        Assert.Equal(new[] { GameModes.Pve, GameModes.Regular }, shared.Select(x => x.GameMode));
+        Assert.Equal(12, await db.SourceSnapshots.CountAsync(x => x.GameMode == GameModes.Regular));
+        Assert.Equal(12, await db.SourceSnapshots.CountAsync(x => x.GameMode == GameModes.Pve));
+        Assert.Contains(await db.SyncRuns.ToArrayAsync(), x => x.GameMode == GameModes.Regular && x.Status == "Succeeded");
+        Assert.Contains(await db.SyncRuns.ToArrayAsync(), x => x.GameMode == GameModes.Pve && x.Status == "Succeeded");
+        Assert.False(await db.TraderOffers.AnyAsync(x => x.GameMode == GameModes.Pve &&
+            (x.OfferedItem.GameMode != GameModes.Pve || x.Trader.GameMode != GameModes.Pve ||
+             (x.TaskUnlock != null && x.TaskUnlock.GameMode != GameModes.Pve) ||
+             (x.CurrencyItem != null && x.CurrencyItem.GameMode != GameModes.Pve))));
+        Assert.False(await db.Crafts.AnyAsync(x => x.GameMode == GameModes.Pve &&
+            (x.OutputItem.GameMode != GameModes.Pve || x.HideoutStation.GameMode != GameModes.Pve ||
+             (x.TaskUnlock != null && x.TaskUnlock.GameMode != GameModes.Pve))));
+        Assert.False(await db.TaskItemRewards.AnyAsync(x => x.GameMode == GameModes.Pve &&
+            (x.Task.GameMode != GameModes.Pve || x.Item.GameMode != GameModes.Pve)));
+        Assert.False(await db.TaskPrerequisites.AnyAsync(x => x.Task.GameMode != x.RequiredTask.GameMode));
+        Assert.False(await db.ItemPresets.AnyAsync(x => x.PresetItem.GameMode != x.BaseItem.GameMode));
+
+        var pveSearch = await new ItemQueryService(db).SearchAsync(GameMode.Pve, ".338 Lapua Magnum FMJ", null, null, 20, CancellationToken.None);
+        Assert.Single(pveSearch.Items, x => x.TarkovId == "5fc275cf85fd526b824a571a");
+        Assert.All(pveSearch.Items, x => Assert.Equal(GameModes.Pve,
+            db.Items.AsNoTracking().Single(row => row.Id.ToString() == x.Id).GameMode));
+
+        using var outage = new ItemEndpointTests.OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        var regularApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=.338%20Lapua%20Magnum%20FMJ"))!;
+        var pveApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?gameMode=pve&search=.338%20Lapua%20Magnum%20FMJ"))!;
+        Assert.NotEqual(Assert.Single(regularApi.Items).Id, Assert.Single(pveApi.Items).Id);
+        Assert.Equal("5fc275cf85fd526b824a571a", Assert.Single(pveApi.Items).TarkovId);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/items?gameMode=unknown&search=x")).StatusCode);
+        Assert.Equal(0, outage.Calls);
+    }
+
     [LocalPostgresFact]
     public async Task CompleteSnapshotIsIdempotentAndModifiedSnapshotRemovesOwnedRows()
     {
@@ -108,13 +161,14 @@ public sealed class GeneralizedSyncPersistenceTests
         }
     }
 
-    private static async Task<SyncOutcome> Run(ItemEndpointTests.QueryDatabase database, GeneralizedHandler source)
+    private static async Task<SyncOutcome> Run(ItemEndpointTests.QueryDatabase database, GeneralizedHandler source,
+        GameMode mode = GameMode.RegularPvp)
     {
         await using var db = database.Context();
         using var http = new HttpClient(source, false);
         var client = new TarkovJsonClient(http, Options.Create(new TarkovJsonOptions()), NullLogger<TarkovJsonClient>.Instance);
         return await new SyncService(db, client, Options.Create(new SyncOptions
-            { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1, MinimumCrafts = 1 }), NullLogger<SyncService>.Instance).RunAsync();
+            { MinimumItems = 1, MinimumTasks = 1, MinimumTraders = 1, MinimumCrafts = 1 }), NullLogger<SyncService>.Instance).RunAsync(mode);
     }
 
     private sealed class GeneralizedHandler : HttpMessageHandler

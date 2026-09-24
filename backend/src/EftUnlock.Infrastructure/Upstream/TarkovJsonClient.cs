@@ -45,22 +45,35 @@ public sealed class TarkovJsonClient
         http.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
     }
 
-    public Task<SourceDocument<TasksSource>> GetTasksAsync(CancellationToken cancellationToken = default) => Fetch<TasksSource>("tasks", cancellationToken);
-    public Task<SourceDocument<MapsSource>> GetMapsAsync(CancellationToken cancellationToken = default) => Fetch<MapsSource>("maps", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, string?>>> GetMapsEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("maps_en", cancellationToken);
-    public Task<SourceDocument<ItemsSource>> GetItemsAsync(CancellationToken cancellationToken = default) => Fetch<ItemsSource>("items", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, TraderSource?>>> GetTradersAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, TraderSource?>>("traders", cancellationToken);
-    public Task<SourceDocument<BarterSource?[]>> GetBartersAsync(CancellationToken cancellationToken = default) => Fetch<BarterSource?[]>("barters", cancellationToken);
-    public Task<SourceDocument<CraftSource?[]>> GetCraftsAsync(CancellationToken cancellationToken = default) => Fetch<CraftSource?[]>("crafts", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, HideoutStationSource?>>> GetHideoutAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, HideoutStationSource?>>("hideout", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, string?>>> GetTasksEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("tasks_en", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, string?>>> GetItemsEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("items_en", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, string?>>> GetTradersEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("traders_en", cancellationToken);
-    public Task<SourceDocument<Dictionary<string, string?>>> GetHideoutEnglishAsync(CancellationToken cancellationToken = default) => Fetch<Dictionary<string, string?>>("hideout_en", cancellationToken);
+    public Task<SourceDocument<TasksSource>> GetTasksAsync(CancellationToken ct = default) => GetTasksAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<TasksSource>> GetTasksAsync(GameMode mode, CancellationToken ct = default) => Fetch<TasksSource>(mode, "tasks", ct);
+    public Task<SourceDocument<MapsSource>> GetMapsAsync(CancellationToken ct = default) => GetMapsAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<MapsSource>> GetMapsAsync(GameMode mode, CancellationToken ct = default) => Fetch<MapsSource>(mode, "maps", ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetMapsEnglishAsync(CancellationToken ct = default) => GetMapsEnglishAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetMapsEnglishAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, string?>>(mode, "maps_en", ct);
+    public Task<SourceDocument<ItemsSource>> GetItemsAsync(CancellationToken ct = default) => GetItemsAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<ItemsSource>> GetItemsAsync(GameMode mode, CancellationToken ct = default) => Fetch<ItemsSource>(mode, "items", ct);
+    public Task<SourceDocument<Dictionary<string, TraderSource?>>> GetTradersAsync(CancellationToken ct = default) => GetTradersAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, TraderSource?>>> GetTradersAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, TraderSource?>>(mode, "traders", ct);
+    public Task<SourceDocument<BarterSource?[]>> GetBartersAsync(CancellationToken ct = default) => GetBartersAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<BarterSource?[]>> GetBartersAsync(GameMode mode, CancellationToken ct = default) => Fetch<BarterSource?[]>(mode, "barters", ct);
+    public Task<SourceDocument<CraftSource?[]>> GetCraftsAsync(CancellationToken ct = default) => GetCraftsAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<CraftSource?[]>> GetCraftsAsync(GameMode mode, CancellationToken ct = default) => Fetch<CraftSource?[]>(mode, "crafts", ct);
+    public Task<SourceDocument<Dictionary<string, HideoutStationSource?>>> GetHideoutAsync(CancellationToken ct = default) => GetHideoutAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, HideoutStationSource?>>> GetHideoutAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, HideoutStationSource?>>(mode, "hideout", ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetTasksEnglishAsync(CancellationToken ct = default) => GetTasksEnglishAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetTasksEnglishAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, string?>>(mode, "tasks_en", ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetItemsEnglishAsync(CancellationToken ct = default) => GetItemsEnglishAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetItemsEnglishAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, string?>>(mode, "items_en", ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetTradersEnglishAsync(CancellationToken ct = default) => GetTradersEnglishAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetTradersEnglishAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, string?>>(mode, "traders_en", ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetHideoutEnglishAsync(CancellationToken ct = default) => GetHideoutEnglishAsync(GameMode.RegularPvp, ct);
+    public Task<SourceDocument<Dictionary<string, string?>>> GetHideoutEnglishAsync(GameMode mode, CancellationToken ct = default) => Fetch<Dictionary<string, string?>>(mode, "hideout_en", ct);
 
-    private async Task<SourceDocument<T>> Fetch<T>(string dataset, CancellationToken cancellationToken)
+    private async Task<SourceDocument<T>> Fetch<T>(GameMode mode, string dataset, CancellationToken cancellationToken)
     {
-        var endpoint = "regular/" + dataset;
+        var sourceMode = mode.ToSourceValue();
+        var endpoint = sourceMode + "/" + dataset;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(options.Timeout);
         try
@@ -87,7 +100,7 @@ public sealed class TarkovJsonClient
                     deadline.Token.ThrowIfCancellationRequested();
                     var payload = SourceJson.Parse<T>(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length)), endpoint);
                     deadline.Token.ThrowIfCancellationRequested();
-                    return new("regular", payload)
+                    return new(sourceMode, payload)
                     {
                         Capture = new(new Uri(http.BaseAddress!, endpoint).AbsoluteUri,
                             System.Text.Encoding.UTF8.GetString(bytes.GetBuffer(), 0, checked((int)bytes.Length)), DateTimeOffset.UtcNow)

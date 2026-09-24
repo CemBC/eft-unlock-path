@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiClientError, searchItems } from '../api/client'
 import { errorMessage } from '../api/errorMessage'
-import type { ItemSearchEntry } from '../api/types'
+import type { GameMode, ItemSearchEntry } from '../api/types'
 import { SearchResults } from './SearchResults'
 
-type ItemSearchProps = { onSelect: (item: ItemSearchEntry) => void }
+type ItemSearchProps = { gameMode?: GameMode; onSelect: (item: ItemSearchEntry) => void }
 
 function categoryLabel(value: string): string {
   return value.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').replace(/^./, (letter) => letter.toUpperCase())
 }
 
-export function ItemSearch({ onSelect }: ItemSearchProps) {
+export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [categories, setCategories] = useState<string[]>([])
@@ -38,7 +38,7 @@ export function ItemSearch({ onSelect }: ItemSearchProps) {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => {
       setLoading(true); setError(null)
-      void searchItems(search, controller.signal, category).then((result) => {
+      void searchItems(search, controller.signal, category, gameMode).then((result) => {
         if (controller.signal.aborted) return
         setItems(result.items)
         if (result.categories) setCategories(result.categories)
@@ -50,7 +50,7 @@ export function ItemSearch({ onSelect }: ItemSearchProps) {
       }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
     }, 250)
     return () => { window.clearTimeout(timeout); controller.abort() }
-  }, [query, category, retry])
+  }, [query, category, gameMode, retry])
 
   function handleSearchKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && items?.length && open) {

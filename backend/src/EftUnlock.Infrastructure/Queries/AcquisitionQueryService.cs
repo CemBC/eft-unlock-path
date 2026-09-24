@@ -7,19 +7,21 @@ namespace EftUnlock.Infrastructure.Queries;
 
 public sealed class AcquisitionQueryService(UnlockDbContext db)
 {
-    private const string Mode = "regular";
+    public Task<AcquisitionMethodsResponse?> GetAsync(long itemId, CancellationToken ct) =>
+        GetAsync(GameMode.RegularPvp, itemId, ct);
 
-    public async Task<AcquisitionMethodsResponse?> GetAsync(long itemId, CancellationToken ct)
+    public async Task<AcquisitionMethodsResponse?> GetAsync(GameMode gameMode, long itemId, CancellationToken ct)
     {
+        var mode = gameMode.ToSourceValue();
         // The item, methods, and owned requirements must come from one committed sync snapshot.
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == Mode && x.Id == itemId)
+        var item = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Id == itemId)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
             .SingleOrDefaultAsync(ct);
         if (item is null) return null;
 
         var offers = await db.TraderOffers.AsNoTracking()
-            .Where(x => x.GameMode == Mode && (x.OfferedItemId == itemId ||
+            .Where(x => x.GameMode == mode && (x.OfferedItemId == itemId ||
                 db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)))
             .Select(x => new
             {
@@ -43,7 +45,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             }).ToArrayAsync(ct);
 
         var crafts = await db.Crafts.AsNoTracking()
-            .Where(x => x.GameMode == Mode && x.OutputItemId == itemId)
+            .Where(x => x.GameMode == mode && x.OutputItemId == itemId)
             .OrderBy(x => EF.Functions.Collate(x.ExternalCraftId, "C"))
             .Select(x => new
             {
@@ -63,7 +65,7 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             }).ToArrayAsync(ct);
 
         var rewards = await db.TaskItemRewards.AsNoTracking()
-            .Where(x => x.GameMode == Mode && x.ItemId == itemId)
+            .Where(x => x.GameMode == mode && x.ItemId == itemId)
             .Select(x => new
             {
                 x.Id, x.RewardState, x.Quantity,

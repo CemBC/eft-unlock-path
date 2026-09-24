@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using EftUnlock.Infrastructure.Upstream;
+using EftUnlock.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -10,6 +11,24 @@ namespace EftUnlock.Api.Tests;
 
 public sealed class TarkovJsonClientTests
 {
+    [Theory]
+    [InlineData(GameMode.RegularPvp, "regular")]
+    [InlineData(GameMode.SeasonalPvp, "pvp-season")]
+    [InlineData(GameMode.Pve, "pve")]
+    public async Task FetchesTheRequestedCanonicalMode(GameMode mode, string sourceValue)
+    {
+        using var http = new HttpClient(new Handler((request, _) =>
+        {
+            Assert.Equal($"/{sourceValue}/items_en", request.RequestUri!.AbsolutePath);
+            return Task.FromResult(Ok("items-en.json"));
+        }));
+
+        var result = await Client(http).GetItemsEnglishAsync(mode);
+
+        Assert.Equal(sourceValue, result.GameMode);
+        Assert.EndsWith($"/{sourceValue}/items_en", result.Capture!.Endpoint, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task TwelveMethodsUseConfiguredBaseAndRegularPathsWithRealFixtureShapes()
     {

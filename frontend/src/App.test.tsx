@@ -2,16 +2,16 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry } from './api/types'
-import { getAcquisitionMethods, getAcquisitionPath, searchItems } from './api/client'
+import { getAcquisitionMethods, getAcquisitionPath, getModeAvailability, resolveItem, searchItems } from './api/client'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
-  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn() }
+  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn(), getModeAvailability: vi.fn(), resolveItem: vi.fn() }
 })
 vi.mock('./components/AcquisitionGraph', () => ({ AcquisitionGraph: ({ result }: { result: AcquisitionPathResponse }) => <div data-testid="acquisition-graph" data-method-id={result.acquisitionMethod.id}>Graph rendered</div> }))
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
-beforeEach(() => vi.useFakeTimers())
+beforeEach(() => { vi.useFakeTimers(); vi.mocked(getModeAvailability).mockResolvedValue(true) })
 
 const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: '.300 Blackout AP', shortName: 'AP', iconUrl: null, acquisitionMethodCount: 2, questPathCount: 1, questGatedUnlockCount: 0 }
 const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'Trader-only item', shortName: null, iconUrl: null, acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
@@ -78,10 +78,34 @@ describe('generalized acquisition flow', () => {
     expect(screen.getByRole('button', { name: 'About the data' })).toBeDefined()
   })
 
-  it('states the supported game mode and disables unsupported PvE', () => {
+  it('renders all supported modes and defaults to regular PvP', async () => {
     render(<App />)
-    expect(screen.getByText('Regular PvP').getAttribute('aria-current')).toBe('true')
-    expect((screen.getByRole('button', { name: 'PvE unavailable' }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByRole('button', { name: 'PvP' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Seasonal PvP' }).getAttribute('aria-pressed')).toBe('false')
+    expect((screen.getByRole('button', { name: 'PvE' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('disables a mode whose persisted dataset is not ready', async () => {
+    vi.mocked(getModeAvailability).mockImplementation(async (mode) => mode !== 'pve')
+    render(<App />)
+    await act(async () => { await Promise.resolve() })
+    const unavailable = screen.getByRole('button', { name: 'PvE unavailable' }) as HTMLButtonElement
+    expect(unavailable.disabled).toBe(true)
+    expect(unavailable.title).toBe('PvE data is unavailable')
+  })
+
+  it('resolves the selected Tarkov item in the new mode and clears stale acquisition data', async () => {
+    const pveItem = { ...itemA, id: '909', acquisitionMethodCount: 1, questPathCount: 0 }
+    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
+    vi.mocked(resolveItem).mockResolvedValue(pveItem)
+    render(<App />)
+    await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    await settle(screen.getByRole('button', { name: 'PvE' }))
+    expect(resolveItem).toHaveBeenCalledWith(itemA.tarkovId, 'pve', expect.any(AbortSignal))
+    expect(screen.getByRole('button', { name: 'PvE' }).getAttribute('aria-pressed')).toBe('true')
+    expect(getAcquisitionMethods).toHaveBeenLastCalledWith(pveItem.id, expect.any(AbortSignal), 'pve')
   })
 
   it('shows generalized search counts and supports keyboard selection', async () => {
@@ -94,7 +118,7 @@ describe('generalized acquisition flow', () => {
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Item name' }), { key: 'ArrowDown' })
     expect(document.activeElement).toBe(first)
     await act(async () => { fireEvent.keyDown(first, { key: 'Enter' }); await Promise.resolve() })
-    expect(getAcquisitionMethods).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal))
+    expect(getAcquisitionMethods).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal), 'regular')
     await flushSearch()
     expect(searchItems).toHaveBeenCalledTimes(1)
   })
@@ -105,7 +129,7 @@ describe('generalized acquisition flow', () => {
     vi.mocked(getAcquisitionPath).mockResolvedValue(graph(sale))
     render(<App />)
     await search('blackout'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
-    expect(getAcquisitionPath).toHaveBeenCalledWith(itemA.id, sale.id, expect.any(AbortSignal))
+    expect(getAcquisitionPath).toHaveBeenCalledWith(itemA.id, sale.id, expect.any(AbortSignal), 'regular')
     expect(screen.getByTestId('acquisition-graph').getAttribute('data-method-id')).toBe(sale.id)
     expect(screen.getAllByText(/1000 ₽/).length).toBeGreaterThan(0)
   })

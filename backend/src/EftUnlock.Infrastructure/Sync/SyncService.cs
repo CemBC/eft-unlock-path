@@ -21,9 +21,13 @@ public sealed record SyncOutcome(long SyncRunId, string Status);
 
 public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOptions<SyncOptions> options, ILogger<SyncService> logger)
 {
-    public async Task<SyncOutcome> RunAsync(CancellationToken cancellationToken = default)
+    public Task<SyncOutcome> RunAsync(CancellationToken cancellationToken = default) =>
+        RunAsync(GameMode.RegularPvp, cancellationToken);
+
+    public async Task<SyncOutcome> RunAsync(GameMode gameMode, CancellationToken cancellationToken = default)
     {
-        var run = new SyncRun { StartedAt = DateTimeOffset.UtcNow, Status = "Running" };
+        var mode = gameMode.ToSourceValue();
+        var run = new SyncRun { GameMode = mode, StartedAt = DateTimeOffset.UtcNow, Status = "Running" };
         // Dedicated scoped context: never share this instance with concurrent requests.
         await db.Database.OpenConnectionAsync(cancellationToken);
         var locked = false;
@@ -34,13 +38,13 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
             locked = true;
             db.Add(run);
             await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Sync {SyncRunId} started", run.Id);
-            var sources = new ImportSources(await client.GetTasksAsync(cancellationToken), await client.GetTasksEnglishAsync(cancellationToken),
-                await client.GetItemsAsync(cancellationToken), await client.GetItemsEnglishAsync(cancellationToken),
-                await client.GetTradersAsync(cancellationToken), await client.GetTradersEnglishAsync(cancellationToken), await client.GetBartersAsync(cancellationToken),
-                await client.GetCraftsAsync(cancellationToken), await client.GetHideoutAsync(cancellationToken), await client.GetHideoutEnglishAsync(cancellationToken));
-            var maps = await client.GetMapsAsync(cancellationToken);
-            var mapsEnglish = await client.GetMapsEnglishAsync(cancellationToken);
+            logger.LogInformation("Sync {SyncRunId} for {GameMode} started", run.Id, mode);
+            var sources = new ImportSources(await client.GetTasksAsync(gameMode, cancellationToken), await client.GetTasksEnglishAsync(gameMode, cancellationToken),
+                await client.GetItemsAsync(gameMode, cancellationToken), await client.GetItemsEnglishAsync(gameMode, cancellationToken),
+                await client.GetTradersAsync(gameMode, cancellationToken), await client.GetTradersEnglishAsync(gameMode, cancellationToken), await client.GetBartersAsync(gameMode, cancellationToken),
+                await client.GetCraftsAsync(gameMode, cancellationToken), await client.GetHideoutAsync(gameMode, cancellationToken), await client.GetHideoutEnglishAsync(gameMode, cancellationToken));
+            var maps = await client.GetMapsAsync(gameMode, cancellationToken);
+            var mapsEnglish = await client.GetMapsEnglishAsync(gameMode, cancellationToken);
             ValidateMaps(maps, mapsEnglish);
             var result = ImportMapper.Map(sources);
             var data = SyncCandidate.Prepare(result);
@@ -55,18 +59,18 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
             SourceCapture[] captures = [sources.Tasks.Capture!, sources.TasksEnglish.Capture!, sources.Items.Capture!, sources.ItemsEnglish.Capture!,
                 sources.Traders.Capture!, sources.TradersEnglish.Capture!, sources.Barters.Capture!, sources.Crafts.Capture!, sources.Hideout.Capture!, sources.HideoutEnglish.Capture!, maps.Capture!, mapsEnglish.Capture!];
             if (captures.Any(x => x is null)) throw new InvalidDataException("Missing source capture provenance.");
-            var snapshots = captures.Select(x => new SourceSnapshot { Endpoint = x.Endpoint, Payload = x.Payload,
+            var snapshots = captures.Select(x => new SourceSnapshot { GameMode = mode, Endpoint = x.Endpoint, Payload = x.Payload,
                 Hash = SyncCandidate.CanonicalHash(x.Payload), FetchedAt = x.FetchedAt,
                 Locale = new Uri(x.Endpoint).AbsolutePath.EndsWith("_en", StringComparison.Ordinal) ? "en" : null }).ToArray();
             // Version prefix ensures a future mapping-policy change can force re-import.
-            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 5, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
+            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 6, GameMode = mode, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
             foreach (var group in result.Data!.TraderOffers.Where(x => x.MoneyKey is not null).GroupBy(x => x.MoneyKey).Where(x => x.Count() > 1))
                 logger.LogWarning("Retaining ambiguous money-sale group {Key} with {Count} rows for ownership-set replacement", group.Key, group.Count());
             // Persist only diagnostic codes/counts; arbitrary upstream values and exception messages may contain secrets.
             var diagnostics = string.Join(",", result.Diagnostics.GroupBy(x => x.Code).Select(x => $"{x.Key}:{x.Count()}"));
             await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
             {
-                var previousHash = await db.SyncRuns.Where(x => x.Status == "Succeeded" || x.Status == "Unchanged")
+                var previousHash = await db.SyncRuns.Where(x => x.GameMode == mode && (x.Status == "Succeeded" || x.Status == "Unchanged"))
                     .OrderByDescending(x => x.Id).Select(x => x.SourceHash).FirstOrDefaultAsync(cancellationToken);
                 var unchanged = previousHash == run.SourceHash;
                 if (!unchanged) await ImportReconciler.ApplyAsync(db, data, cancellationToken);
@@ -77,8 +81,8 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
-            logger.LogInformation("Sync {SyncRunId} finished {Status}: {Items} items, {Tasks} tasks, {Sales} sales, {Barters} barters, {Crafts} crafts, {Rewards} rewards, {Objectives} objectives",
-                run.Id, run.Status, data.Items.Count, data.Tasks.Count,
+            logger.LogInformation("Sync {SyncRunId} for {GameMode} finished {Status}: {Items} items, {Tasks} tasks, {Sales} sales, {Barters} barters, {Crafts} crafts, {Rewards} rewards, {Objectives} objectives",
+                run.Id, mode, run.Status, data.Items.Count, data.Tasks.Count,
                 data.TraderOffers.Count(x => x.SourceType == ImportOfferType.MoneySale), data.TraderOffers.Count(x => x.SourceType == ImportOfferType.Barter),
                 data.Crafts.Count, data.TaskItemRewards.Count, data.TaskObjectives.Count);
             return new(run.Id, run.Status);
@@ -114,7 +118,8 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
 
     private static void ValidateMaps(SourceDocument<MapsSource> maps, SourceDocument<Dictionary<string, string?>> english)
     {
-        if (maps.GameMode != "regular" || english.GameMode != "regular" ||
+        if (!GameModes.TryParse(maps.GameMode, out var parsedMode) || parsedMode.ToSourceValue() != maps.GameMode ||
+            english.GameMode != maps.GameMode ||
             maps.Envelope.Data.Maps is null || maps.Envelope.Data.Mobs is null || english.Envelope.Data is null ||
             maps.Envelope.Translations is null ||
             !maps.Envelope.Translations.Contains("$.data.maps.*.name", StringComparer.Ordinal) ||
