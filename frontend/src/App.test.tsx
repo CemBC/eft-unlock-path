@@ -78,6 +78,42 @@ describe('generalized acquisition flow', () => {
     expect(screen.getByRole('button', { name: 'About the data' })).toBeDefined()
   })
 
+  it('opens the report issue dialog with a safe GitHub link and restores focus after closing', () => {
+    render(<App />)
+    const trigger = screen.getByRole('button', { name: 'Report an issue' })
+    expect(trigger.querySelector('svg')).not.toBeNull()
+    trigger.focus()
+    fireEvent.click(trigger)
+
+    const dialog = screen.getByRole('dialog', { name: 'Found a bug or issue?' })
+    expect(dialog.textContent).toContain('If you encounter incorrect data, a broken acquisition path, a UI problem, or any other issue, please open a GitHub issue so it can be tracked and fixed.')
+    const link = screen.getByRole('link', { name: 'Open GitHub Issue' })
+    expect(link.getAttribute('href')).toBe('https://github.com/CemBC/eft-unlock-path/issues/new')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')?.split(' ')).toEqual(['noopener', 'noreferrer'])
+
+    const iconClose = screen.getByRole('button', { name: 'Close report issue dialog' })
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(document.activeElement).toBe(iconClose)
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(close)
+    fireEvent.keyDown(document, { key: 'Tab' })
+    expect(document.activeElement).toBe(iconClose)
+    fireEvent.click(close)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+
+    fireEvent.click(trigger)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+
+    fireEvent.click(trigger)
+    fireEvent.mouseDown(screen.getByRole('dialog').parentElement!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
   it('renders all supported modes and defaults to regular PvP', async () => {
     render(<App />)
     await act(async () => { await Promise.resolve() })
