@@ -25,6 +25,19 @@ public sealed class AdminSyncOptions
     public string Token { get; set; } = "";
 }
 
+public sealed class SchedulerOidcOptions
+{
+    public string Audience { get; set; } = "";
+    public string ServiceAccountEmail { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public bool IsValid() => Uri.TryCreate(Audience, UriKind.Absolute, out var audience)
+        && audience.Scheme == Uri.UriSchemeHttps && audience.UserInfo.Length == 0
+        && audience.Query.Length == 0 && audience.Fragment.Length == 0
+        && audience.AbsolutePath == "/api/internal/scheduled-sync"
+        && ServiceAccountEmail.EndsWith(".iam.gserviceaccount.com", StringComparison.Ordinal)
+        && Subject.Length > 0 && Subject.All(char.IsAsciiDigit);
+}
+
 public sealed class ApiRateLimitOptions
 {
     public int PublicPermitLimit { get; set; } = 120;
@@ -57,6 +70,8 @@ public static class ProductionConfiguration
         var admin = app.Configuration.GetSection("AdminSync").Get<AdminSyncOptions>() ?? new();
         if (!admin.Enabled) missing.Add("AdminSync:Enabled");
         if (admin.Token.Length < 32) missing.Add("AdminSync:Token (minimum 32 characters)");
+        var scheduler = app.Configuration.GetSection("SchedulerOidc").Get<SchedulerOidcOptions>() ?? new();
+        if (!scheduler.IsValid()) missing.Add("SchedulerOidc:Audience, ServiceAccountEmail, Subject");
         if (app.Configuration["TarkovJson:BaseUrl"]?.TrimEnd('/') != "https://json.tarkov.dev")
             missing.Add("TarkovJson:BaseUrl (must be https://json.tarkov.dev)");
         if (missing.Count > 0)

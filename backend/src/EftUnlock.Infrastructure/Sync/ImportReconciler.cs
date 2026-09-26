@@ -63,11 +63,13 @@ internal static class ImportReconciler
         Reconcile(db, await db.TaskDialogueRequirementTraders.Where(x => x.DialogueRequirement.Task.GameMode == mode).ToListAsync(ct),
             data.TaskDialogueRequirementTraders.Select(x => new TaskDialogueRequirementTrader { DialogueRequirementId = dialogues[new { TaskId = tasks[x.TaskId].Id, x.SourceConditionId }].Id, TraderId = traders[x.TraderId].Id }),
             x => (x.DialogueRequirementId, x.TraderId));
-        var oldOffers = await db.TraderOffers.Where(x => x.GameMode == mode).ToListAsync(ct);
-        db.RemoveRange(await db.TraderOfferCosts.Where(x => x.TraderOffer.GameMode == mode).ToListAsync(ct));
-        db.RemoveRange(oldOffers.Where(x => x.SourceType == OfferSourceType.MoneySale));
+        var oldBarters = await db.TraderOffers.Where(x => x.GameMode == mode && x.SourceType == OfferSourceType.Barter).ToListAsync(ct);
+        // These owned sets have no stable child/sale identity. Delete them inside the caller's
+        // transaction before adding replacements, avoiding a large mixed EF delete/insert graph.
+        await db.TraderOfferCosts.Where(x => x.TraderOffer.GameMode == mode).ExecuteDeleteAsync(ct);
+        await db.TraderOffers.Where(x => x.GameMode == mode && x.SourceType == OfferSourceType.MoneySale).ExecuteDeleteAsync(ct);
         var incomingBarters = data.TraderOffers.Where(x => x.SourceType == ImportOfferType.Barter).Select(x => Offer(x, mode, items, traders, tasks));
-        Reconcile(db, oldOffers.Where(x => x.SourceType == OfferSourceType.Barter).ToList(), incomingBarters,
+        Reconcile(db, oldBarters, incomingBarters,
             x => (x.GameMode, x.ExternalOfferId!));
         foreach (var x in data.TraderOffers.Where(x => x.SourceType == ImportOfferType.MoneySale)
             .OrderBy(x => x.OfferedItemId, StringComparer.Ordinal).ThenBy(x => x.TraderId, StringComparer.Ordinal)

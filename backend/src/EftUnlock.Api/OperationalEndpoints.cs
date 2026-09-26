@@ -64,6 +64,28 @@ public static class OperationalEndpoints
             .Produces<PublicApiProblem>(413, "application/problem+json")
             .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(500, "application/problem+json")
             .Produces<PublicApiProblem>(503, "application/problem+json");
+
+        app.MapPost("/api/internal/scheduled-sync", async (string? gameMode, HttpRequest request,
+            SchedulerOidcAuthenticator authenticator, SchedulerSyncRateLimiter limiter,
+            ISyncExecutionCoordinator coordinator, CancellationToken ct) =>
+        {
+            if (!await authenticator.IsAuthorizedAsync(request.Headers.Authorization.ToString()))
+                return ApiErrors.Problem(401, "scheduler_unauthorized", "Scheduler authorization failed");
+            if (request.Query["gameMode"].Count != 1 || !GameModes.TryParse(gameMode, out var parsedMode))
+                return ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");
+            using var permit = limiter.TryAcquire();
+            if (!permit.IsAcquired) return ApiErrors.Problem(429, "rate_limit_exceeded", "Too many scheduled requests");
+            var outcome = await coordinator.TryRunAsync(parsedMode, "scheduled", ct);
+            if (outcome is null) return ApiErrors.Problem(409, "sync_already_running", "A synchronization is already running");
+            if (outcome.Status == "Failed") return ApiErrors.Problem(503, "sync_failed", "Synchronization failed");
+            return Results.Ok(new AdminSyncResponse(outcome.SyncRunId.ToString(CultureInfo.InvariantCulture), outcome.Status, parsedMode.ToSourceValue()));
+        }).WithName("TriggerScheduledSync").WithTags("Internal").ExcludeFromDescription()
+            .WithSummary("Run one synchronization with a verified Scheduler identity")
+            .Produces<AdminSyncResponse>().Produces<PublicApiProblem>(400, "application/problem+json")
+            .Produces<PublicApiProblem>(401, "application/problem+json")
+            .Produces<PublicApiProblem>(409, "application/problem+json")
+            .Produces<PublicApiProblem>(429, "application/problem+json")
+            .Produces<PublicApiProblem>(503, "application/problem+json");
     }
 
     private static bool TokenMatches(string? supplied, string expected)

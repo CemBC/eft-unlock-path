@@ -30,6 +30,12 @@ builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSec
 builder.Services.AddOptions<SyncScheduleOptions>().Bind(builder.Configuration.GetSection("SyncSchedule"))
     .Validate(x => x.IsValid(), "Invalid SyncSchedule configuration.").ValidateOnStart();
 builder.Services.AddOptions<AdminSyncOptions>().Bind(builder.Configuration.GetSection("AdminSync"));
+builder.Services.AddOptions<SchedulerOidcOptions>().Bind(builder.Configuration.GetSection("SchedulerOidc"))
+    .Validate(x => !builder.Environment.IsProduction() || x.IsValid(), "Invalid SchedulerOidc configuration.").ValidateOnStart();
+builder.Services.AddSingleton<IGoogleSchedulerTokenVerifier, GoogleSchedulerTokenVerifier>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<SchedulerOidcAuthenticator>();
+builder.Services.AddSingleton<SchedulerSyncRateLimiter>();
 builder.Services.AddScoped<EftUnlock.Infrastructure.Sync.SyncService>();
 builder.Services.AddSingleton<ISyncExecutionCoordinator, SyncExecutionCoordinator>();
 builder.Services.AddHostedService<ScheduledSyncService>();
@@ -79,7 +85,9 @@ app.Use(async (context, next) =>
         await ApiErrors.Problem(413, "request_body_not_allowed", "This endpoint does not accept a request body").ExecuteAsync(context);
         return;
     }
-    if (HttpMethods.IsPost(context.Request.Method) && context.Request.Path.Equals("/api/admin/sync", StringComparison.OrdinalIgnoreCase))
+    if (HttpMethods.IsPost(context.Request.Method) &&
+        (context.Request.Path.Equals("/api/admin/sync", StringComparison.OrdinalIgnoreCase) ||
+         context.Request.Path.Equals("/api/internal/scheduled-sync", StringComparison.OrdinalIgnoreCase)))
     {
         var bodyLimit = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = 0;

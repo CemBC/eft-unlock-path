@@ -99,6 +99,9 @@ public sealed class ApiContractTests
                 ["AllowedHosts"] = "localhost",
                 ["AdminSync:Enabled"] = "true",
                 ["AdminSync:Token"] = "test-token-with-at-least-32-characters",
+                ["SchedulerOidc:Audience"] = "https://api.eftunlockpath.com/api/internal/scheduled-sync",
+                ["SchedulerOidc:ServiceAccountEmail"] = "test-scheduler@example.iam.gserviceaccount.com",
+                ["SchedulerOidc:Subject"] = "123456789012345678901",
                 ["SyncSchedule:Enabled"] = "false",
                 ["Proxy:RedirectHttps"] = "false"
             }));
