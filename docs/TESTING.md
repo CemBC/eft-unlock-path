@@ -179,6 +179,18 @@ Without the variable the test is explicitly skipped. Offline candidate/hash test
 remain active. A trigger rejects snapshot insertion after domain changes to prove
 transaction rollback; fresh contexts compare all domain rows including IDs.
 
+For full-size repeat-reconciliation memory validation, also set
+`EFT_SYNC_TEST_FULL_FIXTURE_DIR` to a local directory containing the twelve
+`regular` source responses (`tasks.json`, `tasks_en.json`, `items.json`,
+`items_en.json`, `traders.json`, `traders_en.json`, `barters.json`, `crafts.json`,
+`hideout.json`, `hideout_en.json`, `maps.json`, `maps_en.json`). Run
+`RepeatSyncMemoryTests` against the same local-only PostgreSQL role. The test
+imports once, changes a money-sale price, and performs two populated repeat
+imports. It records EF change counts and process memory, verifies stable barter
+IDs and related row counts, and asserts that offer replacement does not stage
+tracked offer/cost deletions. The full source capture is intentionally not
+committed; this stress test is reported as skipped when either setting is absent.
+
 ## Phase 5 public query tests
 
 `ItemEndpointTests` uses the same `EFT_SYNC_TEST_POSTGRES` local-only convention.

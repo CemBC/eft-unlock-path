@@ -17,6 +17,10 @@ are present:
 - `AllowedHosts`: deployed API host names separated by semicolons.
 - `AdminSync__Enabled=true`.
 - `AdminSync__Token`: random secret of at least 32 characters.
+- `SchedulerOidc__Audience`: exact HTTPS audience for the dedicated endpoint,
+  without a query string (`https://api.eftunlockpath.com/api/internal/scheduled-sync`).
+- `SchedulerOidc__ServiceAccountEmail`: dedicated Scheduler OIDC identity.
+- `SchedulerOidc__Subject`: immutable numeric unique ID of that service account.
 
 Set `Cors__AllowedOrigins__0` (and subsequent indexes) only when the frontend is
 on another origin. Origins must be explicit HTTP(S) origins. Same-origin
@@ -74,10 +78,14 @@ is required; do not improvise a down migration after destructive schema changes.
 
 ## Synchronization and empty databases
 
-Production defaults enable a sync after a 30-second initial delay and then every
-24 hours. The hosted service does not delay application startup. It passes the
-shutdown cancellation token through the existing sync pipeline. An in-process
-semaphore rejects overlapping triggers, while PostgreSQL advisory lock
+Cloud Run sets `SyncSchedule__Enabled=false`; Cloud Scheduler invokes the
+dedicated `POST /api/internal/scheduled-sync?gameMode=...` route instead. The
+route validates Google's signature and expiry, the exact issuer and audience,
+and the dedicated service account email and subject. It does not accept the
+manual admin token. After authentication it allows six requests per 15 minutes
+per application instance, independently of the manual route's client-IP limit.
+The three daily jobs are scheduled six minutes apart, with no automatic retries.
+The in-process semaphore rejects overlapping triggers, while PostgreSQL advisory lock
 `741904031` serializes writers across application instances. Domain replacement
 and successful metadata remain transactional, so failure leaves last-known-good
 public data readable.
