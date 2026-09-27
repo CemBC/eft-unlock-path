@@ -190,6 +190,62 @@ public sealed class ProductionHardeningTests
     }
 
     [Fact]
+    public async Task TrustedLoadBalancerSuffixPartitionsClientsAndIgnoresSpoofedPrefixes()
+    {
+        await using var app = TrustedProductionApp();
+        using var http = app.CreateClient();
+        async Task<HttpStatusCode> Send(string host, string chain)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"http://{host}/api/items?gameMode=invalid");
+            request.Headers.Add("X-Forwarded-For", chain);
+            using var response = await http.SendAsync(request);
+            return response.StatusCode;
+        }
+
+        for (var i = 0; i < 10; i++)
+            Assert.Equal(HttpStatusCode.BadRequest, await Send("api.example.test", $"192.0.2.{i + 1}, 203.0.113.1, 198.51.100.10"));
+        Assert.Equal(HttpStatusCode.TooManyRequests,
+            await Send("api.example.test", "192.0.2.200, 203.0.113.1, 198.51.100.10"));
+        Assert.Equal(HttpStatusCode.BadRequest, await Send("api.example.test", "203.0.113.2, 198.51.100.10"));
+
+        // A forged forwarding-rule address outside the verified rightmost pair cannot
+        // choose a client partition. A direct run.app host cannot use the pair either.
+        for (var i = 0; i < 10; i++)
+            Assert.Equal(HttpStatusCode.BadRequest,
+                await Send("api.example.test", $"192.0.2.{i + 1}, 198.51.100.10, 203.0.113.3"));
+        Assert.Equal(HttpStatusCode.TooManyRequests,
+            await Send("api.example.test", "192.0.2.250, 198.51.100.10, 203.0.113.3"));
+        Assert.Equal(HttpStatusCode.TooManyRequests,
+            await Send("api-direct.run.app", "203.0.113.4, 198.51.100.10"));
+    }
+
+    [Fact]
+    public async Task TrustedIdentityPreservesProductionSecurityBehavior()
+    {
+        await using var app = TrustedProductionApp();
+        using var http = app.CreateClient();
+        using var live = await http.GetAsync("http://api.example.test/health/live");
+        Assert.Equal(HttpStatusCode.OK, live.StatusCode);
+        Assert.Equal("max-age=31536000", Assert.Single(live.Headers.GetValues("Strict-Transport-Security")));
+
+        using var allowed = new HttpRequestMessage(HttpMethod.Get, "http://api.example.test/health/live");
+        allowed.Headers.Add("Origin", "https://frontend.example.test");
+        using var allowedResponse = await http.SendAsync(allowed);
+        Assert.Equal("https://frontend.example.test", Assert.Single(allowedResponse.Headers.GetValues("Access-Control-Allow-Origin")));
+        using var disallowed = new HttpRequestMessage(HttpMethod.Get, "http://api.example.test/health/live");
+        disallowed.Headers.Add("Origin", "https://unknown.example.test");
+        using var disallowedResponse = await http.SendAsync(disallowed);
+        Assert.False(disallowedResponse.Headers.Contains("Access-Control-Allow-Origin"));
+
+        using var wrongHost = await http.GetAsync("http://unknown.example.test/health/live");
+        Assert.Equal(HttpStatusCode.BadRequest, wrongHost.StatusCode);
+        using var admin = await http.PostAsync("http://api.example.test/api/admin/sync", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, admin.StatusCode);
+        using var scheduled = await http.PostAsync("http://api.example.test/api/internal/scheduled-sync", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, scheduled.StatusCode);
+    }
+
+    [Fact]
     public async Task AdminSyncHasDedicatedLimitAndRejectsBodies()
     {
         var coordinator = new FakeCoordinator { Outcome = new SyncOutcome(7, "Succeeded") };
@@ -305,6 +361,26 @@ public sealed class ProductionHardeningTests
                 config.AddInMemoryCollection(values);
             });
             if (partitionByTestIp) builder.ConfigureServices(services => services.AddTransient<IStartupFilter, TestClientIpFilter>());
+        });
+
+    private static WebApplicationFactory<Program> TrustedProductionApp() =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Database=unused;Username=offline",
+                ["AllowedHosts"] = "api.example.test;api-direct.run.app",
+                ["AdminSync:Enabled"] = "true", ["AdminSync:Token"] = Token,
+                ["SchedulerOidc:Audience"] = "https://api.example.test/api/internal/scheduled-sync",
+                ["SchedulerOidc:ServiceAccountEmail"] = "scheduler@test.iam.gserviceaccount.com",
+                ["SchedulerOidc:Subject"] = "123456789",
+                ["Cors:AllowedOrigins:0"] = "https://frontend.example.test",
+                ["TrustedClientIdentity:Host"] = "api.example.test",
+                ["TrustedClientIdentity:ForwardingRuleIp"] = "198.51.100.10",
+                ["RateLimits:PublicPermitLimit"] = "10",
+                ["TarkovJson:BaseUrl"] = "https://json.tarkov.dev/"
+            }));
         });
 
     // Test-host only: set the actual connection IP before production middleware runs.

@@ -27,6 +27,10 @@ public static class PublicApiConfiguration
         builder.Services.AddRateLimiter(options =>
         {
             var limits = builder.Configuration.GetSection("RateLimits").Get<ApiRateLimitOptions>() ?? new();
+            var identityOptions = builder.Configuration.GetSection("TrustedClientIdentity").Get<TrustedClientIdentityOptions>() ?? new();
+            var identity = identityOptions.IsValid() ? new TrustedClientIdentity(identityOptions) : null;
+            if (builder.Environment.IsProduction() && identity is null)
+                throw new InvalidOperationException("TrustedClientIdentity requires an exact Host and forwarding-rule IP in production.");
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, token) =>
             {
@@ -38,13 +42,13 @@ public static class PublicApiConfiguration
                 }
             };
             options.AddPolicy(PublicRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                ClientKey(context),
+                ClientKey(context, identity),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.PublicPermitLimit, Window = limits.PublicWindow, QueueLimit = 0 }));
             options.AddPolicy(ExpensiveRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                ClientKey(context),
+                ClientKey(context, identity),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.ExpensivePermitLimit, Window = limits.ExpensiveWindow, QueueLimit = 0 }));
             options.AddPolicy(AdminRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
-                ClientKey(context),
+                ClientKey(context, identity),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminPermitLimit, Window = limits.AdminWindow, QueueLimit = 0 }));
         });
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -141,8 +145,9 @@ public static class PublicApiConfiguration
         });
     }
 
-    private static string ClientKey(HttpContext context)
+    private static string ClientKey(HttpContext context, TrustedClientIdentity? identity)
     {
+        if (identity is not null) return identity.PartitionKey(context);
         var address = context.Connection.RemoteIpAddress;
         return (address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4() : address)?.ToString() ?? "unknown";
     }

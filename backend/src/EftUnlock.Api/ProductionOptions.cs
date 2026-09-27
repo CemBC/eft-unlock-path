@@ -74,6 +74,8 @@ public static class ProductionConfiguration
         if (!scheduler.IsValid()) missing.Add("SchedulerOidc:Audience, ServiceAccountEmail, Subject");
         if (app.Configuration["TarkovJson:BaseUrl"]?.TrimEnd('/') != "https://json.tarkov.dev")
             missing.Add("TarkovJson:BaseUrl (must be https://json.tarkov.dev)");
+        if (!(app.Configuration.GetSection("TrustedClientIdentity").Get<TrustedClientIdentityOptions>() ?? new()).IsValid())
+            missing.Add("TrustedClientIdentity:Host, ForwardingRuleIp");
         if (missing.Count > 0)
             throw new InvalidOperationException("Production configuration is incomplete: " + string.Join(", ", missing) + ".");
     }
