@@ -112,6 +112,7 @@ public sealed class ProductionHardeningTests
         Assert.Equal("nosniff", Assert.Single(live.Headers.GetValues("X-Content-Type-Options")));
         Assert.Equal("no-referrer", Assert.Single(live.Headers.GetValues("Referrer-Policy")));
         Assert.Equal("DENY", Assert.Single(live.Headers.GetValues("X-Frame-Options")));
+        Assert.False(live.Headers.Contains("Strict-Transport-Security"));
         for (var i = 0; i < 10; i++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, "/api/items?gameMode=invalid");
@@ -124,6 +125,30 @@ public sealed class ProductionHardeningTests
         Assert.Contains("rate_limit_exceeded", await limited.Content.ReadAsStringAsync());
         Assert.True(int.Parse(Assert.Single(limited.Headers.GetValues("Retry-After"))) >= 1);
         Assert.Equal("Healthy", await http.GetStringAsync("/health/live"));
+    }
+
+    [Fact]
+    public async Task ProductionEmitsHstsBehindEdgeTlsOnAnInternalHttpRequest()
+    {
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Database=unused;Username=offline",
+                ["AllowedHosts"] = "localhost",
+                ["AdminSync:Enabled"] = "true",
+                ["AdminSync:Token"] = Token,
+                ["SchedulerOidc:Audience"] = "https://api.eftunlockpath.com/api/internal/scheduled-sync",
+                ["SchedulerOidc:ServiceAccountEmail"] = "scheduler@test.iam.gserviceaccount.com",
+                ["SchedulerOidc:Subject"] = "123456789",
+                ["TarkovJson:BaseUrl"] = "https://json.tarkov.dev/"
+            }));
+        });
+        using var http = app.CreateClient();
+        using var response = await http.GetAsync("http://localhost/health/live");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("max-age=31536000", Assert.Single(response.Headers.GetValues("Strict-Transport-Security")));
     }
 
     [Fact]

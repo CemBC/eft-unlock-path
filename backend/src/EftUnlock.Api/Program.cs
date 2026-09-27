@@ -65,11 +65,13 @@ app.Use(async (context, next) =>
         context.Response.Headers.XContentTypeOptions = "nosniff";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         context.Response.Headers.XFrameOptions = "DENY";
+        // Cloud Run receives HTTP after edge TLS termination, so Request.IsHttps is false.
+        if (app.Environment.IsProduction())
+            context.Response.Headers["Strict-Transport-Security"] = "max-age=31536000";
         return Task.CompletedTask;
     });
     await next();
 });
-if (app.Environment.IsProduction()) app.UseHsts();
 if (app.Configuration.GetValue<bool>("Proxy:RedirectHttps")) app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.Use(async (context, next) =>
