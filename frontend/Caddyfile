@@ -1,6 +1,16 @@
 :{$PORT} {
     encode zstd gzip
 
+    # Cloud Run terminates public TLS before forwarding HTTP to this container.
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://assets.tarkov.dev data:; font-src 'self' data:; connect-src 'self' https://api.eftunlockpath.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    }
+
     handle /health/live {
         respond "Healthy" 200
     }
