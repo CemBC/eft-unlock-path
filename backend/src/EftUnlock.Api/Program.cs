@@ -49,6 +49,7 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
 });
 builder.Services.AddScoped<ItemQueryService>();
 builder.Services.AddScoped<AcquisitionQueryService>();
+builder.Services.AddSingleton<ObjectiveReferenceCache>();
 builder.Services.AddScoped<AcquisitionGraphQueryService>();
 builder.Services.AddScoped<GraphQueryService>();
 

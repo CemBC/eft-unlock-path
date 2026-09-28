@@ -76,8 +76,8 @@ measured seconds: 214/214 requests succeeded, p95 2.97 s, p99 7.54 s, and no
 client errors. Search, method, map lookup, and readiness database commands
 slowed together; no pool or admission errors were logged. Sparse telemetry
 showed API CPU at most 15%, memory 14%, one instance, SQL CPU 35% in one
-sample, and at most 14 total SQL connections. This identifies a latency stop
-gate at 10 VUs but does not isolate its cause. No 25/50/75/100-VU stage was
+sample, and at most 14 total SQL connections. This identified a latency stop
+gate at 10 VUs; the subsequent correlated diagnostic isolated its cause. No 25/50/75/100-VU stage was
 run. The recreated generator produced 5.59–6.73 RPS in its partial 10-VU
 stages versus 8.84 RPS in the original full stage; do not treat these runs as
 a like-for-like capacity improvement comparison.
@@ -108,6 +108,51 @@ unchanged settings have no new recurring cost; test and image pushes incur
 ordinary one-time usage. A higher max with min zero would mainly raise burst
 cost, while an SQL tier upgrade would add fixed recurring cost. Current
 measurements do not satisfy the SQL upgrade gate.
+
+### 2026-09-28 long-tail root cause and fix
+
+Two temporary 10-VU diagnostic runs reproduced the tail (p95 2.15/2.76 s,
+p99 6.44/8.25 s). A 21.1 s acquisition-path request spent 20.9 s in EF
+commands and about 0.1 ms opening DB connections. Map-reference commands had
+p50 293 ms, p95 3.5 s, and max 19.0 s; search, methods, and readiness SQL
+also slowed in overlapping windows on both Cloud Run instances. Among 1,111
+observed DB opens, p99 was 67 ms and max 800 ms for physical opens; no pool
+exhaustion or connector EOF occurred. During 135 read-only `pg_stat_activity`
+samples, up to four map snapshot queries ran concurrently; one remained active
+for 18 s without a wait event or blocking PID. No lock wait appeared. API CPU,
+thread-pool queue, and GC pauses did not explain the stalls. The supported
+classification is PostgreSQL execution slowdown centered on repeated map/mob
+JSONB snapshot extraction, with shared DB contention affecting unrelated SQL.
+The samples do not prove CPU-credit exhaustion or a specific storage mechanism.
+
+The graph now checks the committed map and English-locale snapshot IDs per
+request and caches map/mob names per instance until either ID changes. A
+single load per version reads each selected snapshot by primary key. Keep the
+version check: it makes a sync on another instance visible without a process
+restart. A PostgreSQL integration test covers reuse and invalidation after a
+new locale snapshot. No index, pool, Cloud Run capacity, or SQL-tier setting
+changed. The temporary read-only rate-limit bypass, probe logging, secret,
+revision, and image were removed after validation.
+
+With the same 10-VU workload, 30 s warm-up and the full 120 s measured stage,
+1,050/1,050 requests returned 200 at 8.62 RPS: p50 144 ms, p95 190 ms,
+p99 251 ms, none over 1 s. Temporary server timing on both instances showed
+DB-open p99 0.02 ms, max 1.02 ms; no map-name load occurred during the measured
+window because each instance had warmed its versioned cache. No connector,
+pool, or application error appeared. This resolves the 10-VU latency gate;
+capacity escalation remains a separate controlled test.
+
+If the tail returns, correlate a short request ID and safe instance fingerprint
+across request start/end, connection open, and EF command start/end. Compare
+simultaneous search/method/path/readiness requests; inspect Npgsql pool
+metrics, Cloud SQL connector errors, `pg_stat_activity` state/wait events and
+blocking PIDs, API thread-pool queue/GC/CPU, and the map cache's snapshot
+version changes. Avoid full SQL parameters or client identifiers in logs.
+Remove temporary instrumentation after capture. To roll back this fix, deploy
+the previous verified clean backend image digest
+`sha256:a869957bbc6c259a8bcb547967b492bfdf7e2934879b7754ba30847a01ec410b`
+as a new revision with current restricted service settings, verify it at the
+custom domain, then move traffic; expect the 10-VU latency gate to recur.
 
 For a capacity retest, use the same single-source-IP Node HTTPS client with
 keep-alive, no retries, item search → acquisition methods → one acquisition
