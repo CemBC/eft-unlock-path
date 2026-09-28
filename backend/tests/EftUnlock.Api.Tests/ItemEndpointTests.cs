@@ -85,6 +85,50 @@ public sealed class ItemEndpointTests
     }
 
     [LocalPostgresFact]
+    public async Task SearchAcquisitionCountsStayInModeEvenForCrossModeRows()
+    {
+        await using var database = await QueryDatabase.Create();
+        await using (var db = database.Context())
+        {
+            var regular = new Item { TarkovId = "mode-count", Name = "Mode count target", UpdatedAt = DateTimeOffset.UtcNow };
+            var season = new Item { TarkovId = "mode-count", Name = "Mode count target", GameMode = "pvp-season", UpdatedAt = DateTimeOffset.UtcNow };
+            var pve = new Item { TarkovId = "mode-count", Name = "Mode count target", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow };
+            var currency = new Item { TarkovId = "mode-currency", Name = "Mode currency", UpdatedAt = DateTimeOffset.UtcNow };
+            var trader = new Trader { TarkovId = "mode-trader", Name = "Mode trader" };
+            var task = new QuestTask { TarkovId = "mode-task", Name = "Mode task", Trader = trader };
+            var station = new HideoutStation { TarkovId = "mode-station", Name = "Mode station" };
+            db.AddRange(regular, season, pve, currency, trader, task, station);
+            await db.SaveChangesAsync();
+            db.TraderOffers.AddRange(
+                new() { GameMode = "regular", SourceType = OfferSourceType.MoneySale, OfferedItem = regular, Trader = trader, CurrencyItem = currency },
+                new() { GameMode = "pvp-season", SourceType = OfferSourceType.Barter, ExternalOfferId = "mode-barter", OfferedItem = season, Trader = trader, TaskUnlock = task },
+                new() { GameMode = "pve", SourceType = OfferSourceType.Barter, ExternalOfferId = "cross-mode-barter", OfferedItem = regular, Trader = trader, TaskUnlock = task });
+            db.Crafts.AddRange(
+                new() { GameMode = "pve", ExternalCraftId = "mode-craft", OutputItem = pve, OutputQuantity = 1, HideoutStation = station, TaskUnlock = task },
+                new() { GameMode = "pve", ExternalCraftId = "cross-mode-craft", OutputItem = regular, OutputQuantity = 1, HideoutStation = station });
+            db.TaskItemRewards.AddRange(
+                new() { GameMode = "pvp-season", Task = task, Item = season, RewardState = TaskItemRewardState.Start, Quantity = 1 },
+                new() { GameMode = "pve", Task = task, Item = regular, RewardState = TaskItemRewardState.Finish, Quantity = 1 });
+            await db.SaveChangesAsync();
+        }
+        using var outage = new OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        foreach (var (mode, total, path, gated) in new[]
+                 {
+                     ("regular", 1, 0, 0), ("pvp-season", 2, 2, 1), ("pve", 1, 1, 0)
+                 })
+        {
+            var response = (await http.GetFromJsonAsync<ItemSearchResponse>(
+                $"/api/items?search=Mode%20count%20target&tarkovId=mode-count&gameMode={mode}"))!;
+            var item = Assert.Single(response.Items);
+            Assert.Equal((total, path, gated),
+                (item.AcquisitionMethodCount, item.QuestPathCount, item.QuestGatedUnlockCount));
+        }
+        Assert.Equal(0, outage.Calls);
+    }
+
+    [LocalPostgresFact]
     public async Task OptionsDiscloseGatesAndRemainReadableDuringUpstreamOutage()
     {
         await using var database = await QueryDatabase.Create();

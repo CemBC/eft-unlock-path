@@ -154,6 +154,59 @@ the previous verified clean backend image digest
 as a new revision with current restricted service settings, verify it at the
 custom domain, then move traffic; expect the 10-VU latency gate to recur.
 
+### 2026-09-28 search acquisition-count batching and 25-VU retest
+
+The correlated search-page projection counted trader offers, crafts, and task
+item rewards for every result item. A read-only plan on a 20-item page showed
+the 10.6k-row offer source scanned repeatedly. Search counts mean persisted
+method rows, including direct sales/barters, offers inherited by a base item
+from assembled presets, crafts, finish rewards, and start items. Quest-path
+counts include gated offers/crafts and all reward/start rows; the compatibility
+quest-gated count includes only direct gated offers. The search page now reads
+at most 50 item IDs, then runs three grouped page-bounded count commands
+(offers including preset inheritance, crafts, rewards) in a short repeatable-read
+transaction. PostgreSQL contract tests and production search-versus-method
+checks covered mixed methods, preset inheritance, and mode isolation. A
+read-only plan for 20 M4A1 items used one direct offer index scan and indexed
+preset/offer lookups, with 85 shared buffer hits and 1.21 ms execution outside
+load. It did not repeat full offer-table scans per result.
+
+The same single-source 25-VU search-to-methods-to-path workload had a 30 s
+warm-up and stopped at 87.5 measured seconds on sustained recent-window p95
+3.69 s and p99 5.06 s. All 1,566 requests returned 200; there were no 429s,
+5xx, or timeouts. Aggregate p50/p95/p99 were 132 ms/1.21 s/5.00 s at 17.90
+RPS. Search p95/p99 improved to 1.92 s/3.65 s from 4.53 s/10.95 s in the
+prior 25-VU diagnostic run. The three grouped search-count commands together
+had p50/p95/p99/max 6.4/256/997/1,974 ms across 522 searches, versus the
+former correlated command's 45.6/1,490/7,010/7,260 ms. This fixes the
+prominent count-query problem, but the full 120-second 25-VU gate did not pass.
+
+The new slowest measured class was acquisition-path task objective instruction
+extraction from `SourceSnapshots` (max 4.24 s); joined acquisition-offer reads
+reached 3.50 s. One API instance reached 10/10 busy Npgsql connections and
+seven pending pool requests (acquire p99 1.28 s, no timeout), while the other
+reached nine busy with no pending requests. Read-only PostgreSQL samples saw
+up to 20 app connections, 11 active, and 10 idle in transaction (up to 6.25 s).
+Active samples were predominantly without a wait event; no Lock, LWLock, or I/O
+wait was sampled. SQL CPU peaked at 49.7% in a minute sample; Cloud Run had
+two instances, no 5xx or admission error, and low pending latency. The peak
+25 client connections included one diagnostic sampler and system sessions;
+many were idle. This run does not prove db-f1-micro CPU-credit exhaustion or
+that SQL tier size is the intrinsic bottleneck. Keep max instances 2,
+concurrency 20, CPU 1, memory 1 GiB, Npgsql pool max 10, and db-f1-micro.
+
+The clean optimized API image is
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:e2b2bc8dc0598918228b1e117cc772adcae79cee2fe88200444f1100696864c9`,
+serving as revision `eft-unlock-api-00036-sp9` after the diagnostic revision and
+token were removed. If this code must be rolled back, deploy the previous
+verified clean image
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:71f09223c139959df7dcfd2e591134bf31a34b65a194a6d97bbd9d2b5a40e4ea`
+as a new revision with current restricted settings, test through the custom
+domain, then shift traffic. The next diagnostic task should isolate why the
+task-objective snapshot query and path transaction/connection lifetime expand
+under load. Do not advance to 50 VUs until a full 120-second 25-VU stage meets
+p95 <2 s, p99 <5 s, zero unexpected 5xx/timeouts, and no pool exhaustion.
+
 For a capacity retest, use the same single-source-IP Node HTTPS client with
 keep-alive, no retries, item search → acquisition methods → one acquisition
 path per journey, about 250–750 ms think time after light requests and 1–3 s
@@ -161,7 +214,8 @@ after a graph. The recreated client rotated five searches (`.338 Lapua Magnum
 FMJ`, `.300 Blackout AP`, `Ammunition case`, `AK-74M`, `Salewa`), selected the
 first result with methods, and alternated a quest-path method where present.
 Avoid frequent health polling and simultaneous calls to both graph APIs.
-Run 10, 25, 50, 75, then 100 VUs. Each stage has 30 s warm-up, 120 s measured,
+Progress through 10, 25, 50, 75, then 100 VUs only when each prior stage passes.
+Each stage has 30 s warm-up, 120 s measured,
 and at least 60 s cooldown. Wait for delayed Cloud Run and SQL telemetry.
 Use a temporary authenticated public-read bypass only when necessary to avoid
 the normal per-client rate limit; remove its code, image/revision, and secret
