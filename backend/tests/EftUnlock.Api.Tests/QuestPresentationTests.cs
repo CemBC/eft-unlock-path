@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Data.Common;
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.Queries;
 using EftUnlock.Infrastructure.Sync;
 using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -258,7 +260,8 @@ public sealed class QuestPresentationTests
         Assert.Equal("bossKojaniy", boss.GetProperty("id").GetString());
         Assert.Equal("Shturman", localeSnapshot.GetProperty("data").GetProperty(boss.GetProperty("name").GetString()!).GetString());
         var start = await db.TaskItemRewards.SingleAsync(x => x.Task.TarkovId == Hunting && x.Item.TarkovId == Fmj && x.RewardState == TaskItemRewardState.Start);
-        var service = new AcquisitionGraphQueryService(db, NullLogger<AcquisitionGraphQueryService>.Instance);
+        var service = new AcquisitionGraphQueryService(db, NullLogger<AcquisitionGraphQueryService>.Instance,
+            new ObjectiveReferenceCache());
         var result = (await service.GetAsync(start.ItemId, "start:" + start.Id, default)).Response!;
         var quest = Assert.Single(result.Nodes.OfType<AcquisitionQuestGraphNode>());
         Assert.Equal(30, Assert.IsType<QuestStartItemAcquisition>(result.AcquisitionMethod).Quantity);
@@ -286,6 +289,41 @@ public sealed class QuestPresentationTests
         Assert.All(marketQuest.Objectives.SelectMany(x => x.Presentation!.Maps!), map => Assert.True(map.Resolved));
         Assert.Equal(new[] { "Factory", "Night Factory" }, marketQuest.Objectives.SelectMany(x => x.Presentation!.Maps!)
             .Select(x => x.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
+
+        // Repeated graph requests reuse the parsed reference snapshot; a new committed locale
+        // snapshot changes the version and refreshes names even in the same app instance.
+        var counter = new ReferenceLoadCounter();
+        await using var observedDb = new UnlockDbContext(new DbContextOptionsBuilder<UnlockDbContext>()
+            .UseNpgsql(db.Database.GetConnectionString()).AddInterceptors(counter).Options);
+        var observedCache = new ObjectiveReferenceCache();
+        var woodsId = "5704e3c2d2720bac5b8b4567";
+        Assert.Equal("Woods", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
+        Assert.Equal("Woods", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
+        Assert.Equal(1, counter.ReferenceLoads);
+
+        var currentLocale = await db.SourceSnapshots.OrderByDescending(x => x.Id)
+            .FirstAsync(x => x.Endpoint.EndsWith("/regular/maps_en"));
+        var localeKey = mapSnapshot.GetProperty("data").GetProperty("maps").GetProperty(woodsId).GetProperty("name").GetString()!;
+        var changedLocale = JsonNode.Parse(currentLocale.Payload)!;
+        changedLocale["data"]![localeKey] = "Woods after sync";
+        db.SourceSnapshots.Add(new SourceSnapshot { Endpoint = currentLocale.Endpoint, GameMode = currentLocale.GameMode,
+            Locale = currentLocale.Locale, Hash = "changed-locale", Payload = changedLocale.ToJsonString(),
+            FetchedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+
+        Assert.Equal("Woods after sync", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
+        Assert.Equal(2, counter.ReferenceLoads);
+    }
+
+    private sealed class ReferenceLoadCounter : DbCommandInterceptor
+    {
+        public int ReferenceLoads { get; private set; }
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("jsonb_each", StringComparison.Ordinal)) ReferenceLoads++;
+            return ValueTask.FromResult(result);
+        }
     }
 
     private sealed class CaseHandler : HttpMessageHandler

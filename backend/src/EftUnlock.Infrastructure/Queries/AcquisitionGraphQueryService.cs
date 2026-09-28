@@ -8,7 +8,8 @@ using Microsoft.Extensions.Logging;
 
 namespace EftUnlock.Infrastructure.Queries;
 
-public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<AcquisitionGraphQueryService> logger)
+public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<AcquisitionGraphQueryService> logger,
+    ObjectiveReferenceCache referenceCache)
 {
     public Task<AcquisitionGraphQueryResult> GetAsync(long itemId, string methodId, CancellationToken ct) =>
         GetAsync(GameMode.RegularPvp, itemId, methodId, ct);
@@ -251,7 +252,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             .OrderBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
             .ToDictionaryAsync(x => x.TarkovId, StringComparer.Ordinal, ct);
-        var referenceNames = await ObjectiveReferenceCatalog.LoadAsync(db, mode,
+        var referenceNames = await referenceCache.LoadAsync(db, mode,
             parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(), ct);
         var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db, mode,
             parsedObjectives.Select(x => tasks[x.TaskId].TarkovId).Distinct(StringComparer.Ordinal).ToArray(),

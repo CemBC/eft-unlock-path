@@ -3,32 +3,26 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EftUnlock.Infrastructure.Queries;
 
-// Extract only names from the most recent committed reference snapshots, never map geometry/equipment.
-// Called inside the graph's repeatable-read transaction; no upstream or process cache is involved.
+// Extract only names from the selected reference snapshots, never map geometry/equipment.
+// Called inside the graph's repeatable-read transaction to fill the versioned process cache.
 internal static class ObjectiveReferenceCatalog
 {
-    public static async Task<Dictionary<string, Dictionary<string, string>>> LoadAsync(UnlockDbContext db, string gameMode, string[] ids, CancellationToken ct)
+    public static async Task<Dictionary<string, Dictionary<string, string>>> LoadAllAsync(
+        UnlockDbContext db, long sourceSnapshotId, long localeSnapshotId, CancellationToken ct)
     {
-        if (ids.Length == 0) return new(StringComparer.Ordinal);
-        var mapsEndpoint = $"%/{gameMode}/maps";
-        var mapsLocaleEndpoint = $"%/{gameMode}/maps_en";
         var rows = await db.Database.SqlQuery<ReferenceNameRow>($"""
             WITH source AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {mapsEndpoint}
-                ORDER BY "Id" DESC LIMIT 1
+                WHERE "Id" = {sourceSnapshotId}
             ), locale AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {mapsLocaleEndpoint}
-                ORDER BY "Id" DESC LIMIT 1
+                WHERE "Id" = {localeSnapshotId}
             )
-            SELECT kind AS "Kind", entry."SourceId" AS "SourceId",
-                   locale."Payload" -> 'data' ->>
-                       (source."Payload" -> 'data' -> kind -> entry."SourceId" ->> 'name') AS "Name"
+            SELECT kind AS "Kind", entry.key AS "SourceId",
+                   locale."Payload" -> 'data' ->> (entry.value ->> 'name') AS "Name"
             FROM source CROSS JOIN (VALUES ('maps'), ('mobs')) AS kinds(kind)
-            CROSS JOIN unnest({ids}) AS entry("SourceId")
-            LEFT JOIN locale ON true
-            WHERE source."Payload" -> 'data' -> kind -> entry."SourceId" IS NOT NULL
+            CROSS JOIN LATERAL jsonb_each(source."Payload" -> 'data' -> kind) AS entry(key, value)
+            CROSS JOIN locale
             """).ToArrayAsync(ct);
         return rows.Where(x => QuestPresentation.IsDisplayName(x.Name, x.SourceId))
             .GroupBy(x => x.Kind, StringComparer.Ordinal)
