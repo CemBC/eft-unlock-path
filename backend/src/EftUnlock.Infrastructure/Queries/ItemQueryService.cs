@@ -58,26 +58,65 @@ public sealed class ItemQueryService(UnlockDbContext db)
                 .ThenBy(x => x.Id).Skip(offset).Take(limit).Select(x => x.Id).ToArray();
             query = query.Where(x => rankedIds.Contains(x.Id));
         }
-        var items = await query
+        // The page and its three count batches must observe the same committed
+        // import if a sync replaces rows between commands.
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var pageItems = await query
             .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
             .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Skip(rankedIds is null ? offset : 0).Take(limit)
-            .Select(x => new ItemSearchEntry(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category,
-                db.TraderOffers.Count(o => o.GameMode == mode && (o.OfferedItemId == x.Id ||
-                    db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
-                db.Crafts.Count(c => c.GameMode == mode && c.OutputItemId == x.Id) +
-                db.TaskItemRewards.Count(r => r.GameMode == mode && r.ItemId == x.Id),
-                db.TraderOffers.Count(o => o.GameMode == mode && o.TaskUnlockId != null && (o.OfferedItemId == x.Id ||
-                    db.ItemPresets.Any(p => p.BaseItemId == x.Id && p.PresetItemId == o.OfferedItemId))) +
-                db.Crafts.Count(c => c.GameMode == mode && c.OutputItemId == x.Id && c.TaskUnlockId != null) +
-                db.TaskItemRewards.Count(r => r.GameMode == mode && r.ItemId == x.Id),
-                db.TraderOffers.Count(o => o.GameMode == mode && o.OfferedItemId == x.Id && o.TaskUnlockId != null)))
+            .Select(x => new { x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category })
             .ToArrayAsync(ct);
+        var pageIds = pageItems.Select(x => x.Id).ToArray();
+        if (pageIds.Length == 0)
+        {
+            await transaction.CommitAsync(ct);
+            return new([], categories);
+        }
+
+        // A preset's offer contributes once to its base item. Direct offers also
+        // contribute to the offered item; exclude a self-link from the inherited
+        // half so the old OR predicate's single-row semantics are preserved.
+        var directOffers = db.TraderOffers.AsNoTracking()
+            .Where(o => o.GameMode == mode && pageIds.Contains(o.OfferedItemId))
+            .Select(o => new { ItemId = o.OfferedItemId, HasQuestPath = o.TaskUnlockId != null, IsDirect = true });
+        var presetOffers = from p in db.ItemPresets.AsNoTracking()
+            where pageIds.Contains(p.BaseItemId) && p.BaseItemId != p.PresetItemId
+            join o in db.TraderOffers.AsNoTracking().Where(o => o.GameMode == mode)
+                on p.PresetItemId equals o.OfferedItemId
+            select new { ItemId = p.BaseItemId, HasQuestPath = o.TaskUnlockId != null, IsDirect = false };
+        var offerCounts = await directOffers.Concat(presetOffers)
+            .GroupBy(x => x.ItemId)
+            .Select(g => new { ItemId = g.Key, Total = g.Count(), QuestPath = g.Count(x => x.HasQuestPath),
+                DirectQuestGated = g.Count(x => x.IsDirect && x.HasQuestPath) })
+            .ToDictionaryAsync(x => x.ItemId, ct);
+        var craftCounts = await db.Crafts.AsNoTracking()
+            .Where(c => c.GameMode == mode && pageIds.Contains(c.OutputItemId))
+            .GroupBy(c => c.OutputItemId)
+            .Select(g => new { ItemId = g.Key, Total = g.Count(), QuestPath = g.Count(c => c.TaskUnlockId != null) })
+            .ToDictionaryAsync(x => x.ItemId, ct);
+        var rewardCounts = await db.TaskItemRewards.AsNoTracking()
+            .Where(r => r.GameMode == mode && pageIds.Contains(r.ItemId))
+            .GroupBy(r => r.ItemId)
+            .Select(g => new { ItemId = g.Key, Total = g.Count() })
+            .ToDictionaryAsync(x => x.ItemId, ct);
+        var items = pageItems.Select(x =>
+        {
+            offerCounts.TryGetValue(x.Id, out var offers);
+            craftCounts.TryGetValue(x.Id, out var crafts);
+            rewardCounts.TryGetValue(x.Id, out var rewards);
+            return new ItemSearchEntry(x.Id.ToString(CultureInfo.InvariantCulture), x.TarkovId, x.Name,
+                x.ShortName, x.IconUrl, x.Category,
+                (offers?.Total ?? 0) + (crafts?.Total ?? 0) + (rewards?.Total ?? 0),
+                (offers?.QuestPath ?? 0) + (crafts?.QuestPath ?? 0) + (rewards?.Total ?? 0),
+                offers?.DirectQuestGated ?? 0);
+        }).ToArray();
         if (rankedIds is not null)
         {
             var order = rankedIds.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
             items = items.OrderBy(x => order[long.Parse(x.Id, CultureInfo.InvariantCulture)]).ToArray();
         }
+        await transaction.CommitAsync(ct);
         return new(items, categories);
     }
 

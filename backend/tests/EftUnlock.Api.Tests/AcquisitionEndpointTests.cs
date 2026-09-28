@@ -54,9 +54,14 @@ public sealed class AcquisitionEndpointTests
         }
 
         using var outage = new ItemEndpointTests.OutageHandler();
-        await using var app = database.App(outage);
+        var commands = new ItemEndpointTests.QueryCommands();
+        await using var app = database.App(outage, commands);
         using var http = app.CreateClient();
         var search = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Target"))!;
+        // Readiness, categories, candidates, page, and three page-bounded aggregates.
+        // The command count must not grow with the number of returned items.
+        Assert.Equal(7, commands.Sql.Count);
+        Assert.Equal(3, commands.Sql.Count(sql => sql.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase)));
         var target = search.Items.Single(x => x.TarkovId == "target");
         Assert.Equal((8, 5, 2), (target.AcquisitionMethodCount, target.QuestPathCount, target.QuestGatedUnlockCount));
         var emptyResult = search.Items.Single(x => x.TarkovId == "empty");
@@ -182,6 +187,7 @@ public sealed class AcquisitionEndpointTests
         Assert.Equal("weapon", weaponResult.TarkovId);
         Assert.Contains(search.Items, item => item.TarkovId == "preset");
         Assert.Equal((4, 1), (weaponResult.AcquisitionMethodCount, weaponResult.QuestPathCount));
+        Assert.Equal(0, weaponResult.QuestGatedUnlockCount); // inherited gated offer is not a direct unlock option
         var methods = (await http.GetFromJsonAsync<AcquisitionMethodsResponse>($"/api/items/{baseId}/acquisition-methods"))!;
         Assert.Equal(4, methods.AcquisitionMethods.Select(x => x.Id).Distinct().Count());
         var direct = Assert.Single(methods.AcquisitionMethods, x => x.SelectedItemRelation == "Direct");
