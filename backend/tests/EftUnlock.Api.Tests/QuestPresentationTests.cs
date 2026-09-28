@@ -267,6 +267,14 @@ public sealed class QuestPresentationTests
         Assert.Empty(quest.Requirements!.PrerequisiteQuests);
         Assert.DoesNotContain(result.Edges, x => x.Type == "QuestPrerequisite");
         var huntingPresentation = Assert.Single(quest.Objectives).Presentation!;
+        var tasksSnapshot = Json((await db.SourceSnapshots.OrderByDescending(x => x.Id)
+            .FirstAsync(x => x.Endpoint.EndsWith("/regular/tasks"))).Payload);
+        var tasksLocaleSnapshot = Json((await db.SourceSnapshots.OrderByDescending(x => x.Id)
+            .FirstAsync(x => x.Endpoint.EndsWith("/regular/tasks_en"))).Payload);
+        var instructionKey = tasksSnapshot.GetProperty("data").GetProperty("tasks").GetProperty(Hunting)
+            .GetProperty("objectives")[0].GetProperty("description").GetString()!;
+        Assert.Equal(tasksLocaleSnapshot.GetProperty("data").GetProperty(instructionKey).GetString(),
+            huntingPresentation.Instruction);
         Assert.Equal("Woods", Assert.Single(huntingPresentation.Maps!).Name);
         Assert.Equal("Shturman", Assert.Single(huntingPresentation.Targets!, x => x.SourceId == "bossKojaniy").Name);
         var sale = await db.TraderOffers.FirstAsync(x => x.TaskUnlock!.TarkovId == Market && x.SourceType == OfferSourceType.MoneySale);

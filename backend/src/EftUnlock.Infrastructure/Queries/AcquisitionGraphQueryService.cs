@@ -254,6 +254,7 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
         var referenceNames = await ObjectiveReferenceCatalog.LoadAsync(db, mode,
             parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(), ct);
         var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db, mode,
+            parsedObjectives.Select(x => tasks[x.TaskId].TarkovId).Distinct(StringComparer.Ordinal).ToArray(),
             parsedObjectives.Select(x => x.ObjectiveId).Distinct(StringComparer.Ordinal).ToArray(), ct);
         referenceNames.TryGetValue("maps", out var mapNames);
         referenceNames.TryGetValue("mobs", out var targetNames);

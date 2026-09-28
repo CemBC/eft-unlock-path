@@ -34,6 +34,104 @@ Cloud Run presents an internal connection address to ASP.NET Core, so `RemoteIpA
 
 Safe verification: confirm service ingress with `gcloud.cmd run services describe eft-unlock-api --project=eft-unlock-path --region=europe-west1`; check public API live/readiness and a representative read through the custom domain; confirm each public API `run.app` URL is rejected; send a few harmless GETs from independent external networks; and verify a caller-supplied `X-Forwarded-For` prefix cannot select the effective rate-limit identity. Use a short-lived, privacy-minimized application diagnostic only if identity comparison is necessary, then remove it. Do not use fabricated forwarding headers to simulate independent clients. Recheck HSTS, CORS, Host filtering, and unauthenticated admin/Scheduler rejection. Scheduler jobs target the custom domain and use its exact OIDC audience; a valid-token check with an invalid mode can prove authentication without starting sync if the operator may mint a short-lived Scheduler service-account token. Otherwise verify the next normal scheduled result. Never invoke a valid-mode Scheduler request merely as a connectivity check without explicit authorization.
 
+### Wrong external Host through the load balancer
+
+The HTTPS URL map `eft-unlock-url-map` matches only `api.eftunlockpath.com` to
+`eft-unlock-api-backend`. Its unmatched-host default is `eft-unlock-web-backend`.
+The frontend Caddy service answers `/health/live` with `Healthy` and serves its
+SPA HTML for unknown paths. A probe to the load balancer IP with TLS SNI for the
+API domain but `Host: wrong.eftunlockpath.com` therefore receives frontend
+`200` for both `/health/live` and `/api/items`; the latter is HTML, not API JSON.
+This request never exercises ASP.NET Host filtering. The API's local production
+Host test still requires `400` when an invalid Host reaches the application.
+Verify routing by checking the response content type and URL map, not status
+alone. The public generated API `run.app` URL remains blocked by restricted
+ingress. Do not add `X-Forwarded-Host` trust to address this load balancer result.
+
+## Capacity investigation and controlled retest
+
+The 2026-09-27 test completed 10 VUs at about 8.84 RPS. At 50 VUs it stopped
+after about 73 measured seconds with platform `no available instance` errors,
+Npgsql pool exhaustion, slow EF commands, connector EOF errors, and timeouts.
+The API was capped at two instances with concurrency 20; its secret-backed
+connection string set `Maximum Pool Size=10`, `Minimum Pool Size=0`, and
+`Timeout=15`. Two pools can open 20 database connections. The Cloud SQL
+`db-f1-micro` server reported `max_connections=25` on 2026-09-28. Leave headroom for system,
+admin, and sync connections. Raising max instances to three with unchanged
+pools would allow 30 application connections and is unsafe.
+
+The failure window logged acquisition-path commands that expanded the entire
+task snapshot to locate objective instructions. The graph query now supplies
+only its selected task IDs to that snapshot lookup. Failed commands reached
+roughly 94–118 seconds during the degraded period; those durations alone do
+not establish their uncontended execution time. A first 10-VU retest stopped
+after 72.8 measured seconds: 490/490 requests succeeded, p95 0.78 s, but p99
+10.96 s. Its slowest commands expanded all map/mob entries from a source
+snapshot (9.3 s), while acquisition-method and search commands also slowed at
+the same time. The reference lookup now extracts only requested map/mob IDs.
+The retest had no pool-exhaustion warning or platform admission error; sampled
+SQL CPU peaked near 49%, total connections near 14, and API concurrency near 6.
+A second 10-VU retest after the map/mob lookup change stopped after 38.3
+measured seconds: 214/214 requests succeeded, p95 2.97 s, p99 7.54 s, and no
+client errors. Search, method, map lookup, and readiness database commands
+slowed together; no pool or admission errors were logged. Sparse telemetry
+showed API CPU at most 15%, memory 14%, one instance, SQL CPU 35% in one
+sample, and at most 14 total SQL connections. This identifies a latency stop
+gate at 10 VUs but does not isolate its cause. No 25/50/75/100-VU stage was
+run. The recreated generator produced 5.59–6.73 RPS in its partial 10-VU
+stages versus 8.84 RPS in the original full stage; do not treat these runs as
+a like-for-like capacity improvement comparison.
+
+Read-only production `EXPLAIN (ANALYZE, BUFFERS)` outside load showed an
+`Items` candidate scan and category aggregation taking about 4–5 ms each
+and snapshot JSON reads taking about 11 ms for tasks and 35 ms for maps on
+a warm cache. The scans covered 16,326 items and 156 snapshots; the selected
+maps and tasks snapshots are about 2.05 MB and 0.85 MB. No missing-index or
+I/O bottleneck was demonstrated. The item-search implementation reads all
+names for its selected mode and ranks them in memory on each search; that
+deserves focused profiling before any SQL/index change. Acquisition methods
+uses one joined offer query plus craft/reward queries inside a repeatable-read
+transaction; an acquisition path loads multiple graph batches and reference
+snapshots. Connections remain open across those sequential batches, so slow
+commands can amplify pool demand. No unexplained long-lived reader or leaked
+connection was identified.
+
+Keep max instances 2, concurrency 20, pool maximum 10, minimum 0, connection
+timeout 15 s, CPU 1, memory 1 GiB, and SQL `db-f1-micro` for now. The
+candidate of three instances with pool 10 would exceed the SQL connection
+limit (30 versus 25) before allowing admin, sync, or diagnostic headroom;
+raising the pool with two instances also consumes that headroom. Lowering
+concurrency alone could create more admission pressure at the two-instance
+cap. Investigate the shared query stalls and compare representative requests
+with query timing and SQL wait events before another capacity change. These
+unchanged settings have no new recurring cost; test and image pushes incur
+ordinary one-time usage. A higher max with min zero would mainly raise burst
+cost, while an SQL tier upgrade would add fixed recurring cost. Current
+measurements do not satisfy the SQL upgrade gate.
+
+For a capacity retest, use the same single-source-IP Node HTTPS client with
+keep-alive, no retries, item search → acquisition methods → one acquisition
+path per journey, about 250–750 ms think time after light requests and 1–3 s
+after a graph. The recreated client rotated five searches (`.338 Lapua Magnum
+FMJ`, `.300 Blackout AP`, `Ammunition case`, `AK-74M`, `Salewa`), selected the
+first result with methods, and alternated a quest-path method where present.
+Avoid frequent health polling and simultaneous calls to both graph APIs.
+Run 10, 25, 50, 75, then 100 VUs. Each stage has 30 s warm-up, 120 s measured,
+and at least 60 s cooldown. Wait for delayed Cloud Run and SQL telemetry.
+Use a temporary authenticated public-read bypass only when necessary to avoid
+the normal per-client rate limit; remove its code, image/revision, and secret
+immediately after testing. Never commit the bypass.
+
+Stop at live/readiness failure, unexpected 5xx at or above 1%, repeated client
+timeouts or `no available instance`, pool exhaustion, connector failure, p95
+over 2 s, p99 over 5 s, sustained API CPU at or above 80%, memory at or above
+85%, SQL CPU at or above 80%, database connection exhaustion, or OOM/restart.
+Record client counts and latency, Cloud Run instances/concurrency/pending/errors,
+application pool and command errors, and SQL CPU/connections/I/O for every stage.
+Roll back an API image by deploying the prior verified digest with the current
+restricted service configuration, testing through the custom domain, then
+shifting traffic; never route directly to an old revision with stale settings.
+
 ## Daily and manual sync
 
 Cloud Scheduler invokes the OIDC-protected `POST /api/internal/scheduled-sync?gameMode=...`: `regular` at 08:00, `pvp-season` at 08:06, and `pve` at 08:12, all `Europe/Istanbul`. The application uses one coordinator and a PostgreSQL advisory lock. Check each job's execution status, Cloud Run application logs, SyncRun outcome/duration, and mode readiness after a failure. The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a silently skipped run or age-based staleness. Do not run multiple jobs together while diagnosing.
