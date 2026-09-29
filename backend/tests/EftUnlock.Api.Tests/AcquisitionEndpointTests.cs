@@ -67,7 +67,12 @@ public sealed class AcquisitionEndpointTests
         var emptyResult = search.Items.Single(x => x.TarkovId == "empty");
         Assert.Equal((0, 0, 0), (emptyResult.AcquisitionMethodCount, emptyResult.QuestPathCount, emptyResult.QuestGatedUnlockCount));
 
+        commands.Sql.Clear();
         var response = (await http.GetFromJsonAsync<AcquisitionMethodsResponse>($"/api/items/{outputId}/acquisition-methods"))!;
+        var offerSql = Assert.Single(commands.Sql, sql => sql.Contains("FROM \"TraderOffers\" AS t", StringComparison.Ordinal));
+        Assert.Contains("\"OfferedItemId\" = ANY", offerSql, StringComparison.Ordinal);
+        Assert.DoesNotContain("EXISTS (", offerSql, StringComparison.Ordinal);
+        Assert.Single(commands.Sql, sql => sql.Contains("FROM \"ItemPresets\"", StringComparison.Ordinal));
         Assert.Equal((8, 5), (response.Summary.AcquisitionMethodCount, response.Summary.QuestPathCount));
         Assert.Equal(new[] { "TraderSale", "TraderSale", "TraderBarter", "TraderBarter", "Craft", "Craft", "QuestCompletionReward", "QuestStartItem" },
             response.AcquisitionMethods.Select(TypeName));
@@ -180,7 +185,8 @@ public sealed class AcquisitionEndpointTests
         }
 
         using var outage = new ItemEndpointTests.OutageHandler();
-        await using var app = database.App(outage);
+        var commands = new ItemEndpointTests.QueryCommands();
+        await using var app = database.App(outage, commands);
         using var http = app.CreateClient();
         var search = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Base weapon"))!;
         var weaponResult = search.Items[0];
@@ -188,7 +194,10 @@ public sealed class AcquisitionEndpointTests
         Assert.Contains(search.Items, item => item.TarkovId == "preset");
         Assert.Equal((4, 1), (weaponResult.AcquisitionMethodCount, weaponResult.QuestPathCount));
         Assert.Equal(0, weaponResult.QuestGatedUnlockCount); // inherited gated offer is not a direct unlock option
+        commands.Sql.Clear();
         var methods = (await http.GetFromJsonAsync<AcquisitionMethodsResponse>($"/api/items/{baseId}/acquisition-methods"))!;
+        Assert.Single(commands.Sql, sql => sql.Contains("FROM \"ItemPresets\"", StringComparison.Ordinal));
+        Assert.Single(commands.Sql, sql => sql.Contains("FROM \"TraderOffers\" AS t", StringComparison.Ordinal));
         Assert.Equal(4, methods.AcquisitionMethods.Select(x => x.Id).Distinct().Count());
         var direct = Assert.Single(methods.AcquisitionMethods, x => x.SelectedItemRelation == "Direct");
         Assert.Equal("weapon", direct.ProducedItem.TarkovId);

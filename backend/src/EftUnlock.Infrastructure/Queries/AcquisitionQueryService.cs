@@ -20,9 +20,13 @@ public sealed class AcquisitionQueryService(UnlockDbContext db)
             .SingleOrDefaultAsync(ct);
         if (item is null) return null;
 
+        // Resolve preset IDs first so PostgreSQL can use OfferedItemId for the
+        // offer and cost joins instead of scanning every offer for a correlated OR.
+        var presetItemIds = await db.ItemPresets.AsNoTracking().Where(x => x.BaseItemId == itemId)
+            .Select(x => x.PresetItemId).ToArrayAsync(ct);
+        var offeredItemIds = presetItemIds.Append(itemId).Distinct().ToArray();
         var offers = await db.TraderOffers.AsNoTracking()
-            .Where(x => x.GameMode == mode && (x.OfferedItemId == itemId ||
-                db.ItemPresets.Any(p => p.BaseItemId == itemId && p.PresetItemId == x.OfferedItemId)))
+            .Where(x => x.GameMode == mode && offeredItemIds.Contains(x.OfferedItemId))
             .Select(x => new
             {
                 x.Id, x.SourceType, x.ExternalOfferId, x.OutputQuantity, x.MinTraderLevel, x.Price,

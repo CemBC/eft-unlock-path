@@ -311,6 +311,86 @@ traffic. The next investigation should isolate joined offer plans and the
 long repeatable-read connection hold while also sampling concurrent SQL
 activity. Do not resize SQL from this result alone.
 
+### 2026-09-29 joined offer plan and 25-VU retest
+
+The acquisition-methods offer query selected trader, produced item, optional
+currency, unlock task/trader, and ordered barter costs in one no-tracking EF
+projection. Its correlated `OfferedItemId = itemId OR EXISTS (ItemPresets...)`
+filter caused PostgreSQL to estimate 1,765 offer rows for a request returning
+three logical offers and four SQL rows. A bounded read-only production
+`EXPLAIN (ANALYZE, BUFFERS)` outside load showed a sequential scan of 10,571
+offers, a hash of all 3,426 joined offer costs, a hash of 16,326 items, 2,985
+shared buffer hits, and 17.4 ms execution. The cost join repeated offer columns
+for each barter cost, but the measured four rows for three offers (and 12 rows
+for the five-offer worst-count item) did not show a material row explosion.
+The selected-sale acquisition-path query used the offer primary key, returned
+one row, touched 16 shared buffers, and executed in 0.16 ms outside load.
+
+The methods query now resolves the selected item's preset IDs once inside its
+existing repeatable-read transaction, then passes the direct and preset item
+IDs as an array to the offer query. The production read-only candidate plan
+returned the same four rows and three offers, used the existing
+`IX_TraderOffers_OfferedItemId` and `IX_TraderOfferCosts_TraderOfferId` indexes,
+touched 60 shared buffers, and executed in 0.27 ms. For the five-offer item it
+returned the same 12 rows, touched 115 rather than 2,978 buffers, and executed
+in 0.41 rather than 15.4 ms. This adds one small preset-ID read to methods;
+there is still one offer read and no N+1 lookup. **No index or migration was
+added:** the relevant primary, offered-item, cost, preset, and task indexes
+already exist, and the plan improved with the query rewrite.
+
+The acquisition-path transaction still begins before item/method resolution
+and commits after graph, requirement, reward, objective, snapshot-version, and
+cache selection work. It preserves a coherent view across an atomic sync.
+On a local hot path, transaction duration was 15.9 ms with 8.9 ms in EF
+command execution; about 7 ms remained for reader consumption and application
+work. A cold cache request held the transaction for 358 ms with 30.7 ms in EF
+command execution while metadata refreshed. The test-window temporary log
+recorded approximately 881 path transactions: p50/p95/p99/max
+33/56/90/292 ms. Connection hold was not measured separately in this retest;
+the transaction duration approximates its transaction-held portion, with
+disposal time excluded. Transaction scope and cache invalidation did not
+change.
+
+The same 25-VU single-source Node HTTPS keep-alive journey rotated the five
+documented searches, selected the first result with methods, used one selected
+path, made no retries, waited 250-750 ms after light requests and 1-3 s after
+a path, and ran 30 s warm-up, the full 120 s measured period, and 60 s idle
+cooldown. All 2,632 measured requests returned 200 at 21.93 RPS; 429, 5xx,
+timeouts, and journey errors were zero. Overall p50/p95/p99/max were
+132/197/339/922 ms. Search p95/p99/max were 212/409/922 ms, methods
+169/338/698 ms, and path 196/294/421 ms. The ending 30-second p95/p99 were
+195/290 ms. **25 VU passed** the full-period p95 <2 s and p99 <5 s gates and
+the sustained tail check. Do not infer 50-VU capacity from this result.
+
+Measured-window EF logs on the temporary test revision showed 886 joined
+methods-offer commands at p50/p95/p99/max 5/10/26/115 ms, compared with the
+prior 4.00 s maximum. The selected-sale offer command had 530 calls at
+4/9/17/76 ms. Cloud Run had two active instances, at most about 49% sampled
+per-instance CPU, about 21% memory, at most 16 sampled concurrent requests
+per instance, and zero sampled pending requests. SQL CPU peaked at 39.4%; the
+application database showed up to 21 connections, with one sampled active and
+up to two idle in transaction. No warning, pool timeout, connection refusal,
+admission error, OOM, or restart was observed. Npgsql busy/pending and acquire
+percentiles were not instrumented in this run; do not infer their values from
+SQL backend counts. No wait-event sample was taken during this retest. The
+passing latency and moderate sampled CPU do not justify an SQL tier upgrade.
+
+The temporary authenticated public-GET-only rate-limit bypass used a pinned
+temporary secret version, leaving the admin token on version 3 and IAM
+unchanged. A token-bearing GET returned 200 while admin and Scheduler POSTs
+returned 401. After the cooldown, traffic moved to the clean optimized image;
+the temporary secret reference and version, both temporary revisions/images,
+local token, probe, and load results were removed. Final production revision
+`eft-unlock-api-00043-hw9` serves clean image
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:7a99ed73a169dac80f247b8118704e5e84136c454c964e33d64b7b451e9c90ab`
+with the original runtime, ingress, identity, and rate limits. There is no
+new recurring cost. If rollback is needed, deploy the previous clean digest
+`sha256:c6d3fe407535cfcd456e1fe9366d928687278282184f81b4023e57ded98c9ab4`
+as a new revision under the current restricted service configuration, verify
+readiness and security through the custom domain, then shift traffic. No
+database rollback is needed. The next capacity stage is 50 VUs, followed by
+75 and 100 only if each preceding stage passes its gate.
+
 ## Daily and manual sync
 
 Cloud Scheduler invokes the OIDC-protected `POST /api/internal/scheduled-sync?gameMode=...`: `regular` at 08:00, `pvp-season` at 08:06, and `pve` at 08:12, all `Europe/Istanbul`. The application uses one coordinator and a PostgreSQL advisory lock. Check each job's execution status, Cloud Run application logs, SyncRun outcome/duration, and mode readiness after a failure. The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a silently skipped run or age-based staleness. Do not run multiple jobs together while diagnosing.
