@@ -231,6 +231,86 @@ Roll back an API image by deploying the prior verified digest with the current
 restricted service configuration, testing through the custom domain, then
 shifting traffic; never route directly to an old revision with stale settings.
 
+### 2026-09-29 acquisition objective cache and 25-VU retest
+
+Before this change, each objective-bearing acquisition path ran one batched SQL
+command against the latest mode-specific `tasks` and `tasks_en` SourceSnapshots.
+It expanded the selected tasks' objective arrays with `jsonb_array_elements`
+and looked up English instruction text in the locale JSONB. It did not load
+whole JSON documents into the API or issue one command per objective, but it
+repeated the extraction on every path. Map/mob names had a separate snapshot
+version check and cache. A captured local path made 14 read commands, including
+three SourceSnapshots commands on a cold map cache. The path starts a
+repeatable-read transaction before resolving the item and keeps its connection
+through sequential graph reads, snapshot lookup, and response assembly.
+
+The API now makes one combined committed-ID check for map, map-English, task,
+and task-English snapshots inside that transaction. A process-local cache keeps
+objective source order and exact English instruction text by game mode and the
+task/source-locale snapshot ID pair. A new committed ID refreshes the parsed
+metadata; a missing locale or translation still yields null instruction text,
+and missing objective metadata keeps the existing fallback order. The cold
+load extracts all task objective metadata once per snapshot pair; a warm path
+selects only its requested task/objective pairs in memory. The map cache uses
+the same combined version result. No transaction isolation, graph, method,
+offer query, index, migration, or infrastructure limit changed. The same local
+path used 12 commands and one SourceSnapshots version command after warming,
+with no objective JSONB expansion. Its test-host duration fell from 564 ms
+before to 69 ms warm after; these local timings are not capacity evidence.
+
+The exact single-source 25-VU workload used Node HTTPS keep-alive, no retries,
+the five prior searches, search -> methods -> one path, 250-750 ms light-request
+pauses, and 1-3 s after each path. It completed 30 s warm-up, 120.1 s measured,
+and 60 s cooldown. All 2,330 measured requests returned 200 (19.40 RPS), with
+zero 429, 5xx, or timeouts. Aggregate p50/p95/p99/max were 129/1,587/4,844/
+7,285 ms. Search p95 was 1,756 ms, methods p95 1,796 ms, and path
+p50/p95/p99/max were 132/1,234/4,670/7,285 ms. The rolling 30-second p95/p99
+rose to 4,939/6,445 ms at the end, breaching the sustained stop gate. **25 VU
+did not pass**, despite the aggregate p95/p99 being below 2/5 seconds. Do not
+advance to 50 VUs or apply another speculative fix in this investigation.
+
+During the measured window, 620 objective metadata selections were cache hits;
+there were zero misses and zero task-objective JSONB extraction commands. The
+one observed warm-up refresh loaded 1,441 objective records: SQL 104 ms,
+refresh wall time 1.15 s. Warm cache selection p50/p95/p99/max was
+0.007/0.022/0.093/0.734 ms. The combined snapshot-version command ran 620
+times (p50/p95/p99/max 2/6/243/1,263 ms); its late tail is another sign of
+shared database slowdown, not repeated objective extraction. Compare this with
+the previous objective extraction maximum of 4.24 s. Exact instruction text,
+quest edges, acquisition methods, and an assembled-preset path matched the
+pre-deployment production responses in four representative spot checks.
+
+The final slow window was dominated by joined `TraderOffers` reads (up to
+4.00 s), while `Items` reached 3.76 s and prerequisite reads 3.02 s. Those
+unrelated commands slowing together suggest broader database/pool pressure;
+the offer projection remains no-tracking and reads one selected method. The
+temporary EF connection probe saw two application instances, up to ten
+pending opens in a 10-second sample, acquire p95/p99/max of
+0.018/635/1,246 ms, a 6.24 s maximum connection hold, and no failed open.
+This probe approximates pool occupancy; its instantaneous logical-open counter
+briefly read 11, so do not treat that as an exact Npgsql busy-connection gauge.
+Cloud Run sampled at most two active instances, CPU mean 25.5%, memory mean
+24.5%, zero pending queue, and no 5xx or admission error. Cloud SQL's sampled
+CPU peaked at 45.7%; the app database had up to 21 backends, five active and
+three idle in transaction. CPU and ClientRead waits appeared, with no sampled
+Lock, LWLock, or I/O wait and no connection refusal. The 21 app backends plus
+system sessions leave little headroom under the observed 25-connection limit,
+but this still does not prove that a db-f1-micro upgrade is the right fix.
+
+The temporary authenticated read-only rate-limit bypass, token, diagnostic
+revision/image, and local probe were removed after the cooldown. The clean
+permanent image is
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:c6d3fe407535cfcd456e1fe9366d928687278282184f81b4023e57ded98c9ab4`,
+serving as revision `eft-unlock-api-00039-jvl` with normal rate limits and
+unchanged runtime settings. If the cache change must be rolled back, deploy the
+previous verified clean image
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:e2b2bc8dc0598918228b1e117cc772adcae79cee2fe88200444f1100696864c9`
+as a new revision from the current restricted service configuration, canary
+through the custom domain, verify readiness and security responses, then move
+traffic. The next investigation should isolate joined offer plans and the
+long repeatable-read connection hold while also sampling concurrent SQL
+activity. Do not resize SQL from this result alone.
+
 ## Daily and manual sync
 
 Cloud Scheduler invokes the OIDC-protected `POST /api/internal/scheduled-sync?gameMode=...`: `regular` at 08:00, `pvp-season` at 08:06, and `pve` at 08:12, all `Europe/Istanbul`. The application uses one coordinator and a PostgreSQL advisory lock. Check each job's execution status, Cloud Run application logs, SyncRun outcome/duration, and mode readiness after a failure. The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a silently skipped run or age-based staleness. Do not run multiple jobs together while diagnosing.

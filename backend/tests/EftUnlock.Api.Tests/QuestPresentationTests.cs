@@ -261,7 +261,7 @@ public sealed class QuestPresentationTests
         Assert.Equal("Shturman", localeSnapshot.GetProperty("data").GetProperty(boss.GetProperty("name").GetString()!).GetString());
         var start = await db.TaskItemRewards.SingleAsync(x => x.Task.TarkovId == Hunting && x.Item.TarkovId == Fmj && x.RewardState == TaskItemRewardState.Start);
         var service = new AcquisitionGraphQueryService(db, NullLogger<AcquisitionGraphQueryService>.Instance,
-            new ObjectiveReferenceCache());
+            new ObjectiveReferenceCache(), new ObjectiveMetadataCache(NullLogger<ObjectiveMetadataCache>.Instance));
         var result = (await service.GetAsync(start.ItemId, "start:" + start.Id, default)).Response!;
         var quest = Assert.Single(result.Nodes.OfType<AcquisitionQuestGraphNode>());
         Assert.Equal(30, Assert.IsType<QuestStartItemAcquisition>(result.AcquisitionMethod).Quantity);
@@ -326,7 +326,7 @@ public sealed class QuestPresentationTests
         }
     }
 
-    private sealed class CaseHandler : HttpMessageHandler
+    internal sealed class CaseHandler : HttpMessageHandler
     {
         private readonly ImportSources source = Sources();
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

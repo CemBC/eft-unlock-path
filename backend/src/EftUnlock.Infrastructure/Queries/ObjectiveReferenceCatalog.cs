@@ -29,31 +29,28 @@ internal static class ObjectiveReferenceCatalog
             .ToDictionary(x => x.Key, x => x.ToDictionary(y => y.SourceId, y => y.Name!, StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
-    public static async Task<Dictionary<(string TaskSourceId, string ObjectiveId), ObjectiveMetadata>> LoadObjectiveMetadataAsync(
-        UnlockDbContext db, string gameMode, string[] taskSourceIds, string[] objectiveIds, CancellationToken ct)
+    public static async Task<Dictionary<(string TaskSourceId, string ObjectiveId), ObjectiveMetadata>> LoadAllObjectiveMetadataAsync(
+        UnlockDbContext db, long sourceSnapshotId, long? localeSnapshotId, CancellationToken ct)
     {
-        if (taskSourceIds.Length == 0 || objectiveIds.Length == 0) return [];
-        var tasksEndpoint = $"%/{gameMode}/tasks";
-        var tasksLocaleEndpoint = $"%/{gameMode}/tasks_en";
         var rows = await db.Database.SqlQuery<ObjectiveMetadataRow>($"""
             WITH source AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {tasksEndpoint}
-                ORDER BY "Id" DESC LIMIT 1
+                WHERE "Id" = {sourceSnapshotId}
             ), locale AS (
                 SELECT "Payload" FROM "SourceSnapshots"
-                WHERE "GameMode" = {gameMode} AND "Endpoint" LIKE {tasksLocaleEndpoint}
-                ORDER BY "Id" DESC LIMIT 1
+                WHERE "Id" = {localeSnapshotId}
             )
-            SELECT task."SourceId" AS "TaskSourceId", objective.value ->> 'id' AS "ObjectiveId",
+            SELECT task.key AS "TaskSourceId", objective.value ->> 'id' AS "ObjectiveId",
                    (objective.ordinality - 1)::integer AS "SourceOrder",
                    locale."Payload" -> 'data' ->> (objective.value ->> 'description') AS "Instruction"
             FROM source
-            CROSS JOIN unnest({taskSourceIds}) AS task("SourceId")
-            CROSS JOIN LATERAL jsonb_array_elements(source."Payload" -> 'data' -> 'tasks' -> task."SourceId" -> 'objectives')
+            CROSS JOIN LATERAL jsonb_each(source."Payload" -> 'data' -> 'tasks') AS task(key, value)
+            CROSS JOIN LATERAL jsonb_array_elements(CASE
+                WHEN jsonb_typeof(task.value -> 'objectives') = 'array' THEN task.value -> 'objectives'
+                ELSE '[]'::jsonb END)
                 WITH ORDINALITY AS objective(value, ordinality)
             LEFT JOIN locale ON true
-            WHERE objective.value ->> 'id' = ANY({objectiveIds})
+            WHERE objective.value ->> 'id' IS NOT NULL
             """).ToArrayAsync(ct);
         return rows.ToDictionary(x => (x.TaskSourceId, x.ObjectiveId), x => new ObjectiveMetadata(
             x.SourceOrder, QuestPresentation.IsDisplayName(x.Instruction, x.ObjectiveId) ? x.Instruction : null));

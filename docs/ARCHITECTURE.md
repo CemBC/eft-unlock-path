@@ -9,6 +9,11 @@ that needs map or mob names.
 On a version change, `ObjectiveReferenceCatalog` loads those names once from the
 two selected snapshots inside the graph's repeatable-read transaction. The sync client
 captures maps plus English locale; schema and legacy graph services are unchanged.
+The acquisition graph uses one combined snapshot-ID read for map and task sources.
+`ObjectiveMetadataCache` stores objective source order and English instruction text
+per game mode and committed task/source-locale snapshot IDs, refreshing when either
+ID changes. Both caches select only requested references for the graph response;
+the graph's repeatable-read transaction keeps snapshot and operational rows aligned.
 See `QUEST_SEMANTICS_AUDIT.md` for evidence and deliberately unresolved semantics.
 
 ## Architectural style
