@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using EftUnlock.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 namespace EftUnlock.Infrastructure.Queries;
 
@@ -15,29 +14,28 @@ public sealed class ObjectiveReferenceCache
         UnlockDbContext db, string gameMode, string[] ids, CancellationToken ct)
     {
         if (ids.Length == 0) return new(StringComparer.Ordinal);
+        var version = await ObjectiveSnapshotVersions.LoadAsync(db, gameMode, ct);
+        return await LoadAsync(db, gameMode, ids, version, ct);
+    }
 
-        var mapsEndpoint = $"%/{gameMode}/maps";
-        var localeEndpoint = $"%/{gameMode}/maps_en";
-        var version = await db.Database.SqlQuery<SnapshotVersion>($"""
-            SELECT max("Id") FILTER (WHERE "Endpoint" LIKE {mapsEndpoint}) AS "SourceId",
-                   max("Id") FILTER (WHERE "Endpoint" LIKE {localeEndpoint}) AS "LocaleId"
-            FROM "SourceSnapshots"
-            WHERE "GameMode" = {gameMode}
-            """).SingleAsync(ct);
-        if (version.SourceId is null || version.LocaleId is null) return new(StringComparer.Ordinal);
+    public async Task<Dictionary<string, Dictionary<string, string>>> LoadAsync(
+        UnlockDbContext db, string gameMode, string[] ids, ObjectiveSnapshotVersions version, CancellationToken ct)
+    {
+        if (ids.Length == 0 || version.MapSourceId is null || version.MapLocaleId is null)
+            return new(StringComparer.Ordinal);
 
         if (!_entries.TryGetValue(gameMode, out var entry) ||
-            entry.SourceId != version.SourceId || entry.LocaleId != version.LocaleId)
+            entry.SourceId != version.MapSourceId || entry.LocaleId != version.MapLocaleId)
         {
             await _loadGate.WaitAsync(ct);
             try
             {
                 if (!_entries.TryGetValue(gameMode, out entry) ||
-                    entry.SourceId != version.SourceId || entry.LocaleId != version.LocaleId)
+                    entry.SourceId != version.MapSourceId || entry.LocaleId != version.MapLocaleId)
                 {
-                    var names = await ObjectiveReferenceCatalog.LoadAllAsync(db, version.SourceId.Value,
-                        version.LocaleId.Value, ct);
-                    entry = new Entry(version.SourceId.Value, version.LocaleId.Value, names);
+                    var names = await ObjectiveReferenceCatalog.LoadAllAsync(db, version.MapSourceId.Value,
+                        version.MapLocaleId.Value, ct);
+                    entry = new Entry(version.MapSourceId.Value, version.MapLocaleId.Value, names);
                     _entries[gameMode] = entry;
                 }
             }
@@ -54,9 +52,4 @@ public sealed class ObjectiveReferenceCache
     private sealed record Entry(long SourceId, long LocaleId,
         Dictionary<string, Dictionary<string, string>> Names);
 
-    public sealed class SnapshotVersion
-    {
-        public long? SourceId { get; set; }
-        public long? LocaleId { get; set; }
-    }
 }

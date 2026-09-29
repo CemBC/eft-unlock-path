@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 namespace EftUnlock.Infrastructure.Queries;
 
 public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<AcquisitionGraphQueryService> logger,
-    ObjectiveReferenceCache referenceCache)
+    ObjectiveReferenceCache referenceCache, ObjectiveMetadataCache metadataCache)
 {
     public Task<AcquisitionGraphQueryResult> GetAsync(long itemId, string methodId, CancellationToken ct) =>
         GetAsync(GameMode.RegularPvp, itemId, methodId, ct);
@@ -252,11 +252,16 @@ public sealed class AcquisitionGraphQueryService(UnlockDbContext db, ILogger<Acq
             .OrderBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
             .Select(x => new ItemSummary(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl))
             .ToDictionaryAsync(x => x.TarkovId, StringComparer.Ordinal, ct);
-        var referenceNames = await referenceCache.LoadAsync(db, mode,
-            parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(), ct);
-        var objectiveMetadata = await ObjectiveReferenceCatalog.LoadObjectiveMetadataAsync(db, mode,
-            parsedObjectives.Select(x => tasks[x.TaskId].TarkovId).Distinct(StringComparer.Ordinal).ToArray(),
-            parsedObjectives.Select(x => x.ObjectiveId).Distinct(StringComparer.Ordinal).ToArray(), ct);
+        var objectiveIds = parsedObjectives.Select(x => x.ObjectiveId).Distinct(StringComparer.Ordinal).ToArray();
+        var versions = parsedObjectives.Length == 0 ? null : await ObjectiveSnapshotVersions.LoadAsync(db, mode, ct);
+        var referenceNames = versions is null ? new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal) :
+            await referenceCache.LoadAsync(db, mode,
+                parsedObjectives.SelectMany(x => QuestPresentation.ReferenceIds(x.RawPayload)).Distinct(StringComparer.Ordinal).ToArray(),
+                versions, ct);
+        var objectiveMetadata = versions is null ? new Dictionary<(string, string), ObjectiveReferenceCatalog.ObjectiveMetadata>() :
+            await metadataCache.LoadAsync(db, mode,
+                parsedObjectives.Select(x => tasks[x.TaskId].TarkovId).Distinct(StringComparer.Ordinal).ToArray(),
+                objectiveIds, versions, ct);
         referenceNames.TryGetValue("maps", out var mapNames);
         referenceNames.TryGetValue("mobs", out var targetNames);
         var requirementsByTask = requirements.ToLookup(x => x.TaskId, x => x.Requirement);
