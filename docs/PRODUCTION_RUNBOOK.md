@@ -586,7 +586,68 @@ Cloud Monitoring has the **EFT Unlock Production** dashboard, API live/readiness
 
 ## Deployment and rollback rule
 
-Deployments currently use local Docker builds, versioned images pushed to the existing Artifact Registry repository, and manual Cloud Run deployment. There is no Cloud Build API/CI pipeline in this project. Both services use dedicated runtime service accounts. The API receives DB and admin credentials through existing Secret Manager references; the frontend API origin is compiled into the Vite bundle at build time. Save a sanitized copy of current service/revision configuration before deployment, then compare CPU, memory, concurrency, scaling, timeout, ingress, service account, Cloud SQL attachment, secret references, `AllowedHosts`, CORS, and Scheduler OIDC settings afterward. Do not print secret values.
+Pushes to `main` deploy through the independent, path-scoped GitHub Actions
+workflows `.github/workflows/deploy-backend.yml` and
+`.github/workflows/deploy-frontend.yml`; both also allow a manual
+`workflow_dispatch`. Backend changes run restore, Release build, and tests.
+Frontend changes run the lockfile install, typecheck, lint, tests, and production
+build. A successful validation authenticates without a key through Workload
+Identity Federation, builds an immutable image tagged with the Git commit SHA,
+pushes it to the existing `eft-unlock` Artifact Registry repository, applies an
+image-only update to the matching Cloud Run service, explicitly moves 100% of
+traffic to the ready revision, and checks the production custom domain. The
+backend check requires live and all-mode readiness with
+`databaseAvailable=true` and `dataReady=true`; the frontend check requires HTTP
+200. Separate concurrency groups prevent overlapping deployments to the same
+service.
+
+The WIF provider accepts only GitHub OIDC assertions for repository
+`CemBC/eft-unlock-path` on `refs/heads/main`. It impersonates the dedicated
+`eft-unlock-github-deploy@eft-unlock-path.iam.gserviceaccount.com` account. That
+account can write only to the existing Artifact Registry repository, update
+only the two existing Cloud Run services, and act as only their existing
+runtime service accounts. It has no Owner, Editor, or service-account key.
+Application secrets remain referenced by Cloud Run from Secret Manager and are
+not copied into GitHub.
+
+The workflows require these non-secret repository variables:
+
+| Variable | Production value/purpose |
+| --- | --- |
+| `GCP_PROJECT_ID` | `eft-unlock-path` |
+| `GCP_REGION` | `europe-west1` |
+| `GAR_REPOSITORY` | `eft-unlock` |
+| `BACKEND_SERVICE` | `eft-unlock-api` |
+| `FRONTEND_SERVICE` | `eft-unlock-web` |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full resource name of the GitHub WIF provider |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | Dedicated deploy service-account email |
+| `PRODUCTION_API_URL` | `https://api.eftunlockpath.com` |
+| `PRODUCTION_FRONTEND_URL` | `https://eftunlockpath.com` |
+
+No GitHub repository secret is required. The `production` GitHub environment
+records deployments. The frontend API origin is compiled into its Vite bundle
+from `PRODUCTION_API_URL`.
+
+An image update preserves the service's current CPU, memory, concurrency,
+scaling, timeout, ingress, runtime service account, Cloud SQL attachment,
+environment variables, and secret references. A failed validation or image
+push never reaches Cloud Run. A revision/deployment failure leaves the existing
+serving traffic intact. A smoke-test failure makes the workflow visibly fail
+and prints the previous revision plus a manual traffic rollback command; it
+does not delete either revision or hide the failed deployment.
+
+For the fastest rollback after one of these image-only deployments, use the
+compatible previous revision captured immediately before the update and printed
+by the workflow:
+
+```powershell
+gcloud.cmd run services update-traffic SERVICE --project=eft-unlock-path --region=europe-west1 --to-revisions=PREVIOUS_REVISION=100
+```
+
+Alternatively, apply a previously verified immutable image digest/tag as a new
+revision from the current service configuration, verify it, and then promote
+traffic. Never use a mutable tag as the sole rollback reference. Do not print
+secret values.
 
 **Never blindly route traffic to an old revision.** A revision freezes its old configuration. Select a compatible previous **image digest** and create a new revision from the *current* service configuration, preserving restricted ingress. Use an exact digest, not a mutable tag. The clean pre-client-identity API image in revision `00009-7sv` is `sha256:16871b0261bd17b1ce75f694ccb51fa6cde7681d7bc5e5055519e0a2eefb3d6c`; it is a rollback candidate for the client-IP change, but it returns to shared Cloud Run address rate-limit partitions. Existing API revisions `00001` and `00002` predate custom-domain Host/CORS settings; `00003` lacks the Scheduler endpoint; `00004`/`00005` contain the repeat-reconciliation OOM behavior. The pre-hardening `00006-n48` image (`sha256:d5513dee9f4dd2f0b76b490110f088a7d7aeed3b5d902bc855857bdb86fdf4a0`) is an older candidate only after compatibility review. Verify database and API compatibility again at incident time.
 

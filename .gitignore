@@ -13,3 +13,4 @@
 **/appsettings.Local.json
 *.user
 *.suo
+gha-creds-*.json

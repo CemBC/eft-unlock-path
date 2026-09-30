@@ -1,0 +1,141 @@
+name: Deploy frontend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - frontend/**
+      - .github/workflows/deploy-frontend.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: frontend-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate-build-deploy:
+    name: Validate, build, and deploy
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_FRONTEND_URL }}
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
+      CLOUD_RUN_SERVICE: ${{ vars.FRONTEND_SERVICE }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+      PRODUCTION_FRONTEND_URL: ${{ vars.PRODUCTION_FRONTEND_URL }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Test frontend
+        working-directory: frontend
+        run: npm test
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Artifact Registry authentication
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push immutable frontend image
+        shell: bash
+        run: |
+          set -euo pipefail
+          image_uri="${GCP_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/${GAR_REPOSITORY}/frontend:${GITHUB_SHA}"
+          echo "IMAGE_URI=${image_uri}" >> "${GITHUB_ENV}"
+          docker build \
+            --build-arg "VITE_API_BASE_URL=${PRODUCTION_API_URL}" \
+            --tag "${image_uri}" \
+            frontend
+          docker push "${image_uri}"
+
+      - name: Deploy frontend image and promote traffic
+        id: deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous_revision="$(gcloud run services describe "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.traffic[0].revisionName)')"
+          echo "previous_revision=${previous_revision}" >> "${GITHUB_OUTPUT}"
+
+          gcloud run services update "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --image="${IMAGE_URI}" \
+            --quiet
+
+          revision="$(gcloud run services describe "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.latestCreatedRevisionName)')"
+          echo "revision=${revision}" >> "${GITHUB_OUTPUT}"
+
+          ready="$(gcloud run revisions describe "${revision}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.conditions[0].status)')"
+          if [[ "${ready}" != "True" ]]; then
+            echo "Revision ${revision} did not become ready." >&2
+            exit 1
+          fi
+
+          gcloud run services update-traffic "${CLOUD_RUN_SERVICE}" \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --to-revisions="${revision}=100" \
+            --quiet
+
+      - name: Smoke test frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 12 --retry-all-errors \
+            --retry-delay 5 "${PRODUCTION_FRONTEND_URL}" > /dev/null
+
+      - name: Report manual rollback command on failure
+        if: ${{ failure() && steps.deploy.outputs.previous_revision != '' }}
+        shell: bash
+        run: |
+          echo "::error::Frontend deployment or smoke test failed. Deployed revision: ${{ steps.deploy.outputs.revision || 'not created' }}; failed endpoint: ${PRODUCTION_FRONTEND_URL}."
+          echo "Manual rollback: gcloud run services update-traffic ${CLOUD_RUN_SERVICE} --project=${GCP_PROJECT_ID} --region=${GCP_REGION} --to-revisions=${{ steps.deploy.outputs.previous_revision }}=100"
