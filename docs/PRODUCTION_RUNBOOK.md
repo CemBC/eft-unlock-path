@@ -471,15 +471,99 @@ without new evidence. A separately planned capacity change should first add DB
 connection headroom, then test a deliberately sized pool before reconsidering
 Cloud Run max instances.
 
-The clean production image is
+At completion of that search-optimization task, the clean production image was
 `europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:11f1fbd8e79369a50541be4c9302d2aac34aa67b612251d7cc5600f12e67c0b4`,
 serving as revision `eft-unlock-api-00066-lmj`. Normal rate limits are active;
 temporary diagnostics, load files, proxy credentials, and the diagnostic
-revision/image were removed. There is no recurring cost change. To roll back,
+revision/image were removed. That task had no recurring cost change. To roll back,
 deploy the prior clean digest
 `sha256:7a99ed73a169dac80f247b8118704e5e84136c454c964e33d64b7b451e9c90ab`
 as a new revision under the current restricted service configuration, verify it
 through the custom domain, and then shift traffic. No database rollback is needed.
+
+### 2026-09-30 Cloud SQL headroom and 25/50/75/100-VU capacity test
+
+The demonstrated 50-VU constraint above was addressed with one capacity change.
+Cloud SQL `eft-unlock-postgres` moved from shared-core `db-f1-micro` (0.6 GiB,
+observed `max_connections=25`) to the smallest dedicated Enterprise custom tier,
+`db-custom-1-3840` (1 vCPU, 3.75 GiB). The post-restart value is
+`max_connections=100`. Storage, region, PostgreSQL 17, zonal availability,
+network exposure, backups, retention, and deletion protection did not change.
+The latest automated backup was successful before the resize.
+
+Npgsql `Maximum Pool Size` moved from 10 to 20 per instance through database
+connection secret version 4. With Cloud Run still capped at two instances, the
+theoretical application ceiling is 40. Adding the observed eight baseline
+system/admin sessions gives an expected ceiling near 48, leaving about 52
+connections of operational margin. The highest measured stage used 23 app
+sessions and 33 total sessions, leaving 67 connections. Connection timeout,
+command timeout, minimum pool size, retries, CPU, memory, concurrency, and
+Cloud Run max instances did not change.
+
+The same keep-alive, no-retry, paced search -> methods -> path journey ran at
+each stage for 30 seconds warm-up, 120 seconds measured, and 60 seconds
+cooldown. One initial 25-VU attempt was excluded because the temporary bypass
+secret contained a trailing newline and all later requests hit the normal rate
+limit; it was a test-configuration failure, not a capacity result. After a
+newline-free secret version passed 35 consecutive expensive-path requests
+(above the normal 30/minute limit), the following valid stages ran on one
+unchanged capacity configuration:
+
+| Metric | 25 VU | 50 VU | 75 VU | 100 VU |
+| --- | ---: | ---: | ---: | ---: |
+| Result | PASS | PASS | PASS | PASS |
+| Requests | 2,702 | 5,377 | 7,974 | 9,821 |
+| RPS | 22.52 | 44.81 | 66.45 | 81.84 |
+| p50 | 113.4 ms | 116.2 ms | 116.3 ms | 181.4 ms |
+| p95 | 139.5 ms | 158.6 ms | 162.5 ms | 439.2 ms |
+| p99 | 169.5 ms | 188.5 ms | 203.9 ms | 690.7 ms |
+| Search p95 | 142.5 ms | 159.8 ms | 171.3 ms | 448.1 ms |
+| Methods p95 | 119.4 ms | 143.1 ms | 142.0 ms | 415.5 ms |
+| Path p95 | 145.6 ms | 166.3 ms | 168.8 ms | 447.1 ms |
+| Acquire p95 | 0.015 ms | 0.014 ms | 0.014 ms | 0.012 ms |
+| Acquire p99 | 0.041 ms | 0.030 ms | 0.031 ms | 0.021 ms |
+| App sessions peak | 26* | 17 | 20 | 23 |
+| Idle-in-transaction peak | 1* | 3 | 4 | 4 |
+| SQL CPU peak | 30.8% | 51.5% | 57.0% | 71.9% |
+| 5xx / timeouts | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+`*` The 25-VU direct sampler launched too early; its connection values are the
+one-minute Cloud SQL monitoring samples for the exact measured timestamps.
+Later stages use the synchronized approximately 1.3-second PostgreSQL sampler.
+Every logged public request retained exactly two logical acquisitions. Summed
+per-request acquire p50 stayed 0.007-0.009 ms. Search transaction p95 was
+13.8/15.6/19.4/12.4 ms and path transaction p95 was
+42.0/43.4/54.6/41.1 ms across 25/50/75/100 VUs. There was no pool timeout,
+connection refusal, SQL `53300`, admission error, 5xx, timeout, transport error,
+or journey error. Cloud Run stayed at two instances; pending-request peaks were
+0/0/1/9 and sampled p99 CPU peaks were 36.0/59.0/46.0/58.0%. At 100 VUs,
+pending latency p99 was about 808 ms but end-to-end p99 remained 691 ms and all
+hard gates passed. Do not infer capacity above 100 VUs from this test.
+
+This change resolved the prior 50-VU pool/connection-headroom bottleneck.
+Current pool size 20 is conservative relative to the server budget, Cloud SQL
+compute did not reach the 80% stop threshold, and max instances 2 was not a
+demonstrated limiter. No immediate capacity change is required.
+
+Compute-only list-price estimates use 730 hours/month: the old shared-core tier
+was approximately USD 7.67/month and the new dedicated tier approximately
+USD 49.31/month, an increase near USD 41.65/month before unchanged storage,
+network, taxes, regional/currency effects, discounts, and trial credits. The
+resize is eligible to consume existing Google Cloud trial credits and no billing
+plan activation or conversion was performed.
+
+Final production revision `eft-unlock-api-capacityclean` serves the same clean
+runtime image digest above, references DB secret version 4, and has normal rate
+limits. The diagnostic image was not used as the final image. Temporary bypass
+code/config, secret (including its secret-level IAM grant), diagnostic image/tag,
+three diagnostic revisions, containers, and load artifacts were removed.
+
+Rollback is ordered: first create a clean revision referencing DB connection
+secret version 3 (pool 10), route it to 100%, verify readiness, and wait for old
+pool-20 sessions to drain. Only then, if the smaller database is truly required,
+patch Cloud SQL back to `db-f1-micro`, wait through its restart, confirm
+`max_connections=25`, and repeat readiness checks. Never restore the old SQL
+tier while two pool-20 instances can still connect.
 
 ## Daily and manual sync
 
