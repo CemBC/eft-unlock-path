@@ -50,8 +50,8 @@ public static class ItemEndpoints
             if (request.Query["page"].Count > 1 || (page is not null && !int.TryParse(page, NumberStyles.None, CultureInfo.InvariantCulture, out pageNumber)) ||
                 pageNumber is < 1 or > ItemQueryService.MaximumPage)
                 return ApiErrors.Problem(400, "invalid_page", "Page must be an integer from 1 to 100");
-            if (!await queries.IsReadyAsync(mode, ct)) return NotReady();
-            return Results.Ok(await queries.SearchPageAsync(mode, search, category, tarkovId, pageNumber, count, ct));
+            var result = await queries.SearchPageResultAsync(mode, search, category, tarkovId, pageNumber, count, ct);
+            return result.DataReady ? Results.Ok(result.Response) : NotReady();
         }).WithName("SearchItems").WithSummary("Browse or search items in one game mode")
             .WithDescription("An empty search browses alphabetically. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
             .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);

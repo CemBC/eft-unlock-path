@@ -58,10 +58,10 @@ public sealed class AcquisitionEndpointTests
         await using var app = database.App(outage, commands);
         using var http = app.CreateClient();
         var search = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Target"))!;
-        // Readiness, categories, candidates, page, and three page-bounded aggregates.
+        // Readiness, categories, candidates, page, and one page-bounded method union.
         // The command count must not grow with the number of returned items.
-        Assert.Equal(7, commands.Sql.Count);
-        Assert.Equal(3, commands.Sql.Count(sql => sql.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase)));
+        Assert.Equal(5, commands.Sql.Count);
+        Assert.Single(commands.Sql, sql => sql.Contains("GROUP BY", StringComparison.OrdinalIgnoreCase));
         var target = search.Items.Single(x => x.TarkovId == "target");
         Assert.Equal((8, 5, 2), (target.AcquisitionMethodCount, target.QuestPathCount, target.QuestGatedUnlockCount));
         var emptyResult = search.Items.Single(x => x.TarkovId == "empty");

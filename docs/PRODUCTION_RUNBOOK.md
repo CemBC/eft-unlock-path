@@ -391,6 +391,96 @@ readiness and security through the custom domain, then shift traffic. No
 database rollback is needed. The next capacity stage is 50 VUs, followed by
 75 and 100 only if each preceding stage passes its gate.
 
+### 2026-09-30 search connection reuse and 25/50-VU retest
+
+The item-search HTTP flow used one scoped `UnlockDbContext`, but EF opened and
+released its connection independently for readiness, categories, and candidate
+names before opening it a fourth time for the repeatable-read page/count
+transaction. The transaction then ran the page query and three sequential
+page-bounded grouped count queries for offers, crafts, and rewards. It remained
+open while the response DTOs were assembled and ranked results were reordered.
+There was no factory-created context, repository-owned context, deferred
+enumeration, or accidental repeated query. The four logical acquisitions were
+caused by normal EF per-command connection behavior outside a transaction plus
+the explicit transaction connection.
+
+Search now explicitly keeps its scoped-context connection open only across the
+short readiness/category/candidate database reads, then closes it before the
+existing in-memory ranking. The page still begins a repeatable-read transaction,
+so its item rows and acquisition counts retain one coherent committed-sync view.
+Offer, craft, and reward count rows are combined with one page-bounded
+`UNION ALL`/group query, reducing the transaction from four commands to two.
+The transaction commits and disposes before DTO assembly and result reordering.
+Isolation did not change, and the atomic sync contract still protects the same
+consistency boundary. Search now uses two logical connection acquisitions and
+five SQL commands rather than four acquisitions and seven commands. No index,
+migration, pool, Cloud Run capacity, SQL tier, or public API contract changed.
+
+The PostgreSQL structural regression asserts at most two logical opens for a
+representative search. Existing PostgreSQL coverage verifies ranking and stable
+ordering, pagination and empty results, all acquisition counts, direct and
+duplicate/coalesced offers, sales/barters/crafts/rewards, assembled-preset
+inheritance, and game-mode isolation. Local fixture instrumentation changed from
+four opens with holds of 13.0/2.1/1.6/116.7 ms and seven commands to two opens
+with holds of 49.3/88.9 ms and five commands. The final transaction-held segment
+fell from 116.7 to 88.9 ms in that one test-host run; local timings are sanity
+evidence only and are not production capacity evidence. The Release suite passed
+153 tests with one full-size fixture stress test skipped because its private
+fixture was unavailable.
+
+The 25-VU journey completed 30 seconds warm-up, 120 seconds measured, and
+60 seconds cooldown. All 2,593 measured requests succeeded at 21.61 RPS, with
+zero 429, 5xx, timeouts, transport failures, or journey errors. Overall
+p50/p95/p99/max were 125.6/376.9/1,116.6/1,551.8 ms. Search p95 was 294.0 ms,
+methods p95 287.6 ms, and path p95 392.1 ms. Every measured public journey
+request used two logical acquisitions. Summed per-request acquisition
+p50/p95/p99/max were 0.010/0.018/123.8/559.6 ms; single-acquisition values were
+0.005/0.009/12.4/345.7 ms. Search transaction p50/p95/p99/max were
+9.0/58.8/248.8/733.6 ms, and path transaction values were
+35.5/145.7/995.7/1,248.0 ms. The app reached 20 sessions, but measured sampled
+active and idle-in-transaction peaks were 6 and 5. Cloud Run used two instances,
+had zero sampled pending requests, about 48% peak sampled CPU and 23% memory;
+Cloud SQL CPU peaked at 42.5%. **25 VU passed.**
+
+The 50-VU journey also completed the full timing. All 2,140 measured requests
+succeeded at 17.83 RPS, with zero 429, 5xx, timeouts, transport failures, or
+journey errors, but p50/p95/p99/max were 180.8/6,630.2/8,093.0/9,555.8 ms.
+Search p95 was 7,318.1 ms, methods p95 5,137.7 ms, and path p95 6,765.5 ms.
+Every measured public journey request still used exactly two acquisitions, but
+summed acquisition p50/p95/p99/max expanded to
+0.011/2,728.5/4,181.9/6,196.7 ms; single acquisitions reached
+0.006/1,430.5/2,436.1/4,764.8 ms. Search transaction p50/p95/p99/max were
+21.0/1,225.7/1,750.7/2,731.9 ms; path transaction values were
+80.3/3,481.5/5,249.5/6,260.9 ms. Both pools again filled their combined
+20-session ceiling. Sampled active sessions peaked at 17 and idle in transaction
+at 16. Cloud SQL CPU peaked at 59.6%, without sampled lock or I/O wait. Cloud Run
+used two instances, about 36% sampled CPU and 25% memory, reached roughly 22
+sampled concurrent requests, and developed up to four pending requests with
+pending-latency p99 around 3.71 seconds. There was no pool timeout, SQL `53300`,
+connection refusal, admission error, or OOM/restart. **50 VU failed** the p95/p99
+gate.
+
+This result demonstrates that removing half the search acquisitions and two
+transaction round trips is correct and sufficient at 25 VUs, but not at 50.
+The next measured constraint is the per-instance Npgsql pool ceiling together
+with the Cloud SQL connection budget: the application already consumes up to
+20 of the server's observed 25 connections, so increasing pool size or instances
+under the current database budget is unsafe. SQL CPU did not saturate. Do not run
+75 or 100 VUs from this result, and do not apply another query/index optimization
+without new evidence. A separately planned capacity change should first add DB
+connection headroom, then test a deliberately sized pool before reconsidering
+Cloud Run max instances.
+
+The clean production image is
+`europe-west1-docker.pkg.dev/eft-unlock-path/eft-unlock/backend@sha256:11f1fbd8e79369a50541be4c9302d2aac34aa67b612251d7cc5600f12e67c0b4`,
+serving as revision `eft-unlock-api-00066-lmj`. Normal rate limits are active;
+temporary diagnostics, load files, proxy credentials, and the diagnostic
+revision/image were removed. There is no recurring cost change. To roll back,
+deploy the prior clean digest
+`sha256:7a99ed73a169dac80f247b8118704e5e84136c454c964e33d64b7b451e9c90ab`
+as a new revision under the current restricted service configuration, verify it
+through the custom domain, and then shift traffic. No database rollback is needed.
+
 ## Daily and manual sync
 
 Cloud Scheduler invokes the OIDC-protected `POST /api/internal/scheduled-sync?gameMode=...`: `regular` at 08:00, `pvp-season` at 08:06, and `pve` at 08:12, all `Europe/Istanbul`. The application uses one coordinator and a PostgreSQL advisory lock. Check each job's execution status, Cloud Run application logs, SyncRun outcome/duration, and mode readiness after a failure. The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a silently skipped run or age-based staleness. Do not run multiple jobs together while diagnosing.

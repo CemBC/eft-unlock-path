@@ -1,5 +1,6 @@
 using System.Net;
 using System.Data.Common;
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -129,6 +130,26 @@ public sealed class ItemEndpointTests
     }
 
     [LocalPostgresFact]
+    public async Task SearchUsesBoundedLogicalConnectionAcquisitions()
+    {
+        await using var database = await QueryDatabase.Create();
+        await database.Import();
+        using var outage = new OutageHandler();
+        var commands = new QueryCommands();
+        var connections = new ConnectionProbe();
+        await using var app = database.App(outage, commands, connections);
+        using var http = app.CreateClient();
+
+        var response = await Search(http, "Ammunition case");
+
+        Assert.NotEmpty(response.Items);
+        Assert.InRange(connections.OpenDurations.Count, 1, 2);
+        Console.WriteLine($"SEARCH_CONNECTIONS opens={connections.OpenDurations.Count} " +
+            $"holds_ms={string.Join(',', connections.OpenDurations.Select(x => x.TotalMilliseconds.ToString("F3")))} " +
+            $"commands={commands.Sql.Count}");
+    }
+
+    [LocalPostgresFact]
     public async Task OptionsDiscloseGatesAndRemainReadableDuringUpstreamOutage()
     {
         await using var database = await QueryDatabase.Create();
@@ -227,6 +248,29 @@ public sealed class ItemEndpointTests
         { Sql.Add(command.CommandText); return ValueTask.FromResult(result); }
     }
 
+    internal sealed class ConnectionProbe : DbConnectionInterceptor
+    {
+        private readonly Dictionary<DbConnection, long> opened = [];
+        public List<TimeSpan> OpenDurations { get; } = [];
+
+        public override Task ConnectionOpenedAsync(DbConnection connection, ConnectionEndEventData eventData,
+            CancellationToken cancellationToken = default)
+        {
+            lock (opened) opened[connection] = Stopwatch.GetTimestamp();
+            return Task.CompletedTask;
+        }
+
+        public override Task ConnectionClosedAsync(DbConnection connection, ConnectionEndEventData eventData)
+        {
+            lock (opened)
+            {
+                if (opened.Remove(connection, out var started))
+                    OpenDurations.Add(Stopwatch.GetElapsedTime(started));
+            }
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class FixtureHandler : HttpMessageHandler
     {
         private readonly Dictionary<string, JsonNode> json = new[] { ("tasks", "tasks-base.json"), ("tasks_en", "tasks-en.json"), ("items", "items-base.json"), ("items_en", "items-en.json"), ("traders", "traders-base.json"), ("traders_en", "traders-en.json"), ("barters", "barters-base.json") }
@@ -265,11 +309,13 @@ public sealed class ItemEndpointTests
             catch { await result.DisposeAsync(); throw; }
         }
         public UnlockDbContext Context() => new(new DbContextOptionsBuilder<UnlockDbContext>().UseNpgsql(connection).Options);
-        public WebApplicationFactory<Program> App(OutageHandler outage, QueryCommands? commands = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        public WebApplicationFactory<Program> App(OutageHandler outage, QueryCommands? commands = null,
+            ConnectionProbe? connections = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:Postgres"] = connection }));
             builder.ConfigureServices(services => services.AddHttpClient<TarkovJsonClient>().ConfigurePrimaryHttpMessageHandler(() => outage));
             if (commands is not null) builder.ConfigureServices(services => services.AddDbContext<UnlockDbContext>(options => options.AddInterceptors(commands)));
+            if (connections is not null) builder.ConfigureServices(services => services.AddDbContext<UnlockDbContext>(options => options.AddInterceptors(connections)));
         });
         public async Task Import()
         {

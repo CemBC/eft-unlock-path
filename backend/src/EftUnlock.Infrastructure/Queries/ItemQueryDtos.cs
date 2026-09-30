@@ -4,6 +4,7 @@ public sealed record ItemSummary(string Id, string TarkovId, string Name, string
 public sealed record ItemSearchEntry(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl,
     string? Category, int AcquisitionMethodCount, int QuestPathCount, int QuestGatedUnlockCount);
 public sealed record ItemSearchResponse(IReadOnlyList<ItemSearchEntry> Items, IReadOnlyList<string> Categories);
+public sealed record ItemSearchQueryResult(bool DataReady, ItemSearchResponse Response);
 public sealed record TraderSummary(string Id, string TarkovId, string Name, string? ImageUrl = null);
 public sealed record GlobalVariableGate(string SourceConditionId, string VariableId, string CompareMethod, decimal Value);
 public sealed record DialogueGate(string SourceConditionId, IReadOnlyList<TraderSummary> Traders);

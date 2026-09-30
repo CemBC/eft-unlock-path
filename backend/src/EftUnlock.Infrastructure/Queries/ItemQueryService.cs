@@ -26,6 +26,10 @@ public sealed class ItemQueryService(UnlockDbContext db)
 
     public async Task<ItemSearchResponse> SearchPageAsync(GameMode gameMode, string? search, string? category,
         string? tarkovId, int page, int limit, CancellationToken ct)
+        => (await SearchPageResultAsync(gameMode, search, category, tarkovId, page, limit, ct)).Response;
+
+    public async Task<ItemSearchQueryResult> SearchPageResultAsync(GameMode gameMode, string? search, string? category,
+        string? tarkovId, int page, int limit, CancellationToken ct)
     {
         var mode = gameMode.ToSourceValue();
         var term = search?.Trim() ?? string.Empty;
@@ -33,17 +37,32 @@ public sealed class ItemQueryService(UnlockDbContext db)
             limit is < 1 or > MaximumLimit || page is < 1 or > MaximumPage)
             throw new ArgumentException("Invalid search or page bounds.");
         var offset = (page - 1) * limit;
-        var categories = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Category != null)
-            .Select(x => x.Category!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
         var query = db.Items.AsNoTracking().Where(x => x.GameMode == mode);
         if (!string.IsNullOrWhiteSpace(category)) query = query.Where(x => x.Category == category);
         if (!string.IsNullOrWhiteSpace(tarkovId)) query = query.Where(x => x.TarkovId == tarkovId);
+        string[] categories;
+        SearchCandidate[] candidates = [];
+        // These short independent reads do not require a shared snapshot, but keeping
+        // their common scoped-context connection open avoids separate pool acquisitions.
+        await db.Database.OpenConnectionAsync(ct);
+        try
+        {
+            if (!await db.Items.AsNoTracking().AnyAsync(x => x.GameMode == mode, ct))
+                return new(false, new([], []));
+            categories = await db.Items.AsNoTracking().Where(x => x.GameMode == mode && x.Category != null)
+                .Select(x => x.Category!).Distinct().OrderBy(x => x).ToArrayAsync(ct);
+            if (term.Length > 0)
+                candidates = await query.Select(x => new SearchCandidate(x.Id, x.Name)).ToArrayAsync(ct);
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
         long[]? rankedIds = null;
         if (term.Length > 0)
         {
             var normalized = NormalizeSearch(term);
             var tokens = normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal).ToArray();
-            var candidates = await query.Select(x => new { x.Id, x.Name }).ToArrayAsync(ct);
             // Ranking tiers: exact name, contained phrase, all separated name tokens,
             // then partial matches by token count. Existing C-collated name/ID order breaks ties.
             rankedIds = candidates.Select(x => new { x.Id, x.Name, Normalized = NormalizeSearch(x.Name) })
@@ -58,67 +77,70 @@ public sealed class ItemQueryService(UnlockDbContext db)
                 .ThenBy(x => x.Id).Skip(offset).Take(limit).Select(x => x.Id).ToArray();
             query = query.Where(x => rankedIds.Contains(x.Id));
         }
-        // The page and its three count batches must observe the same committed
-        // import if a sync replaces rows between commands.
-        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var pageItems = await query
-            .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
-            .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
-            .Skip(rankedIds is null ? offset : 0).Take(limit)
-            .Select(x => new { x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category })
-            .ToArrayAsync(ct);
-        var pageIds = pageItems.Select(x => x.Id).ToArray();
-        if (pageIds.Length == 0)
+        SearchPageItem[] pageItems;
+        Dictionary<long, SearchMethodCount> methodCounts;
+        // The page and the consolidated acquisition counts must observe the same
+        // committed import if a sync replaces rows between the two commands.
+        await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct))
         {
-            await transaction.CommitAsync(ct);
-            return new([], categories);
-        }
+            pageItems = await query
+                .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
+                .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
+                .Skip(rankedIds is null ? offset : 0).Take(limit)
+                .Select(x => new SearchPageItem(x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category))
+                .ToArrayAsync(ct);
+            var pageIds = pageItems.Select(x => x.Id).ToArray();
+            if (pageIds.Length == 0)
+            {
+                await transaction.CommitAsync(ct);
+                return new(true, new([], categories));
+            }
 
-        // A preset's offer contributes once to its base item. Direct offers also
-        // contribute to the offered item; exclude a self-link from the inherited
-        // half so the old OR predicate's single-row semantics are preserved.
-        var directOffers = db.TraderOffers.AsNoTracking()
-            .Where(o => o.GameMode == mode && pageIds.Contains(o.OfferedItemId))
-            .Select(o => new { ItemId = o.OfferedItemId, HasQuestPath = o.TaskUnlockId != null, IsDirect = true });
-        var presetOffers = from p in db.ItemPresets.AsNoTracking()
-            where pageIds.Contains(p.BaseItemId) && p.BaseItemId != p.PresetItemId
-            join o in db.TraderOffers.AsNoTracking().Where(o => o.GameMode == mode)
-                on p.PresetItemId equals o.OfferedItemId
-            select new { ItemId = p.BaseItemId, HasQuestPath = o.TaskUnlockId != null, IsDirect = false };
-        var offerCounts = await directOffers.Concat(presetOffers)
-            .GroupBy(x => x.ItemId)
-            .Select(g => new { ItemId = g.Key, Total = g.Count(), QuestPath = g.Count(x => x.HasQuestPath),
-                DirectQuestGated = g.Count(x => x.IsDirect && x.HasQuestPath) })
-            .ToDictionaryAsync(x => x.ItemId, ct);
-        var craftCounts = await db.Crafts.AsNoTracking()
-            .Where(c => c.GameMode == mode && pageIds.Contains(c.OutputItemId))
-            .GroupBy(c => c.OutputItemId)
-            .Select(g => new { ItemId = g.Key, Total = g.Count(), QuestPath = g.Count(c => c.TaskUnlockId != null) })
-            .ToDictionaryAsync(x => x.ItemId, ct);
-        var rewardCounts = await db.TaskItemRewards.AsNoTracking()
-            .Where(r => r.GameMode == mode && pageIds.Contains(r.ItemId))
-            .GroupBy(r => r.ItemId)
-            .Select(g => new { ItemId = g.Key, Total = g.Count() })
-            .ToDictionaryAsync(x => x.ItemId, ct);
+            // A preset's offer contributes once to its base item. Direct offers also
+            // contribute to the offered item; exclude a self-link from the inherited
+            // half so the old OR predicate's single-row semantics are preserved.
+            var directOffers = db.TraderOffers.AsNoTracking()
+                .Where(o => o.GameMode == mode && pageIds.Contains(o.OfferedItemId))
+                .Select(o => new { ItemId = o.OfferedItemId, HasQuestPath = o.TaskUnlockId != null,
+                    IsDirectQuestGated = o.TaskUnlockId != null });
+            var presetOffers = from p in db.ItemPresets.AsNoTracking()
+                where pageIds.Contains(p.BaseItemId) && p.BaseItemId != p.PresetItemId
+                join o in db.TraderOffers.AsNoTracking().Where(o => o.GameMode == mode)
+                    on p.PresetItemId equals o.OfferedItemId
+                select new { ItemId = p.BaseItemId, HasQuestPath = o.TaskUnlockId != null,
+                    IsDirectQuestGated = false };
+            var crafts = db.Crafts.AsNoTracking()
+                .Where(c => c.GameMode == mode && pageIds.Contains(c.OutputItemId))
+                .Select(c => new { ItemId = c.OutputItemId, HasQuestPath = c.TaskUnlockId != null,
+                    IsDirectQuestGated = false });
+            var rewards = db.TaskItemRewards.AsNoTracking()
+                .Where(r => r.GameMode == mode && pageIds.Contains(r.ItemId))
+                .Select(r => new { r.ItemId, HasQuestPath = true, IsDirectQuestGated = false });
+            methodCounts = await directOffers.Concat(presetOffers).Concat(crafts).Concat(rewards)
+                .GroupBy(x => x.ItemId)
+                .Select(g => new SearchMethodCount(g.Key, g.Count(), g.Count(x => x.HasQuestPath),
+                    g.Count(x => x.IsDirectQuestGated)))
+                .ToDictionaryAsync(x => x.ItemId, ct);
+            await transaction.CommitAsync(ct);
+        }
         var items = pageItems.Select(x =>
         {
-            offerCounts.TryGetValue(x.Id, out var offers);
-            craftCounts.TryGetValue(x.Id, out var crafts);
-            rewardCounts.TryGetValue(x.Id, out var rewards);
+            methodCounts.TryGetValue(x.Id, out var counts);
             return new ItemSearchEntry(x.Id.ToString(CultureInfo.InvariantCulture), x.TarkovId, x.Name,
                 x.ShortName, x.IconUrl, x.Category,
-                (offers?.Total ?? 0) + (crafts?.Total ?? 0) + (rewards?.Total ?? 0),
-                (offers?.QuestPath ?? 0) + (crafts?.QuestPath ?? 0) + (rewards?.Total ?? 0),
-                offers?.DirectQuestGated ?? 0);
+                counts?.Total ?? 0, counts?.QuestPath ?? 0, counts?.DirectQuestGated ?? 0);
         }).ToArray();
         if (rankedIds is not null)
         {
             var order = rankedIds.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
             items = items.OrderBy(x => order[long.Parse(x.Id, CultureInfo.InvariantCulture)]).ToArray();
         }
-        await transaction.CommitAsync(ct);
-        return new(items, categories);
+        return new(true, new(items, categories));
     }
+
+    private sealed record SearchCandidate(long Id, string Name);
+    private sealed record SearchPageItem(long Id, string TarkovId, string Name, string? ShortName, string? IconUrl, string? Category);
+    private sealed record SearchMethodCount(long ItemId, int Total, int QuestPath, int DirectQuestGated);
 
     private static string NormalizeSearch(string value) =>
         Regex.Replace(value.ToLowerInvariant(), @"[\p{P}\p{S}\s]+", " ").Trim();
