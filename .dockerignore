@@ -12,6 +12,7 @@
 **/.env
 **/.env.*
 **/appsettings.Local.json
+gha-creds-*.json
 backend/tests
 docs
 fixtures
