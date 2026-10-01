@@ -4,6 +4,7 @@ using System.Globalization;
 using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -44,20 +45,26 @@ public static class OperationalEndpoints
             .Produces<ReadinessResponse>(200).Produces<ReadinessResponse>(503);
 
         app.MapPost("/api/admin/sync", async ([FromHeader(Name = "X-Admin-Token")] string? token, string? gameMode,
-            HttpRequest request, IOptions<AdminSyncOptions> options, ISyncExecutionCoordinator coordinator, CancellationToken ct) =>
+            HttpContext context, IAntiforgery antiforgery, IOptions<AdminSyncOptions> options,
+            ISyncExecutionCoordinator coordinator, CancellationToken ct) =>
         {
             var settings = options.Value;
             if (!settings.Enabled) return ApiErrors.Problem(404, "admin_sync_disabled", "Admin sync is disabled");
-            if (request.Headers["X-Admin-Token"].Count != 1 || !TokenMatches(token, settings.Token))
+            var tokenAuthorized = context.Request.Headers["X-Admin-Token"].Count == 1 && TokenMatches(token, settings.Token);
+            var sessionAuthorized = context.User.Identity?.IsAuthenticated == true && context.User.IsInRole("admin");
+            if (!tokenAuthorized && !sessionAuthorized)
                 return ApiErrors.Problem(401, "admin_unauthorized", "Admin authorization failed");
-            if (request.Query["gameMode"].Count > 1 || !GameModes.TryParse(gameMode, out var parsedMode))
+            if (sessionAuthorized && !tokenAuthorized &&
+                await AdminAuthentication.ValidateAntiforgeryAsync(context, antiforgery) is { } csrfFailure)
+                return csrfFailure;
+            if (context.Request.Query["gameMode"].Count > 1 || !GameModes.TryParse(gameMode, out var parsedMode))
                 return ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");
             var outcome = await coordinator.TryRunAsync(parsedMode, "manual", ct);
             if (outcome is null) return ApiErrors.Problem(409, "sync_already_running", "A synchronization is already running");
             if (outcome.Status == "Failed") return ApiErrors.Problem(503, "sync_failed", "Synchronization failed");
             return Results.Ok(new AdminSyncResponse(outcome.SyncRunId.ToString(CultureInfo.InvariantCulture), outcome.Status, parsedMode.ToSourceValue()));
         }).WithName("TriggerSync").WithTags("Admin").WithSummary("Run one protected synchronization")
-            .WithDescription("Requires X-Admin-Token. The token is configuration-only and is never logged or returned.")
+            .WithDescription("Requires an authenticated admin session with CSRF protection or the operational X-Admin-Token fallback. The token is configuration-only and is never logged or returned.")
             .RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
             .Produces<AdminSyncResponse>().Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(404, "application/problem+json").Produces<PublicApiProblem>(409, "application/problem+json")

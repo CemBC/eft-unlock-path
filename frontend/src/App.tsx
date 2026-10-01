@@ -8,6 +8,7 @@ import { DataInfoDialog } from './components/DataInfoDialog'
 import { ItemSearch } from './components/ItemSearch'
 import { ReportIssueDialog } from './components/ReportIssueDialog'
 import { ValueVariabilityDialog } from './components/ValueVariabilityDialog'
+import { AdminPage } from './AdminPage'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
 const modeOptions = [['regular', 'PvP'], ['pvp-season', 'Seasonal PvP'], ['pve', 'PvE']] as const
@@ -15,7 +16,7 @@ function RequestError({ error, action, actionLabel }: { error: ApiClientError; a
   return <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={action}>{actionLabel}</button></div>
 }
 
-export default function App() {
+function PublicApp() {
   const [gameMode, setGameMode] = useState<GameMode>('regular')
   const [modeAvailability, setModeAvailability] = useState<Record<GameMode, boolean | null>>({ regular: null, 'pvp-season': null, pve: null })
   const [item, setItem] = useState<ItemSearchEntry | null>(null)
@@ -134,8 +135,13 @@ export default function App() {
         {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
       </>}
     </section>
+    <footer className="public-footer"><span>EFT Unlock Path</span><a href="/admin">Admin</a></footer>
     {dataInfoOpen && <DataInfoDialog onClose={closeDataInfo} />}
     {valueVariabilityOpen && <ValueVariabilityDialog onClose={closeValueVariability} />}
     {reportIssueOpen && <ReportIssueDialog onClose={closeReportIssue} />}
   </main>
+}
+
+export default function App() {
+  return /^\/admin\/?$/.test(window.location.pathname) ? <AdminPage /> : <PublicApp />
 }

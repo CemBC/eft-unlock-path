@@ -15,6 +15,12 @@ const messages: Record<string, string> = {
   invalid_method_id: 'The selected acquisition method identifier is invalid.',
   internal_error: 'The backend could not complete the request. Try again.',
   rate_limit_exceeded: 'Too many requests. Wait briefly and try again.',
+  invalid_credentials: 'Invalid credentials.',
+  admin_login_rate_limited: 'Too many login attempts. Wait 15 minutes and try again.',
+  admin_unauthorized: 'Your admin session has ended. Log in again.',
+  invalid_csrf: 'The security check expired. Refresh the page and try again.',
+  sync_already_running: 'A synchronization is already running.',
+  sync_failed: 'Synchronization failed. The last-known-good data remains active.',
 }
 
 export function errorMessage(error: ApiClientError): string {

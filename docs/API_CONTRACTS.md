@@ -478,7 +478,8 @@ Response:
 Implemented as the protected, mode-aware operator endpoint documented below.
 
 Internal/admin protection is required in production even though MVP has no
-end-user authentication or user accounts.
+end-user authentication or user accounts. The private console has one configured
+operator only; registration and account-management routes do not exist.
 
 Triggers a synchronization job.
 
@@ -533,9 +534,11 @@ database/data readiness and last-successful-sync health belong to Phase 10.
 ## CORS
 
 `Cors:AllowedOrigins` lists explicit HTTP(S) origins. It defaults to an empty list
-(no cross-origin access). Configured origins may make GET requests; credentials
-are never enabled. Wildcards, credentials embedded in URLs, paths, query strings,
-and fragments are rejected. Same-origin requests do not require CORS permission.
+(no cross-origin access). Configured origins may make GET and POST requests with
+credentials for the private admin cookie flow. Only `Accept`, `Content-Type`, and
+`X-CSRF-TOKEN` are allowed request headers. Wildcards, credentials embedded in
+URLs, paths, query strings, and fragments are rejected. Same-origin requests do
+not require CORS permission.
 
 Internal offer IDs remain the documented public identifiers. This is acceptable
 for the public catalog: they uniquely resolve persisted options and contain no
@@ -571,8 +574,10 @@ sync. Public item endpoints continue to return the existing sanitized
 ### `POST /api/admin/sync?gameMode=...`
 
 Triggers the existing transactional synchronization pipeline. This is an
-operator endpoint, separate from the public product API. Send the configured
-secret in `X-Admin-Token`. Omitted mode defaults to `regular`; a successful run
+operator endpoint, separate from the public product API. An authenticated Admin
+Console session must send the framework antiforgery token in `X-CSRF-TOKEN`.
+The configured `X-Admin-Token` remains an emergency operational fallback and is
+never used by frontend code. Omitted mode defaults to `regular`; a successful run
 returns its persisted sync-run ID, mode, and `Succeeded` or `Unchanged`. Responses use the normal problem shape for:
 
 - `401 admin_unauthorized`
@@ -586,3 +591,21 @@ The response never contains the configured token, raw upstream payloads, SQL,
 connection details, or internal exception text.
 Rate-limited responses include a numeric `Retry-After` header when the limiter
 provides one. The sync POST accepts no body.
+
+### Admin authentication and status
+
+- `GET /api/admin/auth/csrf` issues the anonymous antiforgery token needed for login.
+- `POST /api/admin/auth/login` verifies the one configured username and ASP.NET
+  `PasswordHasher` hash. Every credential failure is `401 invalid_credentials`;
+  the client is blocked after five failures in 15 minutes.
+- `GET /api/admin/auth/me` requires the signed HttpOnly session cookie and returns
+  the configured username, session expiry, and a session-bound antiforgery token.
+- `POST /api/admin/auth/logout` requires the session and antiforgery token, then
+  expires the cookie.
+- `GET /api/admin/status` requires the session and returns the latest status and
+  latest successful completion for all three modes plus up to 12 recent runs.
+
+The signed session expires after eight hours by default. Production cookies are
+HttpOnly, Secure, `SameSite=Strict`, host-only, and never exposed through browser
+storage. Admin responses use `Cache-Control: no-store`. There is no register,
+invite, password reset, user-list, or account-management API.

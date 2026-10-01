@@ -33,7 +33,8 @@ because legitimate synchronization can take longer.
 
 Development allows `http://localhost:5173`; additional origins use
 `Cors:AllowedOrigins`. Outside Development no origin is allowed by default.
-CORS allows GET and `Accept`, with no credentials. API responses include
+CORS allows credentialed GET/POST only for those exact origins and only the
+`Accept`, `Content-Type`, and `X-CSRF-TOKEN` headers. API responses include
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and
 `X-Frame-Options: DENY`; production HTTPS also uses HSTS. Unexpected errors
 return generic Problem Details and structured server logs record a trace ID and
@@ -47,20 +48,32 @@ Never commit:
 
 - production DB passwords,
 - admin sync secrets,
+- the single-admin username, password hash, or session signing secret,
 - deployment credentials.
 
 Provide example configuration with placeholders.
 
-## Admin sync
+## Admin authentication and sync
 
 `POST /api/admin/sync` must be protected in production.
 
-Its configured token is required when the endpoint is enabled. Missing, duplicate,
-or incorrect token headers return 401; comparison uses SHA-256 hashes and a
-fixed-time comparison. The request body must be empty. Canonical game modes are
-validated before triggering sync, and the existing in-process semaphore and
-PostgreSQL advisory lock remain in place. In production the token must contain
-at least 32 characters and the upstream base URL must be exactly
+The private Admin Console supports exactly one configured operator. The username,
+ASP.NET `PasswordHasher` hash, and high-entropy session signing secret come from
+Secret Manager in production. There is no user database, public registration,
+invitation, password reset, or account-management path. A signed eight-hour JWT
+is transported only in an HttpOnly, Secure, `SameSite=Strict`, host-only cookie;
+browser JavaScript never receives or stores it. Login, logout, and browser sync
+requests use ASP.NET antiforgery tokens. Five failed logins in 15 minutes block
+that trusted client partition; username and password failures are indistinguishable.
+Admin API responses are not cached.
+
+The configured sync token remains a non-browser operational fallback. Missing,
+duplicate, or incorrect token headers return 401; comparison uses SHA-256 hashes
+and a fixed-time comparison. A valid session plus antiforgery token can invoke the
+same endpoint without the header. The request body must be empty. Canonical game
+modes are validated before triggering sync, and the existing in-process semaphore
+and PostgreSQL advisory lock remain in place. In production the fallback token
+must contain at least 32 characters and the upstream base URL must be exactly
 `https://json.tarkov.dev/`.
 
 MVP has no end-user authentication or user accounts. Authentication/authorization

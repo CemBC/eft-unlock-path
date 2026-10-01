@@ -6,7 +6,10 @@ using EftUnlock.Infrastructure.Queries;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 
+if (AdminPasswordHashCommand.TryRun(args)) return;
+
 var builder = WebApplication.CreateBuilder(args);
+AdminAuthentication.ApplyEnvironmentConfiguration(builder.Configuration);
 var platformPort = builder.Configuration["PORT"];
 if (!string.IsNullOrWhiteSpace(platformPort))
 {
@@ -19,6 +22,7 @@ builder.Logging.AddJsonConsole();
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16 * 1024);
 ProductionConfiguration.ConfigureForwarding(builder);
 builder.AddPublicApi();
+builder.AddAdminAuthentication();
 builder.Services.AddOptions<TarkovJsonOptions>()
     .Bind(builder.Configuration.GetSection("TarkovJson"))
     .Validate(options => options.IsValid(), "Invalid TarkovJson configuration.")
@@ -76,6 +80,9 @@ app.Use(async (context, next) =>
 });
 if (app.Configuration.GetValue<bool>("Proxy:RedirectHttps")) app.UseHttpsRedirection();
 app.UseRateLimiter();
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
 app.Use(async (context, next) =>
 {
     var canHaveBody = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true;
@@ -103,8 +110,21 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-app.UseCors();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/admin"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.Pragma = "no-cache";
+            return Task.CompletedTask;
+        });
+    }
+    await next();
+});
 app.MapOpenApi().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy);
+app.MapAdminEndpoints();
 app.MapOperationalEndpoints();
 app.MapItemEndpoints();
 

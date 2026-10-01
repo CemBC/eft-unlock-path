@@ -1,5 +1,24 @@
 export type GameMode = 'regular' | 'pvp-season' | 'pve'
 
+export type AdminLoginResponse = { username: string; expiresAt: string }
+export type AdminSessionResponse = AdminLoginResponse & { csrfToken: string }
+export type AdminSyncRun = {
+  syncRunId: string
+  gameMode: GameMode
+  status: string
+  startedAt: string
+  completedAt: string | null
+  durationSeconds: number | null
+}
+export type AdminModeSyncStatus = {
+  gameMode: GameMode
+  latestSuccessfulSyncAt: string | null
+  latestStatus: string | null
+  latestRun: AdminSyncRun | null
+}
+export type AdminStatusResponse = { generatedAt: string; modes: AdminModeSyncStatus[]; recentRuns: AdminSyncRun[] }
+export type AdminSyncResponse = { syncRunId: string; status: string; gameMode: GameMode }
+
 export type ItemSearchEntry = {
   id: string
   tarkovId: string

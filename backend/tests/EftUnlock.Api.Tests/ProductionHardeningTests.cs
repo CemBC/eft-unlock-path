@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Identity;
 using Xunit;
 
 namespace EftUnlock.Api.Tests;
@@ -17,6 +18,10 @@ namespace EftUnlock.Api.Tests;
 public sealed class ProductionHardeningTests
 {
     private const string Token = "test-token-with-at-least-32-characters";
+    private const string AdminUsername = "test-owner";
+    private const string AdminSessionSecret = "test-session-secret-with-at-least-thirty-two-bytes";
+    private static readonly string AdminPasswordHash = new PasswordHasher<AdminOperator>()
+        .HashPassword(new AdminOperator(AdminUsername), "test-password-value");
 
     [Fact]
     public void ProductionRejectsMissingRequiredConfiguration()
@@ -139,6 +144,8 @@ public sealed class ProductionHardeningTests
                 ["AllowedHosts"] = "localhost",
                 ["AdminSync:Enabled"] = "true",
                 ["AdminSync:Token"] = Token,
+                ["AdminAuth:Enabled"] = "true", ["AdminAuth:Username"] = AdminUsername,
+                ["AdminAuth:PasswordHash"] = AdminPasswordHash, ["AdminAuth:SessionSecret"] = AdminSessionSecret,
                 ["SchedulerOidc:Audience"] = "https://api.eftunlockpath.com/api/internal/scheduled-sync",
                 ["SchedulerOidc:ServiceAccountEmail"] = "scheduler@test.iam.gserviceaccount.com",
                 ["SchedulerOidc:Subject"] = "123456789",
@@ -372,6 +379,8 @@ public sealed class ProductionHardeningTests
                 ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Database=unused;Username=offline",
                 ["AllowedHosts"] = "api.example.test;api-direct.run.app",
                 ["AdminSync:Enabled"] = "true", ["AdminSync:Token"] = Token,
+                ["AdminAuth:Enabled"] = "true", ["AdminAuth:Username"] = AdminUsername,
+                ["AdminAuth:PasswordHash"] = AdminPasswordHash, ["AdminAuth:SessionSecret"] = AdminSessionSecret,
                 ["SchedulerOidc:Audience"] = "https://api.example.test/api/internal/scheduled-sync",
                 ["SchedulerOidc:ServiceAccountEmail"] = "scheduler@test.iam.gserviceaccount.com",
                 ["SchedulerOidc:Subject"] = "123456789",

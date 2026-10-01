@@ -8,12 +8,17 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Identity;
 using Xunit;
 
 namespace EftUnlock.Api.Tests;
 
 public sealed class ApiContractTests
 {
+    private const string AdminUsername = "test-owner";
+    private static readonly string AdminPasswordHash = new PasswordHasher<AdminOperator>()
+        .HashPassword(new AdminOperator(AdminUsername), "test-password-value");
+
     [Fact]
     public async Task OpenApiDescribesEveryPublicRouteAndResponseWithoutDatabaseAccess()
     {
@@ -24,7 +29,8 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/admin/sync", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/status", "/api/admin/sync", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.DoesNotContain("/api/admin/auth/register", paths.Select(x => x.Key));
         foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {
             var operation = path.Value!["get"]!;
@@ -99,6 +105,9 @@ public sealed class ApiContractTests
                 ["AllowedHosts"] = "localhost",
                 ["AdminSync:Enabled"] = "true",
                 ["AdminSync:Token"] = "test-token-with-at-least-32-characters",
+                ["AdminAuth:Enabled"] = "true", ["AdminAuth:Username"] = AdminUsername,
+                ["AdminAuth:PasswordHash"] = AdminPasswordHash,
+                ["AdminAuth:SessionSecret"] = "test-session-secret-with-at-least-thirty-two-bytes",
                 ["SchedulerOidc:Audience"] = "https://api.eftunlockpath.com/api/internal/scheduled-sync",
                 ["SchedulerOidc:ServiceAccountEmail"] = "test-scheduler@example.iam.gserviceaccount.com",
                 ["SchedulerOidc:Subject"] = "123456789012345678901",
@@ -115,7 +124,7 @@ public sealed class ApiContractTests
     }
 
     [Fact]
-    public async Task CorsAllowsOnlyConfiguredOriginsAndNeverCredentials()
+    public async Task CorsAllowsCredentialsOnlyForConfiguredOrigins()
     {
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?> { ["Cors:AllowedOrigins:0"] = "http://localhost:5173" })));
@@ -127,7 +136,7 @@ public sealed class ApiContractTests
             using var response = await http.SendAsync(request);
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
             Assert.Equal(origin == "http://localhost:5173", response.Headers.Contains("Access-Control-Allow-Origin"));
-            Assert.False(response.Headers.Contains("Access-Control-Allow-Credentials"));
+            Assert.Equal(origin == "http://localhost:5173", response.Headers.Contains("Access-Control-Allow-Credentials"));
         }
     }
 

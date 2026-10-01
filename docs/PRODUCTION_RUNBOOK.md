@@ -569,11 +569,103 @@ patch Cloud SQL back to `db-f1-micro`, wait through its restart, confirm
 `max_connections=25`, and repeat readiness checks. Never restore the old SQL
 tier while two pool-20 instances can still connect.
 
-## Daily and manual sync
+## Manual Admin Console synchronization
 
-Cloud Scheduler invokes the OIDC-protected `POST /api/internal/scheduled-sync?gameMode=...`: `regular` at 08:00, `pvp-season` at 08:06, and `pve` at 08:12, all `Europe/Istanbul`. The application uses one coordinator and a PostgreSQL advisory lock. Check each job's execution status, Cloud Run application logs, SyncRun outcome/duration, and mode readiness after a failure. The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a silently skipped run or age-based staleness. Do not run multiple jobs together while diagnosing.
+Automatic daily synchronization is disabled. The three Cloud Scheduler jobs are
+retained in `DISABLED` state with their original OIDC target, identity, timezone,
+and schedules: `regular` at `0 8 * * *`, `pvp-season` at `6 8 * * *`, and `pve`
+at `12 8 * * *`, all in `Europe/Istanbul`. Do not delete them. The internal
+`POST /api/internal/scheduled-sync?gameMode=...` route and Scheduler OIDC support
+remain available for an intentional future re-enable.
 
-The separate manual `POST /api/admin/sync?gameMode=<mode>` requires `X-Admin-Token`, has a strict rate limit, and accepts no body. Retrieve the token only through the approved operator secret workflow; never place it in a URL, source file, shared terminal output, or this runbook. Do not trigger sync as a routine health check.
+The owner uses `https://eftunlockpath.com/admin`. The footer link is deliberately
+low priority and the page sends `X-Robots-Tag: noindex, nofollow` plus
+`Cache-Control: no-store`. Login accepts only the one configured operator. There
+is no registration, sign-up, invite, forgotten-password, reset, or user-management
+workflow. The API verifies the configured PBKDF2 password hash using ASP.NET
+`PasswordHasher`; it never stores or compares plaintext. Five failed attempts in
+15 minutes block that trusted client. Every credential failure says only
+`Invalid credentials`.
+
+On success, the API places an eight-hour server-signed session in a host-only
+HttpOnly, Secure, `SameSite=Strict` cookie. The browser does not receive a bearer
+token and does not use local or session storage. ASP.NET antiforgery tokens protect
+login, logout, and session-authorized sync requests. `GET /api/admin/status` reads
+the latest status and successful completion from `SyncRuns` for all three modes;
+it does not expose errors, configuration, or secrets.
+
+### Admin secrets and rotation
+
+Production uses these Secret Manager resources only:
+
+- `eft-unlock-admin-username`
+- `eft-unlock-admin-password-hash`
+- `eft-unlock-admin-session-secret`
+
+Only `eft-unlock-api-runtime@eft-unlock-path.iam.gserviceaccount.com` receives
+secret-version access to these resources. The frontend runtime has no access.
+`eft-unlock-github-deploy@eft-unlock-path.iam.gserviceaccount.com` may update the
+existing Cloud Run service and act as its runtime identity, but it has no secret
+payload access. Cloud Run binds the three secrets to `ADMIN_USERNAME`,
+`ADMIN_PASSWORD_HASH`, and `ADMIN_SESSION_SECRET`; `AdminAuth__Enabled=true`
+enables the feature. Image-only CI deployments preserve these bindings and all
+other service settings.
+
+Generate a new hash only on a trusted local terminal; the password is prompted
+with echo disabled and is never passed as an argument or environment variable:
+
+```powershell
+dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj -- --generate-admin-password-hash
+```
+
+Put only the emitted hash into a protected temporary file, add it as a new
+version of `eft-unlock-admin-password-hash` with `gcloud secrets versions add
+... --data-file=FILE`, securely remove the temporary file, then update the Cloud
+Run secret binding to that exact version while preserving every existing env var,
+secret, Cloud SQL attachment, resource limit, scaling setting, timeout, ingress,
+and service account. Verify a new login and logout; existing sessions remain valid
+until expiry unless the session secret is also rotated. To invalidate all sessions,
+generate at least 32 cryptographically random bytes, add a new version of
+`eft-unlock-admin-session-secret`, update that single binding, deploy a new revision,
+and verify login. Rotate the username similarly through its own secret version.
+Never write the plaintext password to a file, command line, Git, GitHub Actions,
+documentation, or shell history.
+
+### Manual sync procedure
+
+1. Open `/admin`, log in, and review each mode's latest successful time and latest status.
+2. Choose exactly one needed mode and select **Fetch Now** once. All three controls
+   stay disabled while the request runs; do not refresh or submit a second request.
+3. Confirm the displayed mode, `Succeeded` or `Unchanged` result, start/completion
+   timestamps, and duration. A `sync_already_running` response means another
+   process owns the existing coordinator/advisory lock; wait and inspect rather
+   than retrying in parallel.
+4. Check `/health/ready?gameMode=<mode>` for `databaseAvailable=true` and
+   `dataReady=true`, then make one representative public read. A failed import
+   preserves the last-known-good dataset.
+
+The same transactional sync implementation, in-process coordinator, and PostgreSQL
+advisory lock serve the console, Scheduler endpoint, and token fallback. Do not run
+sync as a health check and do not repeatedly test all three expensive modes.
+
+The existing `X-Admin-Token` path remains an emergency/operator fallback on
+`POST /api/admin/sync?gameMode=<mode>`. It is separately rate-limited, accepts no
+body, and bypasses browser CSRF only after fixed-time token verification. Retrieve
+it only through the approved secret workflow. Never put it in a URL, source,
+frontend JavaScript, browser storage, shared terminal output, or this runbook.
+
+To restore automation later, first confirm all-mode readiness and that no manual
+sync is active, then resume the retained jobs without changing their schedules,
+timezone, target, audience, or service account. Resume them one at a time and
+verify state with:
+
+```powershell
+gcloud.cmd scheduler jobs list --location=europe-west1 --project=eft-unlock-path --format='table(name,schedule,timeZone,state,httpTarget.uri)'
+```
+
+The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a
+silently skipped run or age-based staleness. Re-disable the jobs if validation
+fails; never run them together while diagnosing.
 
 ## Backups and monitoring
 

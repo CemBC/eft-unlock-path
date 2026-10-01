@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -158,3 +158,63 @@ export const getUnlockOptions = (itemId: string, signal?: AbortSignal, gameMode?
 export const getUnlockPath = (itemId: string, offerId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<UnlockPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-path?${new URLSearchParams(gameMode ? { offerId, gameMode } : { offerId })}`, isUnlockPathResponse, signal)
 export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionMethodsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-methods${gameMode ? `?${new URLSearchParams({ gameMode })}` : ''}`, isAcquisitionMethodsResponse, signal)
 export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams(gameMode ? { methodId, gameMode } : { methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)
+
+const gameModes = new Set<GameMode>(['regular', 'pvp-season', 'pve'])
+const isGameMode = (value: unknown): value is GameMode => isString(value) && gameModes.has(value as GameMode)
+const isAdminLoginResponse = (value: unknown): value is AdminLoginResponse => isRecord(value) && isString(value.username) && isString(value.expiresAt)
+const isAdminSessionResponse = (value: unknown): value is AdminSessionResponse => isRecord(value) && isString(value.username)
+  && isString(value.expiresAt) && isString(value.csrfToken)
+const isAdminSyncRun = (value: unknown): value is AdminSyncRun => isRecord(value) && isString(value.syncRunId) && isGameMode(value.gameMode)
+  && isString(value.status) && isString(value.startedAt) && nullable(value.completedAt, isString) && nullable(value.durationSeconds, isNumber)
+const isAdminModeStatus = (value: unknown): value is AdminModeSyncStatus => isRecord(value) && isGameMode(value.gameMode)
+  && nullable(value.latestSuccessfulSyncAt, isString) && nullable(value.latestStatus, isString) && nullable(value.latestRun, isAdminSyncRun)
+const isAdminStatusResponse = (value: unknown): value is AdminStatusResponse => isRecord(value) && isString(value.generatedAt)
+  && arrayOf(value.modes, isAdminModeStatus) && arrayOf(value.recentRuns, isAdminSyncRun)
+const isAdminSyncResponse = (value: unknown): value is AdminSyncResponse => isRecord(value) && isString(value.syncRunId)
+  && isString(value.status) && isGameMode(value.gameMode)
+const isCsrfResponse = (value: unknown): value is { csrfToken: string } => isRecord(value) && isString(value.csrfToken)
+
+async function adminRequest<T>(path: string, init: RequestInit, validate: (value: unknown) => value is T): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, { ...init, credentials: 'include' })
+  } catch {
+    throw new ApiClientError({ type: 'about:blank', title: 'The backend is unavailable', status: 0, code: 'backend_unavailable' })
+  }
+  if (!response.ok) {
+    let problem: Partial<ProblemDetails> = {}
+    try { problem = await response.json() as Partial<ProblemDetails> } catch { /* safe fallback */ }
+    throw new ApiClientError({ type: typeof problem.type === 'string' ? problem.type : 'about:blank', title: typeof problem.title === 'string' ? problem.title : `Request failed (${response.status})`, status: typeof problem.status === 'number' ? problem.status : response.status, code: typeof problem.code === 'string' ? problem.code : 'request_failed' })
+  }
+  const body: unknown = await response.json()
+  if (!validate(body)) throw new ApiClientError({ type: 'about:blank', title: 'The backend returned an invalid response', status: response.status, code: 'invalid_response' })
+  return body
+}
+
+export const getAdminCsrf = (): Promise<string> => adminRequest('/api/admin/auth/csrf', {
+  method: 'GET', headers: { Accept: 'application/json, application/problem+json' },
+}, isCsrfResponse).then((response) => response.csrfToken)
+export const loginAdmin = (username: string, password: string, csrfToken: string): Promise<AdminLoginResponse> => adminRequest('/api/admin/auth/login', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ username, password }),
+}, isAdminLoginResponse)
+export const getAdminSession = (): Promise<AdminSessionResponse> => adminRequest('/api/admin/auth/me', {
+  method: 'GET', headers: { Accept: 'application/json, application/problem+json' },
+}, isAdminSessionResponse)
+export const getAdminStatus = (): Promise<AdminStatusResponse> => adminRequest('/api/admin/status', {
+  method: 'GET', headers: { Accept: 'application/json, application/problem+json' },
+}, isAdminStatusResponse)
+export const triggerAdminSync = (gameMode: GameMode, csrfToken: string): Promise<AdminSyncResponse> => adminRequest(`/api/admin/sync?${new URLSearchParams({ gameMode })}`, {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'X-CSRF-TOKEN': csrfToken },
+}, isAdminSyncResponse)
+export async function logoutAdmin(csrfToken: string): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`${apiBaseUrl}/api/admin/auth/logout`, {
+      method: 'POST', credentials: 'include', headers: { Accept: 'application/json, application/problem+json', 'X-CSRF-TOKEN': csrfToken },
+    })
+  } catch {
+    throw new ApiClientError({ type: 'about:blank', title: 'The backend is unavailable', status: 0, code: 'backend_unavailable' })
+  }
+  if (!response.ok) throw new ApiClientError({ type: 'about:blank', title: `Request failed (${response.status})`, status: response.status, code: response.status === 401 ? 'admin_unauthorized' : 'request_failed' })
+}
