@@ -3,6 +3,7 @@ import { Background, Controls, ReactFlow, type NodeTypes } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { AcquisitionPathResponse, QuestAcquisitionGraphNode } from '../api/types'
 import { toAcquisitionFlowGraph } from '../graph/toAcquisitionFlowGraph'
+import { useGraphWheelInteraction } from '../graph/useGraphWheelInteraction'
 import { AcquisitionQuestNode, ItemTargetNode } from './AcquisitionNodes'
 import { AcquisitionQuestDetails } from './AcquisitionQuestDetails'
 import { minimumPlayerLevel } from './acquisitionPresentation'
@@ -15,6 +16,7 @@ export function AcquisitionGraph({ result }: { result: AcquisitionPathResponse }
 
 function AcquisitionGraphView({ result }: { result: AcquisitionPathResponse }) {
   const flow = useMemo(() => toAcquisitionFlowGraph(result), [result])
+  const wheelInteraction = useGraphWheelInteraction()
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null)
@@ -49,7 +51,7 @@ function AcquisitionGraphView({ result }: { result: AcquisitionPathResponse }) {
         <p className="sr-only" id="acquisition-graph-help">Use Tab to focus quest nodes. Press Enter or Space to pin quest details. Hold Shift while scrolling to zoom the graph.</p>
         <div className="quest-preview" role="status" aria-label="Quest preview">{preview ? <><strong>{preview.quest.name}</strong>{preview.quest.trader && <span>{preview.quest.trader.name}</span>}{minimumPlayerLevel(preview.quest.minPlayerLevel) && <span>Player {minimumPlayerLevel(preview.quest.minPlayerLevel)}</span>}{preview.quest.traderRequirements.length > 0 && <span>{preview.quest.traderRequirements.length} trader requirement{preview.quest.traderRequirements.length === 1 ? '' : 's'}</span>}</> : <span className="quiet">Hover or focus a quest for a preview. Click to pin details.</span>}</div>
         <div className="graph-viewport acquisition-viewport" role="region" aria-label="Interactive acquisition graph" aria-describedby="acquisition-graph-help">
-          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: .24, minZoom: .08, maxZoom: 1 }} minZoom={.05} maxZoom={1.7} zoomOnScroll={false} zoomActivationKeyCode="Shift" nodesConnectable={false} nodesDraggable={false} nodesFocusable={false} edgesFocusable={false} deleteKeyCode={null} elementsSelectable onNodeClick={(_, node) => { if (node.data.graphNode.nodeType === 'Quest') setSelectedNodeId(node.id) }} onPaneClick={() => setSelectedNodeId(null)}>
+          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: .24, minZoom: .08, maxZoom: 1 }} minZoom={.05} maxZoom={1.7} {...wheelInteraction} nodesConnectable={false} nodesDraggable={false} nodesFocusable={false} edgesFocusable={false} deleteKeyCode={null} elementsSelectable onNodeClick={(_, node) => { if (node.data.graphNode.nodeType === 'Quest') setSelectedNodeId(node.id) }} onPaneClick={() => setSelectedNodeId(null)}>
             <Background color="#33423b" gap={28} size={1} /><Controls showInteractive={false} />
           </ReactFlow>
           <span className="graph-zoom-hint" aria-hidden="true">Shift + scroll to zoom</span>
