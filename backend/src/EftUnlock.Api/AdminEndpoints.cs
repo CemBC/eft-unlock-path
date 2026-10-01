@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -26,21 +25,22 @@ public static class AdminEndpoints
 {
     public static void MapAdminEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/admin/auth/csrf", (IAntiforgery antiforgery, HttpContext context) =>
+        app.MapGet("/api/admin/auth/csrf", (HttpContext context, IOptions<AdminAuthOptions> options) =>
         {
-            var token = antiforgery.GetAndStoreTokens(context).RequestToken!;
+            var token = AdminAuthentication.IssueCsrfToken(app, context,
+                DateTimeOffset.UtcNow.Add(options.Value.SessionLifetime));
             return Results.Ok(new AdminCsrfResponse(token));
         }).WithName("AdminCsrf").WithTags("Admin").WithSummary("Issue a CSRF token for admin login")
             .RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy)
             .Produces<AdminCsrfResponse>().Produces<PublicApiProblem>(429, "application/problem+json");
 
-        app.MapPost("/api/admin/auth/login", async (AdminLoginRequest request, HttpContext context,
-            IAntiforgery antiforgery, IOptions<AdminAuthOptions> options, PasswordHasher<AdminOperator> hasher,
+        app.MapPost("/api/admin/auth/login", (AdminLoginRequest request, HttpContext context,
+            IOptions<AdminAuthOptions> options, PasswordHasher<AdminOperator> hasher,
             AdminSessionTokenService tokens, AdminLoginRateLimiter limiter) =>
         {
             var settings = options.Value;
             if (!settings.Enabled) return ApiErrors.Problem(404, "admin_auth_disabled", "Admin authentication is disabled");
-            if (await AdminAuthentication.ValidateAntiforgeryAsync(context, antiforgery) is { } csrfFailure) return csrfFailure;
+            if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
             if (limiter.IsBlocked(context))
                 return ApiErrors.Problem(429, "admin_login_rate_limited", "Too many login attempts");
 
@@ -63,21 +63,22 @@ public static class AdminEndpoints
             .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(404, "application/problem+json").Produces<PublicApiProblem>(429, "application/problem+json");
 
-        app.MapGet("/api/admin/auth/me", (ClaimsPrincipal principal, IAntiforgery antiforgery, HttpContext context,
+        app.MapGet("/api/admin/auth/me", (ClaimsPrincipal principal, HttpContext context,
             IOptions<AdminAuthOptions> options) =>
         {
             var username = principal.FindFirstValue(JwtRegisteredClaimNames.UniqueName) ?? options.Value.Username;
             var expiresAt = DateTimeOffset.FromUnixTimeSeconds(long.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Exp)!));
-            var csrfToken = antiforgery.GetAndStoreTokens(context).RequestToken!;
+            var csrfToken = AdminAuthentication.IssueCsrfToken(app, context, expiresAt);
             return Results.Ok(new AdminSessionResponse(username, expiresAt, csrfToken));
         }).WithName("AdminMe").WithTags("Admin").WithSummary("Return the current administrator session")
             .RequireAuthorization(AdminAuthentication.Policy).Produces<AdminSessionResponse>()
             .Produces<PublicApiProblem>(401, "application/problem+json");
 
-        app.MapPost("/api/admin/auth/logout", async (HttpContext context, IAntiforgery antiforgery) =>
+        app.MapPost("/api/admin/auth/logout", (HttpContext context) =>
         {
-            if (await AdminAuthentication.ValidateAntiforgeryAsync(context, antiforgery) is { } csrfFailure) return csrfFailure;
+            if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
             context.Response.Cookies.Delete(AdminAuthentication.CookieName, AdminAuthentication.SessionCookie(app));
+            AdminAuthentication.DeleteCsrfCookie(app, context);
             return Results.NoContent();
         }).WithName("AdminLogout").WithTags("Admin").WithSummary("End the current administrator session")
             .RequireAuthorization(AdminAuthentication.Policy).Produces(204)

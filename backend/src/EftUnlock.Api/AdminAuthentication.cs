@@ -3,9 +3,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.IdentityModel.Tokens;
 
 namespace EftUnlock.Api;
@@ -40,7 +40,9 @@ public static class AdminAuthentication
     public const string Scheme = "AdminSession";
     public const string Policy = "AdminOnly";
     public const string CookieName = "eft_admin_session";
+    public const string CsrfCookieName = "eft_admin_csrf";
     public const string AntiforgeryHeader = "X-CSRF-TOKEN";
+    private const int CsrfTokenBytes = 32;
 
     public static void ApplyEnvironmentConfiguration(IConfiguration configuration)
     {
@@ -107,16 +109,6 @@ public static class AdminAuthentication
         });
         builder.Services.AddAuthorization(options => options.AddPolicy(Policy, policy =>
             policy.AddAuthenticationSchemes(Scheme).RequireAuthenticatedUser().RequireClaim("role", "admin")));
-        builder.Services.AddAntiforgery(options =>
-        {
-            options.HeaderName = AntiforgeryHeader;
-            options.Cookie.Name = "eft_admin_csrf";
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-            options.Cookie.SameSite = SameSiteMode.Strict;
-            options.Cookie.SecurePolicy = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
-            options.Cookie.Path = "/";
-        });
         builder.Services.AddSingleton<PasswordHasher<AdminOperator>>();
         builder.Services.AddSingleton<AdminSessionTokenService>();
         builder.Services.AddSingleton<AdminLoginRateLimiter>();
@@ -132,18 +124,46 @@ public static class AdminAuthentication
         Expires = expires
     };
 
-    public static async Task<IResult?> ValidateAntiforgeryAsync(HttpContext context, IAntiforgery antiforgery)
+    public static string IssueCsrfToken(WebApplication app, HttpContext context, DateTimeOffset expires)
     {
+        var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(CsrfTokenBytes));
+        context.Response.Cookies.Append(CsrfCookieName, token, CsrfCookie(app, expires));
+        return token;
+    }
+
+    public static IResult? ValidateAntiforgery(HttpContext context)
+    {
+        if (!context.Request.Cookies.TryGetValue(CsrfCookieName, out var cookieToken) ||
+            !context.Request.Headers.TryGetValue(AntiforgeryHeader, out var headerValues) || headerValues.Count != 1)
+            return ApiErrors.Problem(400, "invalid_csrf", "Request verification failed");
+
         try
         {
-            await antiforgery.ValidateRequestAsync(context);
-            return null;
+            var cookieBytes = WebEncoders.Base64UrlDecode(cookieToken);
+            var headerBytes = WebEncoders.Base64UrlDecode(headerValues[0]!);
+            return cookieBytes.Length == CsrfTokenBytes && headerBytes.Length == CsrfTokenBytes &&
+                   CryptographicOperations.FixedTimeEquals(cookieBytes, headerBytes)
+                ? null
+                : ApiErrors.Problem(400, "invalid_csrf", "Request verification failed");
         }
-        catch (AntiforgeryValidationException)
+        catch (FormatException)
         {
             return ApiErrors.Problem(400, "invalid_csrf", "Request verification failed");
         }
     }
+
+    public static void DeleteCsrfCookie(WebApplication app, HttpContext context) =>
+        context.Response.Cookies.Delete(CsrfCookieName, CsrfCookie(app));
+
+    private static CookieOptions CsrfCookie(WebApplication app, DateTimeOffset? expires = null) => new()
+    {
+        HttpOnly = true,
+        Secure = app.Environment.IsProduction(),
+        SameSite = SameSiteMode.Strict,
+        IsEssential = true,
+        Path = "/",
+        Expires = expires
+    };
 }
 
 public sealed class AdminSessionTokenService(IConfiguration configuration, TimeProvider timeProvider)

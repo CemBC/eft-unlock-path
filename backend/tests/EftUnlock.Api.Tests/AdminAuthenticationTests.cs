@@ -134,6 +134,23 @@ public sealed class AdminAuthenticationTests
         Assert.DoesNotContain("domain=", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task ProductionCsrfBootstrapWorksBehindTlsTerminationAndUsesASecureHostOnlyCookie()
+    {
+        await using var app = ProductionApp(new FakeCoordinator());
+        using var http = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new("http://api.example.test") });
+        using var response = await http.GetAsync("/api/admin/auth/csrf");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value =>
+            value.StartsWith(AdminAuthentication.CsrfCookieName + "=", StringComparison.Ordinal));
+        Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("domain=", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static async Task<AdminSessionResponse> Login(HttpClient http, string username, string password)
     {
         using var response = await SendLogin(http, username, password);

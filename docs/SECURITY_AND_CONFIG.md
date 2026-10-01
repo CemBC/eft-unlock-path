@@ -63,13 +63,15 @@ Secret Manager in production. There is no user database, public registration,
 invitation, password reset, or account-management path. A signed eight-hour JWT
 is transported only in an HttpOnly, Secure, `SameSite=Strict`, host-only cookie;
 browser JavaScript never receives or stores it. Login, logout, and browser sync
-requests use ASP.NET antiforgery tokens. Five failed logins in 15 minutes block
+requests require a 256-bit random double-submit CSRF cookie/header pair. The
+host-only HttpOnly cookie is Secure and `SameSite=Strict`, and exact-origin CORS
+prevents another origin from reading or submitting the header. Five failed logins in 15 minutes block
 that trusted client partition; username and password failures are indistinguishable.
 Admin API responses are not cached.
 
 The configured sync token remains a non-browser operational fallback. Missing,
 duplicate, or incorrect token headers return 401; comparison uses SHA-256 hashes
-and a fixed-time comparison. A valid session plus antiforgery token can invoke the
+and a fixed-time comparison. A valid session plus CSRF token can invoke the
 same endpoint without the header. The request body must be empty. Canonical game
 modes are validated before triggering sync, and the existing in-process semaphore
 and PostgreSQL advisory lock remain in place. In production the fallback token

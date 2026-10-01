@@ -575,7 +575,7 @@ sync. Public item endpoints continue to return the existing sanitized
 
 Triggers the existing transactional synchronization pipeline. This is an
 operator endpoint, separate from the public product API. An authenticated Admin
-Console session must send the framework antiforgery token in `X-CSRF-TOKEN`.
+Console session must send the CSRF double-submit token in `X-CSRF-TOKEN`.
 The configured `X-Admin-Token` remains an emergency operational fallback and is
 never used by frontend code. Omitted mode defaults to `regular`; a successful run
 returns its persisted sync-run ID, mode, and `Succeeded` or `Unchanged`. Responses use the normal problem shape for:
@@ -594,14 +594,15 @@ provides one. The sync POST accepts no body.
 
 ### Admin authentication and status
 
-- `GET /api/admin/auth/csrf` issues the anonymous antiforgery token needed for login.
+- `GET /api/admin/auth/csrf` issues a 256-bit random double-submit token and a
+  matching host-only HttpOnly cookie needed for login.
 - `POST /api/admin/auth/login` verifies the one configured username and ASP.NET
   `PasswordHasher` hash. Every credential failure is `401 invalid_credentials`;
   the client is blocked after five failures in 15 minutes.
 - `GET /api/admin/auth/me` requires the signed HttpOnly session cookie and returns
-  the configured username, session expiry, and a session-bound antiforgery token.
-- `POST /api/admin/auth/logout` requires the session and antiforgery token, then
-  expires the cookie.
+  the configured username, session expiry, and a rotated CSRF token.
+- `POST /api/admin/auth/logout` requires the session and matching CSRF
+  cookie/header pair, then expires both cookies.
 - `GET /api/admin/status` requires the session and returns the latest status and
   latest successful completion for all three modes plus up to 12 recent runs.
 

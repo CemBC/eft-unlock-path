@@ -4,7 +4,6 @@ using System.Globalization;
 using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -45,7 +44,7 @@ public static class OperationalEndpoints
             .Produces<ReadinessResponse>(200).Produces<ReadinessResponse>(503);
 
         app.MapPost("/api/admin/sync", async ([FromHeader(Name = "X-Admin-Token")] string? token, string? gameMode,
-            HttpContext context, IAntiforgery antiforgery, IOptions<AdminSyncOptions> options,
+            HttpContext context, IOptions<AdminSyncOptions> options,
             ISyncExecutionCoordinator coordinator, CancellationToken ct) =>
         {
             var settings = options.Value;
@@ -55,7 +54,7 @@ public static class OperationalEndpoints
             if (!tokenAuthorized && !sessionAuthorized)
                 return ApiErrors.Problem(401, "admin_unauthorized", "Admin authorization failed");
             if (sessionAuthorized && !tokenAuthorized &&
-                await AdminAuthentication.ValidateAntiforgeryAsync(context, antiforgery) is { } csrfFailure)
+                AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure)
                 return csrfFailure;
             if (context.Request.Query["gameMode"].Count > 1 || !GameModes.TryParse(gameMode, out var parsedMode))
                 return ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");

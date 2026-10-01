@@ -589,8 +589,11 @@ workflow. The API verifies the configured PBKDF2 password hash using ASP.NET
 
 On success, the API places an eight-hour server-signed session in a host-only
 HttpOnly, Secure, `SameSite=Strict` cookie. The browser does not receive a bearer
-token and does not use local or session storage. ASP.NET antiforgery tokens protect
-login, logout, and session-authorized sync requests. `GET /api/admin/status` reads
+token and does not use local or session storage. A 256-bit random double-submit
+token in a host-only HttpOnly, Secure, `SameSite=Strict` cookie plus the
+`X-CSRF-TOKEN` header protects login, logout, and session-authorized sync requests.
+The stateless check works across Cloud Run instances. Exact-origin credentialed
+CORS is an additional boundary. `GET /api/admin/status` reads
 the latest status and successful completion from `SyncRuns` for all three modes;
 it does not expose errors, configuration, or secrets.
 
