@@ -28,7 +28,7 @@ const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
 })
 const flushSearch = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(251) }) }
 const search = async (term: string) => { fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: term } }); await flushSearch() }
-const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 8; i++) await Promise.resolve() }) }
+const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 16; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
   it('opens an accessible data-source popup and closes it with its button or Escape', () => {
@@ -216,7 +216,7 @@ describe('generalized acquisition flow', () => {
     render(<App />)
     await search('item'); await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
     const oldSignal = vi.mocked(getAcquisitionMethods).mock.calls[0]![1]!
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: 'item' } }); await flushSearch()
+    fireEvent.focus(screen.getByRole('searchbox', { name: 'Item name' }))
     await settle(screen.getByRole('button', { name: /Trader-only item/ }))
     expect(oldSignal.aborted).toBe(true)
     await act(async () => { finishOldMethods?.({ item: itemA, summary: { acquisitionMethodCount: 2, questPathCount: 1 }, acquisitionMethods: [sale, craft] }) })

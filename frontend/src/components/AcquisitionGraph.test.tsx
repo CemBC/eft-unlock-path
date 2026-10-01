@@ -10,7 +10,7 @@ afterEach(cleanup)
 vi.mock('@xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@xyflow/react')>()
   return { ...actual,
-    ReactFlow: ({ nodes = [], edges = [], onPaneClick }: ReactFlowProps<AcquisitionFlowNode, AcquisitionFlowEdge>) => <div data-testid="flow">
+    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, zoomActivationKeyCode }: ReactFlowProps<AcquisitionFlowNode, AcquisitionFlowEdge>) => <div data-testid="flow">
       {nodes.map((node) => {
         const props = { id: node.id, data: node.data, selected: node.selected ?? false, dragging: false, draggable: false, selectable: true, deletable: false, isConnectable: false, zIndex: 0, positionAbsoluteX: node.position.x, positionAbsoluteY: node.position.y }
         if (node.type === 'quest') return <AcquisitionQuestNode key={node.id} type="quest" {...props} />
@@ -18,6 +18,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
       })}
       <output data-testid="edge-count">{edges.length}</output>
       <output data-testid="edge-state">{JSON.stringify(edges.map((edge) => ({ strokeWidth: edge.style?.strokeWidth, filter: edge.style?.filter, markerEnd: edge.markerEnd })))}</output>
+      <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, zoomActivationKeyCode })}</output>
       <button type="button" onClick={onPaneClick}>Graph background</button>
     </div>, Background: () => null, Controls: () => null, Handle: () => null,
   }
@@ -80,8 +81,15 @@ describe('AcquisitionGraph', () => {
     expect(panel.getByText(/Reputation >= 0.3/)).toBeDefined()
     expect(panel.queryByRole('heading', { name: 'Additional availability requirements' })).toBeNull()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('rel')).toContain('noopener')
+    expect(panel.getByRole('note').textContent).toBe('Wiki may be outdated')
     fireEvent.click(screen.getByRole('button', { name: 'Graph background' }))
     expect(panel.queryByRole('heading', { name: task.name })).toBeNull()
+  })
+
+  it('leaves normal wheel scrolling to the page and reserves Shift + scroll for graph zoom', () => {
+    render(<AcquisitionGraph result={response} />)
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, zoomActivationKeyCode: 'Shift' })
+    expect(screen.getByText('Shift + scroll to zoom').className).toContain('graph-zoom-hint')
   })
 
   it('hides every empty quest-detail section', () => {

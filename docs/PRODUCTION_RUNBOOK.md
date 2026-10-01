@@ -26,6 +26,10 @@ gcloud.cmd scheduler jobs list --location=europe-west1 --project=eft-unlock-path
 
 Readiness requires database access and local data. Confirm `databaseAvailable=true` and `dataReady=true` for each mode; a 200 alone does not prove the data is fresh by age.
 
+### Deferred Seasonal questline
+
+The Kord Breach Seasonal questline is intentionally not exposed in the UI. As of 2026-10-01, `https://json.tarkov.dev/pvp-season/tasks` and its English localization do not contain the required Kord Breach task records, stable external task IDs, or prerequisite status relationships. Keep the feature deferred until those authoritative structured records are available; do not substitute Wiki/community data or hard-coded quest relationships.
+
 ## Trusted Cloud Run ingress and client identity
 
 Both Cloud Run services use `internal-and-cloud-load-balancing` ingress. Public clients must use the three custom domains through the global external Application Load Balancer and the matching serverless NEG. The generated API and frontend `run.app` URLs return 404 from the public internet. Keep the load balancer, NEGs, and ingress restrictions together; `ingress=all` on the API would invalidate the application's forwarding-header trust assumption, while `ingress=all` on the frontend would create an unintended load-balancer bypass. Do not temporarily open direct `run.app` access for a rollback or diagnostic.

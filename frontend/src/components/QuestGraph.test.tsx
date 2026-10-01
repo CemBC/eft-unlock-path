@@ -12,11 +12,12 @@ vi.mock('@xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@xyflow/react')>()
   return {
     ...actual,
-    ReactFlow: ({ nodes = [], edges = [], onPaneClick }: ReactFlowProps<QuestFlowNode, QuestFlowEdge>) => (
+    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, zoomActivationKeyCode }: ReactFlowProps<QuestFlowNode, QuestFlowEdge>) => (
       <div data-testid="flow">
         {nodes.map((node) => <QuestNode key={node.id} id={node.id} type="quest" data={node.data} selected={node.selected ?? false} dragging={false} draggable={false} selectable deletable={false} isConnectable={false} zIndex={0} positionAbsoluteX={node.position.x} positionAbsoluteY={node.position.y} />)}
         <button type="button" onClick={onPaneClick}>Graph background</button>
         <output data-testid="edge-count">{edges.length}</output>
+        <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, zoomActivationKeyCode })}</output>
       </div>
     ),
     Background: () => null,
@@ -43,6 +44,8 @@ describe('QuestGraph', () => {
     expect(screen.getByText('No prerequisite edges remain in this graph after cycle handling.')).toBeDefined()
     expect(screen.getByText(/Additional availability gates exist/)).toBeDefined()
     expect(screen.getByText(/backend omitted 1 cycle-causing edge/)).toBeDefined()
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, zoomActivationKeyCode: 'Shift' })
+    expect(screen.getByText('Shift + scroll to zoom')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     expect(screen.getByText('Selected quest')).toBeDefined()
     expect(screen.getByRole('heading', { name: 'Final quest' })).toBeDefined()
@@ -85,6 +88,7 @@ describe('quest detail interactions', () => {
     expect(panel.getByRole('list', { name: 'Dialogue trader references' }).textContent).toContain('Mechanic')
     expect(panel.getByText('No trader references listed.')).toBeDefined()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('href')).toBe('https://example.com/quest')
+    expect(panel.getByRole('note').textContent).toBe('Wiki may be outdated')
     expect(screen.getByTestId('edge-count').textContent).toBe('1')
   })
 

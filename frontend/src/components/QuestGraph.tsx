@@ -38,7 +38,7 @@ function QuestGraphView({ result }: { result: UnlockPathResponse }) {
       </div>
       <div className="graph-workspace">
       <div className="graph-column">
-      <p className="sr-only" id="graph-help">Use Tab to focus quest nodes. Press Enter or Space to select a quest and show its details.</p>
+      <p className="sr-only" id="graph-help">Use Tab to focus quest nodes. Press Enter or Space to select a quest and show its details. Hold Shift while scrolling to zoom the graph.</p>
       <div className="quest-preview" role="status" aria-label="Quest preview">
         {previewTask ? <><strong>{previewTask.name}</strong><span>{previewTask.trader?.name ?? 'Trader not listed'}</span><span>{previewTask.minPlayerLevel === null ? 'Minimum level not listed' : `Player Lv ${previewTask.minPlayerLevel}`}</span>{previewTask.hasTraderRequirements && <span>Trader requirements</span>}</> : <span className="quiet">Hover or focus a quest for a preview. Select it to view all requirements.</span>}
       </div>
@@ -51,6 +51,8 @@ function QuestGraphView({ result }: { result: UnlockPathResponse }) {
           fitViewOptions={{ padding: 0.18, minZoom: 0.05, maxZoom: 1 }}
           minZoom={0.05}
           maxZoom={1.6}
+          zoomOnScroll={false}
+          zoomActivationKeyCode="Shift"
           nodesConnectable={false}
           nodesDraggable={false}
           nodesFocusable={false}
@@ -64,6 +66,7 @@ function QuestGraphView({ result }: { result: UnlockPathResponse }) {
           <Background color="#35413a" gap={24} size={1} />
           <Controls showInteractive={false} />
         </ReactFlow>
+        <span className="graph-zoom-hint" aria-hidden="true">Shift + scroll to zoom</span>
       </div>
       {nodes.length === 1 && <p className="quiet single-node-note">{result.graph.metadata.skippedCycleEdgeCount > 0 ? 'No prerequisite edges remain in this graph after cycle handling.' : 'This unlock quest has no explicit prerequisite quests.'}</p>}
       </div>
