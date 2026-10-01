@@ -92,7 +92,7 @@ describe('quest detail interactions', () => {
     expect(panel.getByRole('list', { name: 'Dialogue trader references' }).textContent).toContain('Mechanic')
     expect(panel.getByText('No trader references listed.')).toBeDefined()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('href')).toBe('https://example.com/quest')
-    expect(panel.getByRole('note').textContent).toBe('Wiki may be outdated')
+    expect(panel.getByRole('note').textContent).toBe('Wiki or this source may be outdated')
     expect(screen.getByTestId('edge-count').textContent).toBe('1')
   })
 
