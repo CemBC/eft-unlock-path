@@ -10,7 +10,7 @@ afterEach(cleanup)
 vi.mock('@xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@xyflow/react')>()
   return { ...actual,
-    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, zoomActivationKeyCode }: ReactFlowProps<AcquisitionFlowNode, AcquisitionFlowEdge>) => <div data-testid="flow">
+    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, panOnScroll, zoomActivationKeyCode, preventScrolling }: ReactFlowProps<AcquisitionFlowNode, AcquisitionFlowEdge>) => <div data-testid="flow">
       {nodes.map((node) => {
         const props = { id: node.id, data: node.data, selected: node.selected ?? false, dragging: false, draggable: false, selectable: true, deletable: false, isConnectable: false, zIndex: 0, positionAbsoluteX: node.position.x, positionAbsoluteY: node.position.y }
         if (node.type === 'quest') return <AcquisitionQuestNode key={node.id} type="quest" {...props} />
@@ -18,7 +18,7 @@ vi.mock('@xyflow/react', async (importOriginal) => {
       })}
       <output data-testid="edge-count">{edges.length}</output>
       <output data-testid="edge-state">{JSON.stringify(edges.map((edge) => ({ strokeWidth: edge.style?.strokeWidth, filter: edge.style?.filter, markerEnd: edge.markerEnd })))}</output>
-      <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, zoomActivationKeyCode })}</output>
+      <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, panOnScroll, zoomActivationKeyCode, preventScrolling })}</output>
       <button type="button" onClick={onPaneClick}>Graph background</button>
     </div>, Background: () => null, Controls: () => null, Handle: () => null,
   }
@@ -88,7 +88,11 @@ describe('AcquisitionGraph', () => {
 
   it('leaves normal wheel scrolling to the page and reserves Shift + scroll for graph zoom', () => {
     render(<AcquisitionGraph result={response} />)
-    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, zoomActivationKeyCode: 'Shift' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: false })
+    fireEvent.keyDown(document, { key: 'Shift', code: 'ShiftLeft' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: true })
+    fireEvent.keyUp(document, { key: 'Shift', code: 'ShiftLeft' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: false })
     expect(screen.getByText('Shift + scroll to zoom').className).toContain('graph-zoom-hint')
   })
 

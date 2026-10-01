@@ -3,6 +3,7 @@ import { Background, Controls, ReactFlow, type NodeTypes } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { UnlockPathResponse } from '../api/types'
 import { toFlowGraph } from '../graph/toFlowGraph'
+import { useGraphWheelInteraction } from '../graph/useGraphWheelInteraction'
 import { QuestNode } from './QuestNode'
 import { QuestDetails } from './QuestDetails'
 
@@ -14,6 +15,7 @@ export function QuestGraph({ result }: { result: UnlockPathResponse }) {
 
 function QuestGraphView({ result }: { result: UnlockPathResponse }) {
   const flow = useMemo(() => toFlowGraph(result), [result])
+  const wheelInteraction = useGraphWheelInteraction()
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [hoveredTaskId, setHoveredTaskId] = useState<string | null>(null)
   const [focusedTaskId, setFocusedTaskId] = useState<string | null>(null)
@@ -51,8 +53,7 @@ function QuestGraphView({ result }: { result: UnlockPathResponse }) {
           fitViewOptions={{ padding: 0.18, minZoom: 0.05, maxZoom: 1 }}
           minZoom={0.05}
           maxZoom={1.6}
-          zoomOnScroll={false}
-          zoomActivationKeyCode="Shift"
+          {...wheelInteraction}
           nodesConnectable={false}
           nodesDraggable={false}
           nodesFocusable={false}

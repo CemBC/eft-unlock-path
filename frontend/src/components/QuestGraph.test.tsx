@@ -12,12 +12,12 @@ vi.mock('@xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@xyflow/react')>()
   return {
     ...actual,
-    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, zoomActivationKeyCode }: ReactFlowProps<QuestFlowNode, QuestFlowEdge>) => (
+    ReactFlow: ({ nodes = [], edges = [], onPaneClick, zoomOnScroll, panOnScroll, zoomActivationKeyCode, preventScrolling }: ReactFlowProps<QuestFlowNode, QuestFlowEdge>) => (
       <div data-testid="flow">
         {nodes.map((node) => <QuestNode key={node.id} id={node.id} type="quest" data={node.data} selected={node.selected ?? false} dragging={false} draggable={false} selectable deletable={false} isConnectable={false} zIndex={0} positionAbsoluteX={node.position.x} positionAbsoluteY={node.position.y} />)}
         <button type="button" onClick={onPaneClick}>Graph background</button>
         <output data-testid="edge-count">{edges.length}</output>
-        <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, zoomActivationKeyCode })}</output>
+        <output data-testid="wheel-config">{JSON.stringify({ zoomOnScroll, panOnScroll, zoomActivationKeyCode, preventScrolling })}</output>
       </div>
     ),
     Background: () => null,
@@ -44,7 +44,11 @@ describe('QuestGraph', () => {
     expect(screen.getByText('No prerequisite edges remain in this graph after cycle handling.')).toBeDefined()
     expect(screen.getByText(/Additional availability gates exist/)).toBeDefined()
     expect(screen.getByText(/backend omitted 1 cycle-causing edge/)).toBeDefined()
-    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, zoomActivationKeyCode: 'Shift' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: false })
+    fireEvent.keyDown(document, { key: 'Shift', code: 'ShiftLeft' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: true })
+    fireEvent.keyUp(document, { key: 'Shift', code: 'ShiftLeft' })
+    expect(JSON.parse(screen.getByTestId('wheel-config').textContent ?? '{}')).toEqual({ zoomOnScroll: false, panOnScroll: false, zoomActivationKeyCode: 'Shift', preventScrolling: false })
     expect(screen.getByText('Shift + scroll to zoom')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: /^Final quest, unlock task/ }))
     expect(screen.getByText('Selected quest')).toBeDefined()
