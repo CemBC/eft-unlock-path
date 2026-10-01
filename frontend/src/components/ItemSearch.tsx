@@ -19,7 +19,6 @@ export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<ApiClientError | null>(null)
   const [retry, setRetry] = useState(0)
-  const suppressSelectedItemSearch = useRef(false)
   const searchSurface = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -33,7 +32,6 @@ export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) 
 
   useEffect(() => {
     const search = query.trim()
-    if (suppressSelectedItemSearch.current) { suppressSelectedItemSearch.current = false; setLoading(false); return }
     if (search.length > 100) { setItems(null); setError(new ApiClientError({ type: 'about:blank', title: 'Search must be 100 characters or fewer', status: 400, code: 'invalid_search' })); setLoading(false); return }
     const controller = new AbortController()
     const timeout = window.setTimeout(() => {
@@ -62,13 +60,15 @@ export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) 
   }
 
   function select(item: ItemSearchEntry) {
-    suppressSelectedItemSearch.current = true
-    setQuery(item.name); setItems(null); setOpen(false); setError(null)
+    setOpen(false); setError(null)
     onSelect(item)
   }
 
   function chooseCategory(next: string | null) {
-    setCategory(next); setOpen(true)
+    if (next !== category) {
+      setQuery(''); setItems(null); setError(null); setCategory(next)
+    }
+    setOpen(true)
   }
 
   return <section ref={searchSurface} aria-labelledby="search-heading" className="search-surface">
@@ -76,7 +76,7 @@ export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) 
     <div className="category-strip" role="group" aria-label="Item category">
       <div className="category-options"><button type="button" aria-pressed={category === null} className={category === null ? 'active' : ''} onClick={() => chooseCategory(null)}>All</button>
         {categories.map((value) => <button type="button" key={value} aria-pressed={category === value} className={category === value ? 'active' : ''} onClick={() => chooseCategory(value)}>{categoryLabel(value)}</button>)}</div>
-      {category !== null && <button type="button" className="category-reset" aria-label="Reset category filter" title="Show all categories" onClick={() => chooseCategory(null)}>×</button>}
+      {category !== null && <button type="button" className="category-reset" aria-label="Clear tags" title="Clear tags" onClick={() => chooseCategory(null)}>×</button>}
     </div>
     <div className="search-input-wrap">
       <label htmlFor="item-search" className="sr-only">Item name</label><span className="search-icon" aria-hidden="true">⌕</span>

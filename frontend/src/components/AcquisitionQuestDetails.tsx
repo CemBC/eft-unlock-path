@@ -139,7 +139,7 @@ export function AcquisitionQuestDetails({ node, result, onClose }: { node: Quest
       {objectives.length > 0 && <section aria-labelledby="objectives-heading"><h3 id="objectives-heading">Objectives</h3><ul className="objective-list">{objectives.map((objective, index) => <Objective objective={objective} key={objective.objectiveId || index} />)}</ul></section>}
       <ItemGrants title="Rewards" values={node.completionRewards} />
       <ItemGrants title="Initial equipment" values={node.startItems} />
-      {wikiUrl && <p className="wiki-action"><a href={wikiUrl} target="_blank" rel="noopener noreferrer">Open quest wiki <span aria-hidden="true">↗</span></a></p>}
+      {wikiUrl && <p className="wiki-action"><a href={wikiUrl} target="_blank" rel="noopener noreferrer">Open quest wiki <span aria-hidden="true">↗</span></a><span className="wiki-disclaimer" role="note">Wiki may be outdated</span></p>}
     </>}
   </aside>
 }
