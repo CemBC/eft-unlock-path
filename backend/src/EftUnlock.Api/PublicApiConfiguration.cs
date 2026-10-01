@@ -59,7 +59,8 @@ public static class PublicApiConfiguration
                 uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || origin.Contains('*')))
                 throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP(S) origins without credentials, paths, queries, or wildcards.");
             if (origins.Length > 0) policy.WithOrigins(origins.Select(x => x.TrimEnd('/')).ToArray());
-            policy.WithMethods("GET").WithHeaders("Accept"); // No credential support.
+            policy.WithMethods("GET", "POST").WithHeaders("Accept", "Content-Type", AdminAuthentication.AntiforgeryHeader)
+                .AllowCredentials();
         }));
         builder.Services.AddOpenApi("v1", options =>
         {

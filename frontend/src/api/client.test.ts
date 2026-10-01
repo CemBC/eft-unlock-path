@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getAcquisitionMethods, getAcquisitionPath, getUnlockOptions, getUnlockPath, searchItems } from './client'
+import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getUnlockOptions, getUnlockPath, loginAdmin, logoutAdmin, searchItems, triggerAdminSync } from './client'
 import { errorMessage } from './errorMessage'
 import { ApiClientError } from './client'
 import ammunitionCasePath from './fixtures/ammunition-case-acquisition-path.json'
@@ -51,6 +51,34 @@ describe('typed API client', () => {
   it('shows a concise retry message for HTTP 429', () => {
     expect(errorMessage(new ApiClientError({ type: 'about:blank', title: 'Too many requests', status: 429, code: 'rate_limit_exceeded' })))
       .toBe('Too many requests. Wait briefly and try again.')
+  })
+  it('uses credentialed cookie requests and CSRF headers for the admin flow', async () => {
+    const status = { generatedAt: '2026-10-01T12:00:00Z', modes: [
+      { gameMode: 'regular', latestSuccessfulSyncAt: null, latestStatus: null, latestRun: null },
+      { gameMode: 'pvp-season', latestSuccessfulSyncAt: null, latestStatus: null, latestRun: null },
+      { gameMode: 'pve', latestSuccessfulSyncAt: null, latestStatus: null, latestRun: null },
+    ], recentRuns: [] }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(ok({ csrfToken: 'anonymous-csrf' }))
+      .mockResolvedValueOnce(ok({ username: 'test-owner', expiresAt: '2026-10-01T20:00:00Z' }))
+      .mockResolvedValueOnce(ok({ username: 'test-owner', expiresAt: '2026-10-01T20:00:00Z', csrfToken: 'session-csrf' }))
+      .mockResolvedValueOnce(ok(status))
+      .mockResolvedValueOnce(ok({ syncRunId: '42', status: 'Succeeded', gameMode: 'regular' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const csrf = await getAdminCsrf()
+    await loginAdmin('test-owner', 'test-password', csrf)
+    const session = await getAdminSession()
+    await getAdminStatus()
+    await triggerAdminSync('regular', session.csrfToken)
+    await logoutAdmin(session.csrfToken)
+
+    expect(fetchMock.mock.calls.every((call) => call[1].credentials === 'include')).toBe(true)
+    expect(fetchMock.mock.calls[1][1].headers['X-CSRF-TOKEN']).toBe('anonymous-csrf')
+    expect(fetchMock.mock.calls[4][1].headers['X-CSRF-TOKEN']).toBe('session-csrf')
+    expect(fetchMock.mock.calls[4][0].toString()).toContain('gameMode=regular')
+    expect(fetchMock.mock.calls[5][1].headers['X-CSRF-TOKEN']).toBe('session-csrf')
   })
   it('retains normalized objective fields and unresolved gate metadata', async () => {
     const response = questBarterPath()

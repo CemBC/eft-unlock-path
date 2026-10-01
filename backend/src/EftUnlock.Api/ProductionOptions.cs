@@ -70,6 +70,9 @@ public static class ProductionConfiguration
         var admin = app.Configuration.GetSection("AdminSync").Get<AdminSyncOptions>() ?? new();
         if (!admin.Enabled) missing.Add("AdminSync:Enabled");
         if (admin.Token.Length < 32) missing.Add("AdminSync:Token (minimum 32 characters)");
+        var adminAuth = app.Configuration.GetSection("AdminAuth").Get<AdminAuthOptions>() ?? new();
+        if (!adminAuth.Enabled || !adminAuth.IsConfigured())
+            missing.Add("AdminAuth:Enabled, Username, PasswordHash, SessionSecret");
         var scheduler = app.Configuration.GetSection("SchedulerOidc").Get<SchedulerOidcOptions>() ?? new();
         if (!scheduler.IsValid()) missing.Add("SchedulerOidc:Audience, ServiceAccountEmail, Subject");
         if (app.Configuration["TarkovJson:BaseUrl"]?.TrimEnd('/') != "https://json.tarkov.dev")
