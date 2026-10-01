@@ -57,7 +57,7 @@ export function QuestDetails({ task, graph, onClose }: { task: QuestGraphNode | 
             {gate.traders.map((trader) => <li key={trader.id}><strong>{trader.name}</strong><div>ID: <code>{trader.id}</code></div><div>Tarkov ID: <code>{trader.tarkovId}</code></div></li>)}
           </ul>}
         </section>)}
-        {wikiUrl && <p className="wiki-action"><a href={wikiUrl} target="_blank" rel="noopener noreferrer">Open quest wiki (new tab)</a><span className="wiki-disclaimer" role="note">Wiki may be outdated</span></p>}
+        {wikiUrl && <p className="wiki-action"><a href={wikiUrl} target="_blank" rel="noopener noreferrer">Open quest wiki (new tab)</a><span className="wiki-disclaimer" role="note">Wiki or this source may be outdated</span></p>}
       </>}
     </aside>
   )
