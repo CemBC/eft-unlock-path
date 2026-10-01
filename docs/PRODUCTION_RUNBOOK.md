@@ -26,13 +26,13 @@ gcloud.cmd scheduler jobs list --location=europe-west1 --project=eft-unlock-path
 
 Readiness requires database access and local data. Confirm `databaseAvailable=true` and `dataReady=true` for each mode; a 200 alone does not prove the data is fresh by age.
 
-## Trusted API ingress and client identity
+## Trusted Cloud Run ingress and client identity
 
-The API Cloud Run service uses `internal-and-cloud-load-balancing` ingress. Public clients must use `https://api.eftunlockpath.com` through the global external Application Load Balancer and its serverless NEG. Both generated API `run.app` URLs returned 404 from the public internet after this setting was applied. Keep the load balancer, NEG, and ingress restriction together; `ingress=all` would invalidate the application's forwarding-header trust assumption. Do not temporarily open direct `run.app` access for a rollback or diagnostic.
+Both Cloud Run services use `internal-and-cloud-load-balancing` ingress. Public clients must use the three custom domains through the global external Application Load Balancer and the matching serverless NEG. The generated API and frontend `run.app` URLs return 404 from the public internet. Keep the load balancer, NEGs, and ingress restrictions together; `ingress=all` on the API would invalidate the application's forwarding-header trust assumption, while `ingress=all` on the frontend would create an unintended load-balancer bypass. Do not temporarily open direct `run.app` access for a rollback or diagnostic.
 
 Cloud Run presents an internal connection address to ASP.NET Core, so `RemoteIpAddress` is not an internet client identity here. The rate limiter uses only the rightmost verified client address in `X-Forwarded-For` when the request Host is exactly `api.eftunlockpath.com` and the final address is the API HTTPS forwarding-rule IP `34.117.147.194`. Google appends the client and forwarding-rule addresses in that order; caller-supplied addresses before them are ignored. An unexpected Host or suffix uses a shared untrusted partition. General forwarded-header middleware remains disabled; the application does not adopt forwarded scheme or arbitrary proxy addresses. The exact Host and forwarding-rule IP are configured in `appsettings.Production.json`; update them and retest before changing API domain or forwarding rule. The fixed-window limits remain public reads 120/minute, graph reads 30/minute, and manual admin sync 2/5 minutes per effective identity, with no queue. The authenticated Scheduler endpoint has a separate 6/15-minute limiter.
 
-Safe verification: confirm service ingress with `gcloud.cmd run services describe eft-unlock-api --project=eft-unlock-path --region=europe-west1`; check public API live/readiness and a representative read through the custom domain; confirm each public API `run.app` URL is rejected; send a few harmless GETs from independent external networks; and verify a caller-supplied `X-Forwarded-For` prefix cannot select the effective rate-limit identity. Use a short-lived, privacy-minimized application diagnostic only if identity comparison is necessary, then remove it. Do not use fabricated forwarding headers to simulate independent clients. Recheck HSTS, CORS, Host filtering, and unauthenticated admin/Scheduler rejection. Scheduler jobs target the custom domain and use its exact OIDC audience; a valid-token check with an invalid mode can prove authentication without starting sync if the operator may mint a short-lived Scheduler service-account token. Otherwise verify the next normal scheduled result. Never invoke a valid-mode Scheduler request merely as a connectivity check without explicit authorization.
+Safe verification: confirm both service ingress settings with `gcloud.cmd run services describe SERVICE --project=eft-unlock-path --region=europe-west1`; check the frontend and API live/readiness through their custom domains; and confirm both public `run.app` URLs are rejected. For API client identity, send a few harmless GETs from independent external networks and verify a caller-supplied `X-Forwarded-For` prefix cannot select the effective rate-limit identity. Use a short-lived, privacy-minimized application diagnostic only if identity comparison is necessary, then remove it. Do not use fabricated forwarding headers to simulate independent clients. Recheck HSTS, CORS, Host filtering, and unauthenticated admin/Scheduler rejection. Scheduler jobs target the custom domain and use its exact OIDC audience; a valid-token check with an invalid mode can prove authentication without starting sync if the operator may mint a short-lived Scheduler service-account token. Otherwise verify the next normal scheduled result. Never invoke a valid-mode Scheduler request merely as a connectivity check without explicit authorization.
 
 ### Wrong external Host through the load balancer
 
@@ -580,7 +580,22 @@ gcloud.cmd sql backups list --instance=eft-unlock-postgres --project=eft-unlock-
 gcloud.cmd sql backups describe BACKUP_ID --instance=eft-unlock-postgres --project=eft-unlock-path
 ```
 
-An on-demand recovery backup also exists. A real restore overwrites or creates database state and can require downtime; identify the exact backup, scope, compatibility, and recovery point in a separate approved incident plan. Do not equate an image rollback with a database restore.
+An on-demand recovery backup also exists. A real restore is a destructive or billable recovery operation and requires a separately approved incident plan. Prefer restoring into a dedicated recovery instance so the production instance remains untouched:
+
+1. Record the selected backup ID, type, completion timestamp, source instance, PostgreSQL major version, and incident recovery point. Confirm the backup is `SUCCESSFUL` with the commands above.
+2. Create a separate, explicitly named recovery instance in `europe-west1` with PostgreSQL 17 and enough storage for the source backup. This creates a billable Cloud SQL resource; do not create it during routine verification. Keep production traffic and Scheduler jobs pointed at the production instance.
+3. Restore the selected source backup into the recovery instance. The command shape is:
+
+   ```powershell
+   gcloud.cmd sql backups restore BACKUP_ID --backup-instance=eft-unlock-postgres --restore-instance=RECOVERY_INSTANCE --project=eft-unlock-path
+   ```
+
+   `--restore-instance` is the target and its contents are overwritten. Never set it to `eft-unlock-postgres` without explicit approval, a downtime window, and acceptance that this is an in-place production restore.
+4. Validate the recovery instance before any cutover: instance state, PostgreSQL version, expected database and schema migrations, critical table counts, latest successful `SyncRun` per mode, and representative read-only queries. Do not run synchronization against the recovery copy during initial validation.
+5. A cutover requires a new database connection string for the recovery instance. Add it as a new version of `eft-unlock-db-connection` without printing it, create a no-traffic API revision that references that exact version, and preserve the prior secret version and production revision for rollback. Validate live/readiness for all modes, representative item and acquisition reads, authentication denial, and recent logs before shifting traffic. The frontend connection does not change.
+6. After cutover, keep the old production instance and secret version unchanged until the recovery decision and rollback window close. Re-enable or retarget scheduled synchronization only after data validation. Take a fresh backup of the chosen primary before deleting any recovery resource under separate approval.
+
+An in-place restore overwrites the target instance and normally requires application downtime. A separate-instance restore requires an intentional connection-string/Cloud SQL attachment cutover but preserves the original instance for rollback. Do not equate an image rollback with a database restore.
 
 Cloud Monitoring has the **EFT Unlock Production** dashboard, API live/readiness uptime checks, and alerts for API 5xx/memory, SQL disk, Scheduler failure, and automated-backup failure. The project-scoped monthly budget is **TRY 2,450**, alerts only; it measures cost before credits and is not a spending cap. Do not alter checks, alerts, or the budget as part of an application rollback.
 
@@ -670,7 +685,7 @@ Use `gcloud.cmd run services update-traffic eft-unlock-api --region=europe-west1
 
 ### Frontend image rollback
 
-Use the same current-configuration + previous-image + `--no-traffic --tag=rollback-candidate` approach for `eft-unlock-web`. The frontend has no Host allowlist, so the tagged URL can be checked directly. Verify the selected image's compiled API origin before deployment, then test HTML, JS/CSS, SPA fallback, API communication, and security headers on both custom frontend domains after a controlled traffic shift. Restore traffic to the recorded healthy frontend revision on failure. Do not roll back to `00001-xtv` while it points browsers to the old API origin.
+Use the same current-configuration + previous-image + `--no-traffic` approach for `eft-unlock-web`, preserving `internal-and-cloud-load-balancing` ingress. Public traffic-tag and base `run.app` URLs are intentionally blocked, so validate through a small controlled traffic percentage on the custom domains; do not loosen ingress to probe the candidate. Verify the selected image's compiled API origin before deployment, then test HTML, JS/CSS, SPA fallback, API communication, and security headers on both custom frontend domains. Restore traffic to the recorded healthy frontend revision on failure. Do not roll back to `00001-xtv` while it points browsers to the old API origin.
 
 ### Database migration safety
 
