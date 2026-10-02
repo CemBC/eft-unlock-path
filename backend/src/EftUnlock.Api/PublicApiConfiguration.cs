@@ -13,7 +13,7 @@ public static class PublicApiConfiguration
     public const string PublicRateLimitPolicy = "public-reads";
     public const string ExpensiveRateLimitPolicy = "expensive-reads";
     public const string AdminRateLimitPolicy = "admin-sync";
-    public const string AdminImportRateLimitPolicy = "admin-import";
+    public const string AdminSeasonalRateLimitPolicy = "admin-seasonal";
 
     public static void AddPublicApi(this WebApplicationBuilder builder)
     {
@@ -39,7 +39,10 @@ public static class PublicApiConfiguration
                 {
                     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
                         context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    await ApiErrors.Problem(429, "rate_limit_exceeded", "Too many requests").ExecuteAsync(context.HttpContext);
+                    var seasonalAdmin = context.HttpContext.Request.Path.StartsWithSegments("/api/admin/seasonal-wiki");
+                    await ApiErrors.Problem(429,
+                        seasonalAdmin ? "seasonal_admin_rate_limit_exceeded" : "rate_limit_exceeded",
+                        seasonalAdmin ? "Seasonal admin request rate limit reached" : "Too many requests").ExecuteAsync(context.HttpContext);
                 }
             };
             options.AddPolicy(PublicRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
@@ -51,9 +54,9 @@ public static class PublicApiConfiguration
             options.AddPolicy(AdminRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 ClientKey(context, identity),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminPermitLimit, Window = limits.AdminWindow, QueueLimit = 0 }));
-            options.AddPolicy(AdminImportRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+            options.AddPolicy(AdminSeasonalRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 ClientKey(context, identity),
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminImportPermitLimit, Window = limits.AdminImportWindow, QueueLimit = 0 }));
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminSeasonalPermitLimit, Window = limits.AdminSeasonalWindow, QueueLimit = 0 }));
         });
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         {

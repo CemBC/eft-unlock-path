@@ -157,6 +157,18 @@ describe('admin console', () => {
     expect(previewSeasonalWiki).toHaveBeenCalledWith(wikiPreview.startUrl, session.csrfToken)
   })
 
+  it('identifies seasonal preview throttling instead of reporting a backend outage', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    vi.mocked(previewSeasonalWiki).mockRejectedValue(new ApiClientError({
+      type: 'about:blank', title: 'Seasonal admin request rate limit reached', status: 429, code: 'seasonal_admin_rate_limit_exceeded',
+    }))
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('Starting quest URL'), { target: { value: wikiPreview.startUrl } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Questline' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('Seasonal preview/import rate limit reached. Wait a few seconds and try again.')
+    expect(screen.getByRole('alert').textContent).not.toContain('backend is unavailable')
+  })
+
   it('shows preview loading, imports explicitly, and refreshes feature preconditions', async () => {
     vi.mocked(getAdminSession).mockResolvedValue(session)
     let finish!: (value: SeasonalWikiPreviewResponse) => void

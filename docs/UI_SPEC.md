@@ -43,6 +43,10 @@ Questline, and selecting an item returns to acquisition while retaining normal
 search/category controls. Changing item-data mode does not by itself close the
 selected seasonal view.
 
+The artwork keeps its source aspect ratio with contained, centered rendering;
+it must not be stretched or cropped. Dark-workspace primary text uses a softer
+light-green rather than pure white while retaining accessible contrast.
+
 The DB-backed React Flow graph deduplicates quests, preserves branching and
 convergence, labels alternative edges `CHOICE` with muted amber styling, supports
 future labelled failure/self edges, and uses the same page-wheel/Shift-wheel
@@ -51,6 +55,13 @@ over automatic layout. Known traders and safely exact-matched item rewards use
 existing Tarkov data images; unresolved traders and unmatched/non-item rewards
 remain graceful text-only content. WikiManual quest links show the exact warning
 `Wiki or this source may be outdated`.
+
+The desktop graph gives `Shift + scroll to zoom` a deliberately prominent green
+hint. Failure relations use centered top/bottom node-side handles so loops do not
+compete with ordinary left/right graph flow. The seasonal detail panel presents
+incoming/outgoing quests as arrowed related-quest rows without visible `Previous`
+or `Next` headings, and its objective/requirement/reward count pills remain
+high-contrast.
 
 ### Seasonal Questline Editor
 

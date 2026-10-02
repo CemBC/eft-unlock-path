@@ -614,8 +614,9 @@ invite, password reset, user-list, or account-management API.
 ### Seasonal Wiki preview and import
 
 - `POST /api/admin/seasonal-wiki/preview` accepts `{ "startUrl": "..." }`,
-  requires the admin session and CSRF token, and is limited to two crawls per
-  five minutes per trusted client. It returns an expiring `previewId`, derived
+  requires the admin session and CSRF token, and shares a dedicated seasonal
+  admin limit of 20 preview/import requests per minute per trusted client. It
+  returns an expiring `previewId`, derived
   `questlineKey`, normalized quests and edges, warnings, unresolved links,
   fetched/duplicate/duration crawl statistics, counts, and a content hash. It
   writes only the temporary preview record, never seasonal quest data.
@@ -624,8 +625,8 @@ invite, password reset, user-list, or account-management API.
   `Previous` links are returned as separate source relations and do not assert
   AND semantics.
 - `POST /api/admin/seasonal-wiki/import` accepts `{ "previewId": "..." }`,
-  requires the admin session and CSRF token, and is limited to one import per
-  five minutes. It consumes the unexpired server-held preview and performs one
+  requires the admin session and CSRF token and uses the same dedicated
+  seasonal admin limit. It consumes the unexpired server-held preview and performs one
   atomic update/replace transaction scoped to the preview's questline identity.
   Other imported questlines remain stored. It does not crawl again or enable a
   public feature.
@@ -637,6 +638,11 @@ and `wiki_preview_invalid`. Responses never contain raw HTML or stack traces.
 Warnings report unresolved traders, unclassified/malformed relationship fields,
 missing linked pages, and ambiguous choice direction without rejecting an
 otherwise valid preview.
+
+The seasonal bucket does not change public, login, sync, or graph-editor
+protection. A rejected preview/import returns 429 Problem Details with code
+`seasonal_admin_rate_limit_exceeded`, a `Retry-After` header when available,
+and a seasonal-specific safe message.
 
 ### Seasonal Questline feature state
 

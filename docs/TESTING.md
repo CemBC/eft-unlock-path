@@ -58,6 +58,10 @@ authentication and CSRF; frontend tests cover preview/loading/review, explicit
 import, warning rendering, ACTIVE/INACTIVE behavior, direct `/admin` routing,
 and absence of an Admin link in the public footer.
 
+Preview/import also share a dedicated authenticated seasonal-admin limiter.
+Tests must verify its `seasonal_admin_rate_limit_exceeded` rejection and that
+exhausting it does not consume the separate manual-sync/admin-write bucket.
+
 Public seasonal coverage verifies flag-off 404 behavior, deterministic selection
 of the latest successful WikiManual questline, normalized quest/edge projection,
 choice preservation, one-node convergence, nullable trader handling, and absence

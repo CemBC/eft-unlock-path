@@ -37,6 +37,16 @@ describe('toSeasonalFlowGraph', () => {
     expect(normal.markerEnd).toEqual({ type: 'arrowclosed' })
   })
 
+  it('routes failure edges through centered vertical handles and supports a clean self-loop', () => {
+    const failed = { ...response, edges: [...response.edges, { fromQuestId: 'final', toQuestId: 'final', type: 'failure' as const }] }
+    const failure = toSeasonalFlowGraph(failed).edges.find((edge) => edge.data?.type === 'failure')!
+    expect(failure.type).toBe('seasonalSelf')
+    expect(failure.sourceHandle).toBe('failure-source')
+    expect(failure.targetHandle).toBe('failure-target')
+    expect(failure.label).toBe('FAILURE')
+    expect(failure.style).toMatchObject({ stroke: '#a96872' })
+  })
+
   it('puts an alternate branch on a separate lane and honors a saved admin position', () => {
     const flow = toSeasonalFlowGraph(response)
     const final = flow.nodes.find((node) => node.id === 'final')!

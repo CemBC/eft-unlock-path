@@ -35,12 +35,14 @@ export function SeasonalQuestDetails({ quest, result, onClose }: {
       <div className="detail-heading"><div><p className="eyebrow">Selected seasonal quest</p><h2>{quest.name}</h2></div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Close quest details">×</button></div>
       <section className="quest-overview"><dl><div><dt>Trader</dt><dd className="quest-trader">{quest.trader?.imageUrl && <img src={quest.trader.imageUrl} alt="" loading="lazy" />}{quest.trader?.name ?? '—'}</dd></div><div><dt>Source</dt><dd>WikiManual</dd></div></dl></section>
-      {previous.length > 0 && <section><h3>Previous</h3><ul className="requirement-list">{previous.map((edge) => <li key={`${edge.fromQuestId}:${edge.type}`}>
-        <strong>{byId.get(edge.fromQuestId)?.name ?? edge.fromQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
-      </li>)}</ul></section>}
-      {next.length > 0 && <section><h3>Next</h3><ul className="requirement-list">{next.map((edge) => <li key={`${edge.toQuestId}:${edge.type}`}>
-        <strong>{byId.get(edge.toQuestId)?.name ?? edge.toQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
-      </li>)}</ul></section>}
+      {(previous.length > 0 || next.length > 0) && <section className="seasonal-relations" aria-label="Related quests"><ul className="requirement-list">
+        {previous.map((edge) => <li key={`incoming:${edge.fromQuestId}:${edge.type}`} aria-label={`Comes from ${byId.get(edge.fromQuestId)?.name ?? edge.fromQuestId}`}>
+          <span className="seasonal-relation-arrow" aria-hidden="true">←</span><strong>{byId.get(edge.fromQuestId)?.name ?? edge.fromQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
+        </li>)}
+        {next.map((edge) => <li key={`outgoing:${edge.toQuestId}:${edge.type}`} aria-label={`Leads to ${byId.get(edge.toQuestId)?.name ?? edge.toQuestId}`}>
+          <span className="seasonal-relation-arrow" aria-hidden="true">→</span><strong>{byId.get(edge.toQuestId)?.name ?? edge.toQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
+        </li>)}
+      </ul></section>}
       <DetailList title="Objectives" values={quest.objectives} />
       <DetailList title="Requirements" values={quest.requirements} />
       <RewardList values={quest.rewards} />

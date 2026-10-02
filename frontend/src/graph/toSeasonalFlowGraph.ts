@@ -116,6 +116,8 @@ export function toSeasonalFlowGraph(response: SeasonalQuestlineResponse): { node
       id: `${edge.fromQuestId}->${edge.toQuestId}:${edge.type}`,
       source: edge.fromQuestId,
       target: edge.toQuestId,
+      sourceHandle: failure ? 'failure-source' : undefined,
+      targetHandle: failure ? 'failure-target' : undefined,
       type: edge.fromQuestId === edge.toQuestId ? 'seasonalSelf' : 'smoothstep',
       label: choice ? 'CHOICE' : failure ? 'FAILURE' : undefined,
       labelStyle: semanticColor ? { fill: choice ? '#e0b36a' : '#d8a2aa', fontWeight: 800, fontSize: 12 } : undefined,
