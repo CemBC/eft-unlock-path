@@ -105,6 +105,31 @@ public sealed class AdminAuthenticationTests
     }
 
     [Fact]
+    public async Task AuthenticatedSeasonalWikiFlowHasItsOwnLimiterAndClearError()
+    {
+        await using var app = App(new FakeCoordinator(), seasonalLimit: 2);
+        using var http = app.CreateClient();
+        await Login(http, Username, Password);
+
+        using var preview = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/preview", new
+        {
+            startUrl = "https://escapefromtarkov.fandom.com/wiki/Test"
+        });
+        using var import = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/import", new { previewId = Guid.NewGuid() });
+        using var limited = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/preview", new
+        {
+            startUrl = "https://escapefromtarkov.fandom.com/wiki/Test"
+        });
+        using var unrelatedAdmin = await http.PostAsync("/api/admin/sync?gameMode=regular", null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Contains("seasonal_admin_rate_limit_exceeded", await limited.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, unrelatedAdmin.StatusCode);
+    }
+
+    [Fact]
     public async Task AuthenticatedSessionCanSyncOnlyWithCsrfProtection()
     {
         var coordinator = new FakeCoordinator { Outcome = new SyncOutcome(42, "Succeeded") };
@@ -209,7 +234,7 @@ public sealed class AdminAuthenticationTests
         return await http.SendAsync(request);
     }
 
-    private static WebApplicationFactory<Program> App(FakeCoordinator coordinator) =>
+    private static WebApplicationFactory<Program> App(FakeCoordinator coordinator, int seasonalLimit = 20) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
@@ -223,7 +248,7 @@ public sealed class AdminAuthenticationTests
                 ["AdminSync:Enabled"] = "true",
                 ["AdminSync:Token"] = AdminToken,
                 ["RateLimits:AdminPermitLimit"] = "20",
-                ["RateLimits:AdminImportPermitLimit"] = "20",
+                ["RateLimits:AdminSeasonalPermitLimit"] = seasonalLimit.ToString(),
                 ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Database=unused;Username=offline"
             }));
             builder.ConfigureServices(services =>

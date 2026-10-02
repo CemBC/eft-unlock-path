@@ -9,10 +9,12 @@ type EditorNode = SeasonalFlowNode
 function AdminQuestNode({ data, selected }: NodeProps<EditorNode>) {
   return <div className={`admin-seasonal-node${selected ? ' selected' : ''}`}>
     <Handle type="target" position={Position.Left} />
+    <Handle id="failure-target" type="target" position={Position.Top} className="seasonal-failure-handle" />
     <span className="node-kind">Seasonal quest</span>
     <strong>{data.quest.name}</strong>
     <small>{data.quest.trader?.name ?? 'Trader —'}</small>
     <Handle type="source" position={Position.Right} />
+    <Handle id="failure-source" type="source" position={Position.Bottom} className="seasonal-failure-handle" />
   </div>
 }
 

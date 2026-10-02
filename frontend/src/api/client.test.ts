@@ -77,6 +77,8 @@ describe('typed API client', () => {
   it('shows a concise retry message for HTTP 429', () => {
     expect(errorMessage(new ApiClientError({ type: 'about:blank', title: 'Too many requests', status: 429, code: 'rate_limit_exceeded' })))
       .toBe('Too many requests. Wait briefly and try again.')
+    expect(errorMessage(new ApiClientError({ type: 'about:blank', title: 'Seasonal admin request rate limit reached', status: 429, code: 'seasonal_admin_rate_limit_exceeded' })))
+      .toBe('Seasonal preview/import rate limit reached. Wait a few seconds and try again.')
   })
   it('uses credentialed cookie requests and CSRF headers for the admin flow', async () => {
     const status = { generatedAt: '2026-10-01T12:00:00Z', modes: [

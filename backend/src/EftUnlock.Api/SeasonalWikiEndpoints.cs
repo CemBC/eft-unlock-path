@@ -35,7 +35,7 @@ public static class SeasonalWikiEndpoints
             catch (SeasonalWikiException error) { return WikiProblem(error); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             { return ApiErrors.Problem(504, "wiki_crawl_timeout", "Wiki crawl timed out"); }
-        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminSeasonalRateLimitPolicy)
             .WithTags("Admin").WithName("PreviewSeasonalWiki").Produces<SeasonalWikiPreviewResponse>()
             .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(502, "application/problem+json")
@@ -53,7 +53,7 @@ public static class SeasonalWikiEndpoints
                 return Results.Ok(result);
             }
             catch (SeasonalWikiException error) { return WikiProblem(error); }
-        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminImportRateLimitPolicy)
+        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminSeasonalRateLimitPolicy)
             .WithTags("Admin").WithName("ImportSeasonalWiki").Produces<SeasonalWikiImportResult>()
             .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(429, "application/problem+json");

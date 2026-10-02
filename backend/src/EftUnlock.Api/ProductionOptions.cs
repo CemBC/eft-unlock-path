@@ -46,13 +46,13 @@ public sealed class ApiRateLimitOptions
     public TimeSpan ExpensiveWindow { get; set; } = TimeSpan.FromMinutes(1);
     public int AdminPermitLimit { get; set; } = 2;
     public TimeSpan AdminWindow { get; set; } = TimeSpan.FromMinutes(5);
-    public int AdminImportPermitLimit { get; set; } = 1;
-    public TimeSpan AdminImportWindow { get; set; } = TimeSpan.FromMinutes(5);
+    public int AdminSeasonalPermitLimit { get; set; } = 20;
+    public TimeSpan AdminSeasonalWindow { get; set; } = TimeSpan.FromMinutes(1);
     public bool IsValid() => PublicPermitLimit is >= 10 and <= 10_000 && PublicWindow >= TimeSpan.FromSeconds(10) && PublicWindow <= TimeSpan.FromHours(1)
         && ExpensivePermitLimit is >= 1 and <= 1_000
         && ExpensiveWindow >= TimeSpan.FromSeconds(10) && ExpensiveWindow <= TimeSpan.FromHours(1)
         && AdminPermitLimit is >= 1 and <= 100 && AdminWindow >= TimeSpan.FromSeconds(10) && AdminWindow <= TimeSpan.FromHours(24)
-        && AdminImportPermitLimit is >= 1 and <= 20 && AdminImportWindow >= TimeSpan.FromSeconds(10) && AdminImportWindow <= TimeSpan.FromHours(24);
+        && AdminSeasonalPermitLimit is >= 1 and <= 100 && AdminSeasonalWindow >= TimeSpan.FromSeconds(10) && AdminSeasonalWindow <= TimeSpan.FromHours(24);
 }
 
 public sealed class ProxyOptions
