@@ -653,7 +653,7 @@ otherwise valid preview.
   sanitized `404 seasonal_questline_unavailable`. When active it returns the
   deterministic current questline identity/name, `WikiManual` source, normalized
   effective quests (`id`, name, nullable resolved trader and image, objectives,
-  requirements, rewards with optional safely matched item/image, source URL,
+  requirements, rewards with optional safely matched item name/short name/image, source URL,
   and optional saved position), and directed effective edges with lowercase
   `normal`, `choice`, or `failure` type. It exposes no preview, import-run, hash,
   warning-count, feature-control, override provenance, or session data.
