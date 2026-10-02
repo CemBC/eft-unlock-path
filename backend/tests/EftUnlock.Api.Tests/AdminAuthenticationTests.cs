@@ -68,11 +68,40 @@ public sealed class AdminAuthenticationTests
         using var me = await http.GetAsync("/api/admin/auth/me");
         using var sync = await http.PostAsync("/api/admin/sync?gameMode=regular", null);
         using var status = await http.GetAsync("/api/admin/status");
+        using var preview = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/preview", new { startUrl = "https://escapefromtarkov.fandom.com/wiki/Test" });
+        using var import = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/import", new { previewId = Guid.NewGuid() });
+        using var setting = await http.GetAsync("/api/admin/settings/seasonal-questline");
+        using var toggle = await http.PutAsJsonAsync("/api/admin/settings/seasonal-questline", new { enabled = true });
         using var register = await http.PostAsJsonAsync("/api/admin/auth/register", new { username = "x", password = "y" });
         Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, sync.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, status.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, import.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, setting.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, toggle.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, register.StatusCode);
+    }
+
+    [Fact]
+    public async Task SeasonalWikiMutationsRequireCsrfForAuthenticatedSession()
+    {
+        await using var app = App(new FakeCoordinator());
+        using var http = app.CreateClient();
+        await Login(http, Username, Password);
+
+        using var preview = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/preview", new
+        {
+            startUrl = "https://escapefromtarkov.fandom.com/wiki/Test"
+        });
+        using var import = await http.PostAsJsonAsync("/api/admin/seasonal-wiki/import", new { previewId = Guid.NewGuid() });
+        using var toggle = await http.PutAsJsonAsync("/api/admin/settings/seasonal-questline", new { enabled = true });
+
+        Assert.Equal(HttpStatusCode.BadRequest, preview.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, import.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, toggle.StatusCode);
+        Assert.All(new[] { preview, import, toggle }, response =>
+            Assert.Contains("invalid_csrf", response.Content.ReadAsStringAsync().GetAwaiter().GetResult()));
     }
 
     [Fact]
@@ -192,7 +221,10 @@ public sealed class AdminAuthenticationTests
                 ["AdminAuth:LoginMaxFailedAttempts"] = "5",
                 ["AdminAuth:LoginWindow"] = "00:15:00",
                 ["AdminSync:Enabled"] = "true",
-                ["AdminSync:Token"] = AdminToken
+                ["AdminSync:Token"] = AdminToken,
+                ["RateLimits:AdminPermitLimit"] = "20",
+                ["RateLimits:AdminImportPermitLimit"] = "20",
+                ["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Database=unused;Username=offline"
             }));
             builder.ConfigureServices(services =>
             {

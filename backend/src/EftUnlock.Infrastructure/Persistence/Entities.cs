@@ -209,3 +209,69 @@ public sealed class SourceSnapshot
     public required string Hash { get; set; }
     public DateTimeOffset FetchedAt { get; set; }
 }
+
+public enum SeasonalQuestSourceType { WikiManual }
+public enum SeasonalQuestEdgeOutcome { Normal, Success, Failure }
+
+public sealed class SeasonalQuestImportRun
+{
+    public long Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public DateTimeOffset StartedAt { get; set; }
+    public DateTimeOffset? CompletedAt { get; set; }
+    public required string SeedUrl { get; set; }
+    public int QuestCount { get; set; }
+    public int EdgeCount { get; set; }
+    public int WarningCount { get; set; }
+    public required string Status { get; set; }
+    public SeasonalQuestSourceType SourceType { get; set; } = SeasonalQuestSourceType.WikiManual;
+    public required string ContentHash { get; set; }
+}
+
+public sealed class SeasonalQuest
+{
+    public long Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public required string CanonicalKey { get; set; }
+    public required string Name { get; set; }
+    public string? Trader { get; set; }
+    public required string ObjectivesJson { get; set; }
+    public required string RequirementsJson { get; set; }
+    public required string RewardsJson { get; set; }
+    public SeasonalQuestSourceType SourceType { get; set; } = SeasonalQuestSourceType.WikiManual;
+    public required string SourceUrl { get; set; }
+    public long? SourcePageId { get; set; }
+    public DateTimeOffset ImportedAt { get; set; }
+    public long ImportRunId { get; set; }
+    public SeasonalQuestImportRun ImportRun { get; set; } = null!;
+}
+
+public sealed class SeasonalQuestEdge
+{
+    public long Id { get; set; }
+    public long FromQuestId { get; set; }
+    public SeasonalQuest FromQuest { get; set; } = null!;
+    public long ToQuestId { get; set; }
+    public SeasonalQuest ToQuest { get; set; } = null!;
+    public SeasonalQuestEdgeOutcome Outcome { get; set; }
+    public long ImportRunId { get; set; }
+    public SeasonalQuestImportRun ImportRun { get; set; } = null!;
+}
+
+public sealed class SeasonalWikiPreview
+{
+    public Guid Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public required string SeedUrl { get; set; }
+    public required string ContentHash { get; set; }
+    public required string PayloadJson { get; set; }
+}
+
+public sealed class FeatureFlag
+{
+    public required string Name { get; set; }
+    public bool IsEnabled { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}

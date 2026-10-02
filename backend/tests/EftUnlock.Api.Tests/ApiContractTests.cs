@@ -29,7 +29,7 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/status", "/api/admin/sync", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/seasonal-wiki/import", "/api/admin/seasonal-wiki/preview", "/api/admin/settings/seasonal-questline", "/api/admin/status", "/api/admin/sync", "/api/features", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
         Assert.DoesNotContain("/api/admin/auth/register", paths.Select(x => x.Key));
         foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {

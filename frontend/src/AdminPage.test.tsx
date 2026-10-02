@@ -1,15 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getModeAvailability, loginAdmin, logoutAdmin, triggerAdminSync } from './api/client'
-import type { AdminSessionResponse, AdminStatusResponse } from './api/types'
+import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getModeAvailability, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
+import type { AdminSessionResponse, AdminStatusResponse, SeasonalWikiPreviewResponse } from './api/types'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
   return {
     ...actual,
     getAdminCsrf: vi.fn(), getAdminSession: vi.fn(), getAdminStatus: vi.fn(), loginAdmin: vi.fn(), logoutAdmin: vi.fn(),
-    triggerAdminSync: vi.fn(), getModeAvailability: vi.fn(),
+    triggerAdminSync: vi.fn(), getModeAvailability: vi.fn(), getSeasonalQuestlineSetting: vi.fn(), previewSeasonalWiki: vi.fn(),
+    importSeasonalWiki: vi.fn(), setSeasonalQuestlineSetting: vi.fn(),
   }
 })
 
@@ -23,6 +24,15 @@ const status: AdminStatusResponse = {
   ],
   recentRuns: [],
 }
+const wikiPreview: SeasonalWikiPreviewResponse = {
+  previewId: 'preview-1', expiresAt: '2026-10-01T13:15:00Z', existingImportedQuestline: false,
+  startUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', questlineKey: 'wiki-manual:fandom-page:1', contentHash: 'abc',
+  quests: [
+    { canonicalKey: 'fandom-page:1', name: 'Quest A', trader: 'Prapor', objectives: ['Do A'], requirements: [], rewards: ['Reward A'], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', pageId: 1 },
+    { canonicalKey: 'fandom-page:2', name: 'Quest B', trader: null, objectives: [], requirements: [], rewards: [], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_B', pageId: 2 },
+  ], edges: [{ fromCanonicalKey: 'fandom-page:1', fromName: 'Quest A', outcome: 'Success', toCanonicalKey: 'fandom-page:2', toName: 'Quest B' }],
+  warnings: ['One field was unresolved'], unresolvedLinks: [], crawlStats: { pagesFetched: 2, duplicatePagesSkipped: 1, durationMilliseconds: 1250 },
+}
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/admin')
@@ -32,6 +42,10 @@ beforeEach(() => {
   vi.mocked(loginAdmin).mockResolvedValue({ username: session.username, expiresAt: session.expiresAt })
   vi.mocked(logoutAdmin).mockResolvedValue()
   vi.mocked(triggerAdminSync).mockResolvedValue({ syncRunId: '32', gameMode: 'regular', status: 'Succeeded' })
+  vi.mocked(getSeasonalQuestlineSetting).mockResolvedValue({ enabled: false, hasImportedData: false, updatedAt: null })
+  vi.mocked(previewSeasonalWiki).mockResolvedValue(wikiPreview)
+  vi.mocked(importSeasonalWiki).mockResolvedValue({ importRunId: '4', status: 'Succeeded', questCount: 2, edgeCount: 1, completedAt: '2026-10-01T12:45:00Z' })
+  vi.mocked(setSeasonalQuestlineSetting).mockResolvedValue({ enabled: true, hasImportedData: true, updatedAt: '2026-10-01T12:46:00Z' })
 })
 
 afterEach(() => {
@@ -109,12 +123,69 @@ describe('admin console', () => {
     expect(logoutAdmin).toHaveBeenCalledWith(session.csrfToken)
   })
 
-  it('keeps the Admin entry low priority in the public footer', async () => {
+  it('previews a seasonal questline before exposing the import action', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Seasonal Quest Import' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Import Questline' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Starting quest URL'), { target: { value: wikiPreview.startUrl } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Questline' }))
+    expect((await screen.findAllByText('Quest A')).length).toBeGreaterThan(0)
+    expect(screen.getByText('success')).toBeDefined()
+    expect(screen.getByText('One field was unresolved')).toBeDefined()
+    expect(screen.getByText('1.3s')).toBeDefined()
+    expect(screen.getAllByRole('link', { name: wikiPreview.quests[0].sourceUrl })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Import Questline' })).toBeDefined()
+    expect(previewSeasonalWiki).toHaveBeenCalledWith(wikiPreview.startUrl, session.csrfToken)
+  })
+
+  it('shows preview loading, imports explicitly, and refreshes feature preconditions', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    let finish!: (value: SeasonalWikiPreviewResponse) => void
+    vi.mocked(previewSeasonalWiki).mockReturnValue(new Promise((resolve) => { finish = resolve }))
+    vi.mocked(getSeasonalQuestlineSetting)
+      .mockResolvedValueOnce({ enabled: false, hasImportedData: false, updatedAt: null })
+      .mockResolvedValueOnce({ enabled: false, hasImportedData: true, updatedAt: '2026-10-01T12:45:00Z' })
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('Starting quest URL'), { target: { value: wikiPreview.startUrl } })
+    fireEvent.click(screen.getByRole('button', { name: 'Preview Questline' }))
+    expect(await screen.findByRole('button', { name: 'Previewing…' })).toBeDefined()
+    await act(async () => { finish(wikiPreview) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Import Questline' }))
+    expect(await screen.findByText('Imported 2 quests and 1 relationships.')).toBeDefined()
+    expect(importSeasonalWiki).toHaveBeenCalledWith('preview-1', session.csrfToken)
+  })
+
+  it('keeps the feature inactive and blocks enable until imported data exists', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    render(<App />)
+    expect(await screen.findByText('INACTIVE')).toBeDefined()
+    expect((screen.getByRole('button', { name: 'Enable' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(await screen.findByText(/Import and verify a valid seasonal questline/i)).toBeDefined()
+  })
+
+  it('enables and disables the persisted feature control', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    vi.mocked(getSeasonalQuestlineSetting).mockResolvedValue({ enabled: false, hasImportedData: true, updatedAt: null })
+    vi.mocked(setSeasonalQuestlineSetting)
+      .mockResolvedValueOnce({ enabled: true, hasImportedData: true, updatedAt: '2026-10-01T12:46:00Z' })
+      .mockResolvedValueOnce({ enabled: false, hasImportedData: true, updatedAt: '2026-10-01T12:47:00Z' })
+    render(<App />)
+    const enable = await screen.findByRole('button', { name: 'Enable' })
+    await waitFor(() => expect((enable as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(enable)
+    expect(await screen.findByText('ACTIVE')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    await waitFor(() => expect(screen.getByText('INACTIVE')).toBeDefined())
+    expect(setSeasonalQuestlineSetting).toHaveBeenNthCalledWith(1, true, session.csrfToken)
+    expect(setSeasonalQuestlineSetting).toHaveBeenNthCalledWith(2, false, session.csrfToken)
+  })
+
+  it('does not expose an Admin link in the public footer', async () => {
     window.history.replaceState({}, '', '/')
     render(<App />)
     await act(async () => { await Promise.resolve() })
-    const link = screen.getByRole('link', { name: 'Admin' })
-    expect(link.getAttribute('href')).toBe('/admin')
-    expect(link.closest('footer')?.className).toContain('public-footer')
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull()
+    expect(document.querySelector('.public-footer')?.textContent).toBe('EFT Unlock Path')
   })
 })

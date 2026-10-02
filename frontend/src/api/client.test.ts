@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getUnlockOptions, getUnlockPath, loginAdmin, logoutAdmin, searchItems, triggerAdminSync } from './client'
+import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getSeasonalQuestlineSetting, getUnlockOptions, getUnlockPath, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, searchItems, setSeasonalQuestlineSetting, triggerAdminSync } from './client'
 import { errorMessage } from './errorMessage'
 import { ApiClientError } from './client'
 import ammunitionCasePath from './fixtures/ammunition-case-acquisition-path.json'
@@ -79,6 +79,35 @@ describe('typed API client', () => {
     expect(fetchMock.mock.calls[4][1].headers['X-CSRF-TOKEN']).toBe('session-csrf')
     expect(fetchMock.mock.calls[4][0].toString()).toContain('gameMode=regular')
     expect(fetchMock.mock.calls[5][1].headers['X-CSRF-TOKEN']).toBe('session-csrf')
+  })
+  it('validates and protects seasonal preview, import, and feature-setting requests', async () => {
+    const preview = {
+      previewId: '4aa17103-d86d-4212-85cf-90857a96fbf4', expiresAt: '2026-10-02T12:45:00Z', existingImportedQuestline: false,
+      startUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', questlineKey: 'wiki-manual:fandom-page:1',
+      quests: [{ canonicalKey: 'fandom-page:1', name: 'Quest A', trader: 'Prapor', objectives: ['Do A'], requirements: [], rewards: ['Reward A'], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', pageId: 1 }],
+      edges: [], warnings: [], unresolvedLinks: [], crawlStats: { pagesFetched: 1, duplicatePagesSkipped: 0, durationMilliseconds: 250 }, contentHash: 'abc',
+    }
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(ok(preview))
+      .mockResolvedValueOnce(ok({ importRunId: '7', status: 'Succeeded', questCount: 1, edgeCount: 0, completedAt: '2026-10-02T12:01:00Z' }))
+      .mockResolvedValueOnce(ok({ enabled: false, hasImportedData: true, updatedAt: null }))
+      .mockResolvedValueOnce(ok({ enabled: true, hasImportedData: true, updatedAt: '2026-10-02T12:02:00Z' }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(previewSeasonalWiki(preview.startUrl, 'csrf')).resolves.toEqual(preview)
+    await expect(importSeasonalWiki(preview.previewId, 'csrf')).resolves.toMatchObject({ status: 'Succeeded' })
+    await expect(getSeasonalQuestlineSetting()).resolves.toMatchObject({ enabled: false })
+    await expect(setSeasonalQuestlineSetting(true, 'csrf')).resolves.toMatchObject({ enabled: true })
+
+    expect(fetchMock.mock.calls.map((call) => [call[0].toString().replace(/^https?:\/\/[^/]+/, ''), call[1].method])).toEqual([
+      ['/api/admin/seasonal-wiki/preview', 'POST'],
+      ['/api/admin/seasonal-wiki/import', 'POST'],
+      ['/api/admin/settings/seasonal-questline', 'GET'],
+      ['/api/admin/settings/seasonal-questline', 'PUT'],
+    ])
+    expect(fetchMock.mock.calls[0][1].headers['X-CSRF-TOKEN']).toBe('csrf')
+    expect(fetchMock.mock.calls[1][1].headers['X-CSRF-TOKEN']).toBe('csrf')
+    expect(fetchMock.mock.calls[3][1].headers['X-CSRF-TOKEN']).toBe('csrf')
   })
   it('retains normalized objective fields and unresolved gate metadata', async () => {
     const response = questBarterPath()

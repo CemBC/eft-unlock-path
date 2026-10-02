@@ -135,7 +135,7 @@ function PublicApp() {
         {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
       </>}
     </section>
-    <footer className="public-footer"><span>EFT Unlock Path</span><a href="/admin">Admin</a></footer>
+    <footer className="public-footer"><span>EFT Unlock Path</span></footer>
     {dataInfoOpen && <DataInfoDialog onClose={closeDataInfo} />}
     {valueVariabilityOpen && <ValueVariabilityDialog onClose={closeValueVariability} />}
     {reportIssueOpen && <ReportIssueDialog onClose={closeReportIssue} />}

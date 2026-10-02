@@ -18,6 +18,16 @@ export type AdminModeSyncStatus = {
 }
 export type AdminStatusResponse = { generatedAt: string; modes: AdminModeSyncStatus[]; recentRuns: AdminSyncRun[] }
 export type AdminSyncResponse = { syncRunId: string; status: string; gameMode: GameMode }
+export type SeasonalWikiQuestPreview = { canonicalKey: string; name: string; trader: string | null; objectives: string[]; requirements: string[]; rewards: string[]; sourceType: 'WikiManual'; sourceUrl: string; pageId: number }
+export type SeasonalWikiEdgePreview = { fromCanonicalKey: string; fromName: string; outcome: 'Normal' | 'Success' | 'Failure'; toCanonicalKey: string; toName: string }
+export type SeasonalWikiUnresolvedLink = { sourceQuest: string; url: string; reason: string }
+export type SeasonalWikiPreviewResponse = {
+  previewId: string; expiresAt: string; existingImportedQuestline: boolean; startUrl: string; questlineKey: string;
+  quests: SeasonalWikiQuestPreview[]; edges: SeasonalWikiEdgePreview[]; warnings: string[];
+  unresolvedLinks: SeasonalWikiUnresolvedLink[]; crawlStats: { pagesFetched: number; duplicatePagesSkipped: number; durationMilliseconds: number }; contentHash: string
+}
+export type SeasonalWikiImportResponse = { importRunId: string; status: string; questCount: number; edgeCount: number; completedAt: string }
+export type SeasonalQuestlineFeatureState = { enabled: boolean; hasImportedData: boolean; updatedAt: string | null }
 
 export type ItemSearchEntry = {
   id: string

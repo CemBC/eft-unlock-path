@@ -22,6 +22,11 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
     public DbSet<TaskDialogueRequirementTrader> TaskDialogueRequirementTraders => Set<TaskDialogueRequirementTrader>();
     public DbSet<SyncRun> SyncRuns => Set<SyncRun>();
     public DbSet<SourceSnapshot> SourceSnapshots => Set<SourceSnapshot>();
+    public DbSet<SeasonalQuestImportRun> SeasonalQuestImportRuns => Set<SeasonalQuestImportRun>();
+    public DbSet<SeasonalQuest> SeasonalQuests => Set<SeasonalQuest>();
+    public DbSet<SeasonalQuestEdge> SeasonalQuestEdges => Set<SeasonalQuestEdge>();
+    public DbSet<SeasonalWikiPreview> SeasonalWikiPreviews => Set<SeasonalWikiPreview>();
+    public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -177,5 +182,47 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         snapshots.Property(x => x.Hash).HasColumnType("varchar");
         snapshots.Property(x => x.Payload).HasColumnType("jsonb");
         snapshots.HasIndex(x => new { x.GameMode, x.Endpoint, x.Id });
+
+        var seasonalRuns = model.Entity<SeasonalQuestImportRun>();
+        seasonalRuns.HasKey(x => x.Id);
+        seasonalRuns.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        seasonalRuns.Property(x => x.SeedUrl).HasColumnType("varchar");
+        seasonalRuns.Property(x => x.Status).HasColumnType("varchar");
+        seasonalRuns.Property(x => x.SourceType).HasConversion<string>().HasColumnType("varchar");
+        seasonalRuns.Property(x => x.ContentHash).HasColumnType("varchar");
+        seasonalRuns.HasIndex(x => new { x.SourceType, x.QuestlineKey, x.Status, x.Id });
+
+        var seasonalQuests = model.Entity<SeasonalQuest>();
+        seasonalQuests.HasKey(x => x.Id);
+        seasonalQuests.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        seasonalQuests.Property(x => x.CanonicalKey).HasColumnType("varchar");
+        seasonalQuests.Property(x => x.SourceType).HasConversion<string>().HasColumnType("varchar");
+        seasonalQuests.Property(x => x.SourceUrl).HasColumnType("varchar");
+        seasonalQuests.Property(x => x.ObjectivesJson).HasColumnType("jsonb");
+        seasonalQuests.Property(x => x.RequirementsJson).HasColumnType("jsonb");
+        seasonalQuests.Property(x => x.RewardsJson).HasColumnType("jsonb");
+        seasonalQuests.HasIndex(x => new { x.QuestlineKey, x.CanonicalKey }).IsUnique();
+        seasonalQuests.HasOne(x => x.ImportRun).WithMany().HasForeignKey(x => x.ImportRunId).OnDelete(DeleteBehavior.Restrict);
+
+        var seasonalEdges = model.Entity<SeasonalQuestEdge>();
+        seasonalEdges.HasKey(x => x.Id);
+        seasonalEdges.Property(x => x.Outcome).HasConversion<string>().HasColumnType("varchar");
+        seasonalEdges.HasIndex(x => new { x.FromQuestId, x.ToQuestId, x.Outcome }).IsUnique();
+        seasonalEdges.HasOne(x => x.FromQuest).WithMany().HasForeignKey(x => x.FromQuestId).OnDelete(DeleteBehavior.Restrict);
+        seasonalEdges.HasOne(x => x.ToQuest).WithMany().HasForeignKey(x => x.ToQuestId).OnDelete(DeleteBehavior.Restrict);
+        seasonalEdges.HasOne(x => x.ImportRun).WithMany().HasForeignKey(x => x.ImportRunId).OnDelete(DeleteBehavior.Restrict);
+
+        var previews = model.Entity<SeasonalWikiPreview>();
+        previews.HasKey(x => x.Id);
+        previews.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        previews.Property(x => x.SeedUrl).HasColumnType("varchar");
+        previews.Property(x => x.ContentHash).HasColumnType("varchar");
+        previews.Property(x => x.PayloadJson).HasColumnType("jsonb");
+        previews.HasIndex(x => x.ExpiresAt);
+
+        var featureFlags = model.Entity<FeatureFlag>();
+        featureFlags.HasKey(x => x.Name);
+        featureFlags.Property(x => x.Name).HasColumnType("varchar");
+        featureFlags.HasData(new FeatureFlag { Name = "seasonalQuestline", IsEnabled = false, UpdatedAt = DateTimeOffset.UnixEpoch });
     }
 }
