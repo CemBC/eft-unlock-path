@@ -145,7 +145,7 @@ public sealed class PersistenceModelTests
     public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Equal(8, db.Database.GetMigrations().Count());
+        Assert.Equal(9, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -162,6 +162,7 @@ public sealed class PersistenceModelTests
         Assert.Contains("ADD \"GameMode\" varchar NOT NULL DEFAULT 'regular'", sql);
         Assert.Contains("IX_SyncRuns_GameMode_Status_Id", sql);
         Assert.Contains("IX_SourceSnapshots_GameMode_Endpoint_Id", sql);
+        Assert.Contains("\"Outcome\" IN ('Normal', 'Choice', 'Success', 'Failure')", sql);
         Assert.Contains("\"RawPayload\" jsonb NOT NULL", sql);
         Assert.Contains("WHERE \"SourceType\" = 'MoneySale'", sql);
         Assert.Contains("ON DELETE RESTRICT", sql);

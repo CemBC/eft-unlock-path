@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AdminSeasonalQuestlineEditor } from '../api/types'
@@ -49,14 +49,18 @@ describe('AdminSeasonalGraphEditor', () => {
 
     expect(screen.getByText('SOURCE · WikiManual')).toBeDefined()
     const selects = screen.getAllByRole('combobox')
+    expect(within(selects[2]).getByRole('option', { name: 'Normal' })).toBeDefined()
+    expect(within(selects[2]).getByRole('option', { name: 'Choice' })).toBeDefined()
+    expect(within(selects[2]).getByRole('option', { name: 'Success' })).toBeDefined()
+    expect(within(selects[2]).getByRole('option', { name: 'Failure' })).toBeDefined()
     fireEvent.change(selects[1], { target: { value: 'a' } })
-    fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'failure' } })
+    fireEvent.change(screen.getAllByRole('combobox')[2], { target: { value: 'success' } })
     expect(screen.getByText('MANUAL OVERRIDE')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: '+ Add relationship' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save relationship changes' }))
     expect(saveEdges).toHaveBeenCalledOnce()
     expect(saveEdges.mock.calls[0][0]).toEqual(expect.arrayContaining([
-      expect.objectContaining({ fromQuestId: 'a', toQuestId: 'a', type: 'failure', origin: 'manual' }),
+      expect.objectContaining({ fromQuestId: 'a', toQuestId: 'a', type: 'success', origin: 'manual' }),
       expect.objectContaining({ fromQuestId: 'a', toQuestId: 'a', type: 'normal', origin: 'manual' }),
     ]))
     fireEvent.click(screen.getByRole('button', { name: 'Reset all relationships to imported source' }))

@@ -110,8 +110,9 @@ export function toSeasonalFlowGraph(response: SeasonalQuestlineResponse): { node
   })))
   const edges = validEdges.map((edge): SeasonalFlowEdge => {
     const choice = edge.type === 'choice'
+    const success = edge.type === 'success'
     const failure = edge.type === 'failure'
-    const semanticColor = choice ? '#b88746' : failure ? '#a96872' : undefined
+    const semanticColor = choice ? '#b88746' : success ? '#5f9f86' : failure ? '#a96872' : undefined
     return {
       id: `${edge.fromQuestId}->${edge.toQuestId}:${edge.type}`,
       source: edge.fromQuestId,
@@ -119,8 +120,8 @@ export function toSeasonalFlowGraph(response: SeasonalQuestlineResponse): { node
       sourceHandle: failure ? 'failure-source' : undefined,
       targetHandle: failure ? 'failure-target' : undefined,
       type: edge.fromQuestId === edge.toQuestId ? 'seasonalSelf' : 'smoothstep',
-      label: choice ? 'CHOICE' : failure ? 'FAILURE' : undefined,
-      labelStyle: semanticColor ? { fill: choice ? '#e0b36a' : '#d8a2aa', fontWeight: 800, fontSize: 12 } : undefined,
+      label: choice ? 'CHOICE' : success ? 'SUCCESS' : failure ? 'FAILURE' : undefined,
+      labelStyle: semanticColor ? { fill: choice ? '#e0b36a' : success ? '#9bd8c0' : '#d8a2aa', fontWeight: 800, fontSize: 12 } : undefined,
       labelBgStyle: semanticColor ? { fill: '#241f18', fillOpacity: 0.95 } : undefined,
       labelBgPadding: semanticColor ? [6, 4] : undefined,
       labelBgBorderRadius: semanticColor ? 4 : undefined,

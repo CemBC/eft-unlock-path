@@ -168,7 +168,7 @@ const isSeasonalQuestlineQuest = (value: unknown): value is SeasonalQuestlineQue
   && arrayOf(value.requirements, isString) && arrayOf(value.rewards, isSeasonalReward) && isString(value.sourceUrl)
   && nullable(value.position, isSeasonalPosition)
 const isSeasonalEdge = (value: unknown): value is SeasonalQuestlineEdge => isRecord(value) && isString(value.fromQuestId) && isString(value.toQuestId)
-  && (value.type === 'normal' || value.type === 'choice' || value.type === 'failure')
+  && (value.type === 'normal' || value.type === 'choice' || value.type === 'success' || value.type === 'failure')
 const isSeasonalQuestline = (value: unknown): value is SeasonalQuestlineResponse => isRecord(value)
   && isString(value.questlineId) && isString(value.name) && value.source === 'WikiManual'
   && arrayOf(value.quests, isSeasonalQuestlineQuest)

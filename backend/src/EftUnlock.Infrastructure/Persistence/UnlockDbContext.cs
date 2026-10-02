@@ -219,7 +219,7 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         seasonalEdgeOverrides.ToTable("SeasonalQuestEdgeOverrides", table =>
         {
             table.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Kind", "\"Kind\" IN ('HideSource', 'AddManual')");
-            table.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Failure')");
+            table.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Success', 'Failure')");
         });
         seasonalEdgeOverrides.HasKey(x => x.Id);
         seasonalEdgeOverrides.Property(x => x.QuestlineKey).HasColumnType("varchar");
