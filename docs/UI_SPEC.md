@@ -11,6 +11,26 @@ The MVP may be one main application screen:
 
 Do not create many unrelated pages.
 
+## Private Admin Console
+
+`/admin` retains the existing single-operator login and manual sync controls.
+Its Seasonal Quest Import section accepts exactly one EFT Wiki quest URL,
+displays preview progress, quest counts and compact quest metadata, a complete
+From/Outcome/To edge table, seed/questline identity, crawl duration, full source
+URLs, expandable objectives/requirements/rewards, warnings/unresolved links,
+and only then an explicit Import Questline action. Preview never imports
+automatically.
+
+The public footer/navigation does not link to the console. `/admin` remains
+directly routable and fully protected by the existing authentication/session
+boundary; its absence from navigation is presentation only, not a security
+control.
+
+Feature Controls shows Seasonal Questline as `ACTIVE` or `INACTIVE`. Enable is
+disabled until imported data exists; disabling only hides the future public
+feature. Import does not enable the flag. No public Seasonal Questline control,
+Kord graph, or placeholder is rendered in this release.
+
 ## Game mode selector
 
 The compact header selector exposes `PvP`, `Seasonal PvP`, and `PvE`, backed by

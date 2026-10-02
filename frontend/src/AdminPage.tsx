@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, loginAdmin, logoutAdmin, triggerAdminSync } from './api/client'
+import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
 import { errorMessage } from './api/errorMessage'
-import type { AdminSessionResponse, AdminStatusResponse, GameMode } from './api/types'
+import type { AdminSessionResponse, AdminStatusResponse, GameMode, SeasonalQuestlineFeatureState, SeasonalWikiPreviewResponse } from './api/types'
 
 const modes: { gameMode: GameMode; label: string; description: string }[] = [
   { gameMode: 'regular', label: 'Regular PvP', description: 'Standard persistent PvP data' },
@@ -28,6 +28,11 @@ function formatDuration(value: number | null): string | null {
   return `${minutes}m ${seconds}s`
 }
 
+function PreviewValues({ values }: { values: string[] }) {
+  if (values.length === 0) return <>0</>
+  return <details className="admin-preview-values"><summary>{values.length}</summary><ul>{values.map((value) => <li key={value}>{value}</li>)}</ul></details>
+}
+
 export function AdminPage() {
   const [session, setSession] = useState<AdminSessionResponse | null>(null)
   const [checkingSession, setCheckingSession] = useState(true)
@@ -41,6 +46,15 @@ export function AdminPage() {
   const [syncingMode, setSyncingMode] = useState<GameMode | null>(null)
   const [operationMessage, setOperationMessage] = useState<string | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [seedUrl, setSeedUrl] = useState('')
+  const [preview, setPreview] = useState<SeasonalWikiPreviewResponse | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState<ApiClientError | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [importMessage, setImportMessage] = useState<string | null>(null)
+  const [feature, setFeature] = useState<SeasonalQuestlineFeatureState | null>(null)
+  const [featureLoading, setFeatureLoading] = useState(false)
+  const [featureError, setFeatureError] = useState<ApiClientError | null>(null)
 
   useEffect(() => {
     const existing = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
@@ -75,6 +89,16 @@ export function AdminPage() {
     void getAdminStatus().then((next) => { if (active) setStatus(next) })
       .catch((reason: unknown) => { if (active) setStatusError(asClientError(reason, 'Could not load synchronization status')) })
       .finally(() => { if (active) setStatusLoading(false) })
+    return () => { active = false }
+  }, [session])
+
+  useEffect(() => {
+    if (!session) { setFeature(null); return }
+    let active = true
+    setFeatureLoading(true); setFeatureError(null)
+    void getSeasonalQuestlineSetting().then((next) => { if (active) setFeature(next) })
+      .catch((reason: unknown) => { if (active) setFeatureError(asClientError(reason, 'Could not load feature state')) })
+      .finally(() => { if (active) setFeatureLoading(false) })
     return () => { active = false }
   }, [session])
 
@@ -120,6 +144,34 @@ export function AdminPage() {
     finally {
       setSession(null); setStatus(null); setLoggingOut(false); setOperationMessage(null)
     }
+  }
+
+  async function runPreview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!session || previewLoading || importing) return
+    setPreviewLoading(true); setPreviewError(null); setPreview(null); setImportMessage(null)
+    try { setPreview(await previewSeasonalWiki(seedUrl, session.csrfToken)) }
+    catch (reason) { setPreviewError(asClientError(reason, 'Wiki preview failed')) }
+    finally { setPreviewLoading(false) }
+  }
+
+  async function importPreview() {
+    if (!session || !preview || importing) return
+    setImporting(true); setPreviewError(null); setImportMessage(null)
+    try {
+      const result = await importSeasonalWiki(preview.previewId, session.csrfToken)
+      setImportMessage(`Imported ${result.questCount} quests and ${result.edgeCount} relationships.`)
+      setFeature(await getSeasonalQuestlineSetting())
+    } catch (reason) { setPreviewError(asClientError(reason, 'Wiki import failed')) }
+    finally { setImporting(false) }
+  }
+
+  async function toggleFeature() {
+    if (!session || !feature || featureLoading) return
+    setFeatureLoading(true); setFeatureError(null)
+    try { setFeature(await setSeasonalQuestlineSetting(!feature.enabled, session.csrfToken)) }
+    catch (reason) { setFeatureError(asClientError(reason, 'Feature update failed')) }
+    finally { setFeatureLoading(false) }
   }
 
   if (checkingSession) return <main className="admin-page"><div className="admin-panel admin-loading" role="status">Checking admin session…</div></main>
@@ -169,6 +221,54 @@ export function AdminPage() {
         })}
       </div>
       <p className="admin-footnote">Only one synchronization can run at a time. A failed import leaves the last-known-good dataset active.</p>
+    </section>
+    <section className="admin-panel admin-wiki-panel" aria-labelledby="wiki-heading" aria-busy={previewLoading || importing}>
+      <div className="admin-section-heading"><div><p className="eyebrow">Wiki manual import</p><h2 id="wiki-heading">Seasonal Quest Import</h2></div></div>
+      <p className="quiet">Enter one EFT Wiki quest URL. Preview crawls only structured quest relationships and never imports automatically.</p>
+      <form className="admin-wiki-form" onSubmit={runPreview}>
+        <label htmlFor="seasonal-seed-url">Starting quest URL</label>
+        <input id="seasonal-seed-url" type="url" required placeholder="https://escapefromtarkov.fandom.com/wiki/..." value={seedUrl} onChange={(event) => setSeedUrl(event.target.value)} />
+        <button className="admin-primary" type="submit" disabled={previewLoading || importing}>{previewLoading ? 'Previewing…' : 'Preview Questline'}</button>
+      </form>
+      {previewError && <p className="admin-error" role="alert">{errorMessage(previewError)}</p>}
+      {importMessage && <p className="admin-success" role="status">{importMessage}</p>}
+      {preview && <div className="admin-preview">
+        {preview.existingImportedQuestline && <p className="admin-warning">Existing imported questline detected. Importing this preview will update/replace it atomically.</p>}
+        <dl className="admin-preview-identity">
+          <div><dt>Seed</dt><dd><a href={preview.startUrl} target="_blank" rel="noreferrer">{preview.startUrl}</a></dd></div>
+          <div><dt>Questline key</dt><dd><code>{preview.questlineKey}</code></dd></div>
+          <div><dt>Preview expires</dt><dd>{formatTime(preview.expiresAt)}</dd></div>
+        </dl>
+        <dl className="admin-preview-stats">
+          <div><dt>Discovered quests</dt><dd>{preview.quests.length}</dd></div>
+          <div><dt>Relationships</dt><dd>{preview.edges.length}</dd></div>
+          <div><dt>Warnings</dt><dd>{preview.warnings.length}</dd></div>
+          <div><dt>Unresolved links</dt><dd>{preview.unresolvedLinks.length}</dd></div>
+          <div><dt>Pages fetched</dt><dd>{preview.crawlStats.pagesFetched}</dd></div>
+          <div><dt>Duplicates skipped</dt><dd>{preview.crawlStats.duplicatePagesSkipped}</dd></div>
+          <div><dt>Duration</dt><dd>{(preview.crawlStats.durationMilliseconds / 1000).toFixed(1)}s</dd></div>
+        </dl>
+        <h3>Quest review</h3>
+        <div className="admin-table-wrap"><table><thead><tr><th>Quest</th><th>Trader</th><th>Objectives</th><th>Requirements</th><th>Rewards</th><th>Source</th></tr></thead><tbody>
+          {preview.quests.map((quest) => <tr key={quest.canonicalKey}><td>{quest.name}</td><td>{quest.trader ?? 'Unresolved'}</td><td><PreviewValues values={quest.objectives} /></td><td><PreviewValues values={quest.requirements} /></td><td><PreviewValues values={quest.rewards} /></td><td><a href={quest.sourceUrl} target="_blank" rel="noreferrer">{quest.sourceUrl}</a></td></tr>)}
+        </tbody></table></div>
+        <h3>Relationship review</h3>
+        <div className="admin-table-wrap"><table><thead><tr><th>From</th><th>Outcome</th><th>To</th></tr></thead><tbody>
+          {preview.edges.map((edge) => <tr key={`${edge.fromCanonicalKey}:${edge.outcome}:${edge.toCanonicalKey}`}><td>{edge.fromName}</td><td>{edge.outcome.toLowerCase()}</td><td>{edge.toName}</td></tr>)}
+        </tbody></table></div>
+        {(preview.warnings.length > 0 || preview.unresolvedLinks.length > 0) && <div className="admin-warning-list"><h3>Warnings and unresolved links</h3><ul>
+          {preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+          {preview.unresolvedLinks.map((link) => <li key={`${link.url}:${link.reason}`}>{link.sourceQuest}: {link.reason} — {link.url}</li>)}
+        </ul></div>}
+        <button className="admin-primary" type="button" disabled={importing || previewLoading} onClick={() => void importPreview()}>{importing ? 'Importing…' : 'Import Questline'}</button>
+      </div>}
+    </section>
+    <section className="admin-panel admin-feature-panel" aria-labelledby="feature-heading">
+      <div className="admin-section-heading"><div><p className="eyebrow">Public visibility</p><h2 id="feature-heading">Feature Controls</h2></div></div>
+      <div className="admin-feature-row"><div><h3>Seasonal Questline</h3><p>Status: <strong>{feature?.enabled ? 'ACTIVE' : 'INACTIVE'}</strong></p><p className="quiet">This changes public visibility only. It does not crawl, import, delete data, or change Scheduler jobs.</p></div>
+        <button className="admin-secondary" type="button" disabled={featureLoading || !feature || (!feature.enabled && !feature.hasImportedData)} onClick={() => void toggleFeature()}>{featureLoading ? 'Updating…' : feature?.enabled ? 'Disable' : 'Enable'}</button></div>
+      {feature && !feature.hasImportedData && <p className="admin-footnote">Import and verify a valid seasonal questline before enabling.</p>}
+      {featureError && <p className="admin-error" role="alert">{errorMessage(featureError)}</p>}
     </section>
   </main>
 }

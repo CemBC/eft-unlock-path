@@ -610,3 +610,38 @@ The signed session expires after eight hours by default. Production cookies are
 HttpOnly, Secure, `SameSite=Strict`, host-only, and never exposed through browser
 storage. Admin responses use `Cache-Control: no-store`. There is no register,
 invite, password reset, user-list, or account-management API.
+
+### Seasonal Wiki preview and import
+
+- `POST /api/admin/seasonal-wiki/preview` accepts `{ "startUrl": "..." }`,
+  requires the admin session and CSRF token, and is limited to two crawls per
+  five minutes per trusted client. It returns an expiring `previewId`, derived
+  `questlineKey`, normalized quests and edges, warnings, unresolved links,
+  fetched/duplicate/duration crawl statistics, counts, and a content hash. It
+  writes only the temporary preview record, never seasonal quest data.
+- `POST /api/admin/seasonal-wiki/import` accepts `{ "previewId": "..." }`,
+  requires the admin session and CSRF token, and is limited to one import per
+  five minutes. It consumes the unexpired server-held preview and performs one
+  atomic update/replace transaction scoped to the preview's questline identity.
+  Other imported questlines remain stored. It does not crawl again or enable a
+  public feature.
+
+Wiki errors use sanitized codes including `unsupported_wiki_url`,
+`wiki_fetch_failed`, `wiki_access_blocked`, `wiki_page_unrecognized`,
+`wiki_crawl_limit_reached`, `wiki_response_too_large`, `wiki_preview_expired`,
+and `wiki_preview_invalid`. Responses never contain raw HTML or stack traces.
+
+### Seasonal Questline feature state
+
+- `GET /api/admin/settings/seasonal-questline` returns `enabled`,
+  `hasImportedData`, and `updatedAt` to the authenticated administrator.
+- `PUT /api/admin/settings/seasonal-questline` accepts `{ "enabled": true }`,
+  requires CSRF, and rejects enablement with
+  `seasonal_questline_data_required` until a successful imported dataset exists.
+  Disabling affects visibility only and preserves imported data.
+- `GET /api/features` is public and returns only
+  `{ "seasonalQuestline": false }` (or true). It exposes no admin metadata.
+
+The database default is inactive. This release does not add a public Seasonal
+Questline button or graph, so the flag is an ingestion/control prerequisite for
+the later public feature.

@@ -37,6 +37,24 @@ Test:
 
 Never make tests rely on live `json.tarkov.dev`.
 
+### Seasonal Wiki ingestion tests
+
+Use reduced HTML fixtures modeled on captured MediaWiki API markup; unit tests
+must never depend on live Wiki availability. Cover exact-host URL policy,
+external/local/private targets, unauthorized redirects, structured field
+parsing, linear/branch/merge/duplicate/cycle/dead-end traversal, outcome
+semantics, malformed linked pages, and the 100-node guard.
+
+`SeasonalWikiImportTests` uses the local-only `EFT_SYNC_TEST_POSTGRES` harness to
+apply the real migration and prove that preview does not persist quests, preview
+IDs expire, approved import is atomic, canonical-key re-import updates without
+duplicates, separately seeded questlines survive one another's re-imports, a
+failing replacement rolls back, the feature defaults inactive, enable requires
+imported data, and disable preserves it. Admin integration tests cover
+authentication and CSRF; frontend tests cover preview/loading/review, explicit
+import, warning rendering, ACTIVE/INACTIVE behavior, direct `/admin` routing,
+and absence of an Admin link in the public footer.
+
 ### Persistence/integration tests
 
 Test:

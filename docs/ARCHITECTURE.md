@@ -27,6 +27,7 @@ The application is read-heavy and synchronization-heavy:
 ```mermaid
 flowchart LR
     U[json.tarkov.dev] -->|scheduled sync| B[ASP.NET Core Backend]
+    W[EFT Wiki MediaWiki API] -->|manual preview and approved import| B
     B -->|normalized data| DB[(PostgreSQL)]
     DB --> B
     B -->|REST JSON| F[React Frontend]
@@ -100,6 +101,19 @@ The dataset is small enough to:
 The app serves DB data even if upstream is unavailable.
 
 A sync is an ingestion operation, not a dependency of the request path.
+
+### 5.1 Manual seasonal Wiki ingestion
+
+Seasonal Wiki quests are a separate `WikiManual` source, never an overlay on
+TarkovDev tasks. An authenticated administrator supplies one allowed EFT Wiki
+quest URL. The backend uses the same host's supported MediaWiki `api.php`,
+performs a sequential bounded BFS over only semantic quest-relation fields, and
+stores an expiring normalized preview. A stable questline identity derived from
+the canonical seed page scopes deterministic re-import without deleting other
+seasonal questlines. Approval imports that immutable preview atomically into
+separate seasonal tables. A database feature flag controls only
+future public visibility and defaults off; import never enables it. The public
+Kord Breach graph remains outside this ingestion/control layer.
 
 ### 6. Typed generalized acquisition persistence (Redesign Phase 1)
 

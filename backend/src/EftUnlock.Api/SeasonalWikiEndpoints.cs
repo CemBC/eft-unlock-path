@@ -1,0 +1,91 @@
+using EftUnlock.Infrastructure.SeasonalWiki;
+
+namespace EftUnlock.Api;
+
+public sealed record SeasonalWikiPreviewRequest(string StartUrl);
+public sealed record SeasonalWikiImportRequest(Guid PreviewId);
+public sealed record SeasonalQuestlineToggleRequest(bool Enabled);
+public sealed record PublicFeatureResponse(bool SeasonalQuestline);
+public sealed record SeasonalWikiPreviewResponse(Guid PreviewId, DateTimeOffset ExpiresAt, bool ExistingImportedQuestline,
+    string StartUrl, string QuestlineKey, IReadOnlyList<SeasonalWikiQuestPreview> Quests, IReadOnlyList<SeasonalWikiEdgePreview> Edges,
+    IReadOnlyList<string> Warnings, IReadOnlyList<SeasonalWikiUnresolvedLink> UnresolvedLinks,
+    SeasonalWikiCrawlStats CrawlStats, string ContentHash);
+
+public static class SeasonalWikiEndpoints
+{
+    public static void MapSeasonalWikiEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/admin/seasonal-wiki/preview", async (SeasonalWikiPreviewRequest request, HttpContext context,
+            SeasonalWikiImportService service, ILogger<SeasonalWikiImportService> logger, CancellationToken ct) =>
+        {
+            if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
+            try
+            {
+                var stored = await service.PreviewAsync(request.StartUrl ?? "", ct);
+                logger.LogInformation("Seasonal Wiki preview completed for {SeedUrl}; {QuestCount} quests, {EdgeCount} edges, {WarningCount} warnings",
+                    SafeLogPath(request.StartUrl), stored.Preview.Quests.Count, stored.Preview.Edges.Count, stored.Preview.Warnings.Count);
+                var preview = stored.Preview;
+                return Results.Ok(new SeasonalWikiPreviewResponse(stored.PreviewId, stored.ExpiresAt, stored.ExistingImportedQuestline,
+                    preview.StartUrl, preview.QuestlineKey, preview.Quests, preview.Edges, preview.Warnings, preview.UnresolvedLinks, preview.CrawlStats, preview.ContentHash));
+            }
+            catch (SeasonalWikiException error) { return WikiProblem(error); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            { return ApiErrors.Problem(504, "wiki_crawl_timeout", "Wiki crawl timed out"); }
+        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("PreviewSeasonalWiki").Produces<SeasonalWikiPreviewResponse>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
+            .Produces<PublicApiProblem>(429, "application/problem+json").Produces<PublicApiProblem>(502, "application/problem+json")
+            .Produces<PublicApiProblem>(504, "application/problem+json");
+
+        app.MapPost("/api/admin/seasonal-wiki/import", async (SeasonalWikiImportRequest request, HttpContext context,
+            SeasonalWikiImportService service, ILogger<SeasonalWikiImportService> logger, CancellationToken ct) =>
+        {
+            if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
+            try
+            {
+                var result = await service.ImportAsync(request.PreviewId, ct);
+                logger.LogInformation("Seasonal Wiki import {ImportRunId} completed; {QuestCount} quests and {EdgeCount} edges",
+                    result.ImportRunId, result.QuestCount, result.EdgeCount);
+                return Results.Ok(result);
+            }
+            catch (SeasonalWikiException error) { return WikiProblem(error); }
+        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminImportRateLimitPolicy)
+            .WithTags("Admin").WithName("ImportSeasonalWiki").Produces<SeasonalWikiImportResult>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
+            .Produces<PublicApiProblem>(429, "application/problem+json");
+
+        app.MapGet("/api/admin/settings/seasonal-questline", async (SeasonalQuestlineFeatureService service, CancellationToken ct) =>
+            Results.Ok(await service.GetAsync(ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).WithTags("Admin").WithName("GetSeasonalQuestlineSetting")
+            .Produces<SeasonalQuestlineFeatureState>().Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPut("/api/admin/settings/seasonal-questline", async (SeasonalQuestlineToggleRequest request, HttpContext context,
+            SeasonalQuestlineFeatureService service, CancellationToken ct) =>
+        {
+            if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
+            try { return Results.Ok(await service.SetAsync(request.Enabled, ct)); }
+            catch (SeasonalWikiException error) { return WikiProblem(error); }
+        }).RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("SetSeasonalQuestlineSetting").Produces<SeasonalQuestlineFeatureState>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
+            .Produces<PublicApiProblem>(429, "application/problem+json");
+
+        app.MapGet("/api/features", async (SeasonalQuestlineFeatureService service, CancellationToken ct) =>
+        {
+            var state = await service.GetAsync(ct);
+            return Results.Ok(new PublicFeatureResponse(state.Enabled));
+        }).RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy).WithTags("Features").WithName("GetPublicFeatures")
+            .Produces<PublicFeatureResponse>();
+    }
+
+    private static IResult WikiProblem(SeasonalWikiException error) => error.Code switch
+    {
+        "wiki_access_blocked" or "wiki_fetch_failed" or "wiki_content_type_invalid" or "wiki_redirect_rejected" =>
+            ApiErrors.Problem(502, error.Code, error.Message),
+        "wiki_crawl_timeout" => ApiErrors.Problem(504, error.Code, error.Message),
+        _ => ApiErrors.Problem(400, error.Code, error.Message)
+    };
+
+    private static string SafeLogPath(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri)
+        ? uri.Host + uri.AbsolutePath : "invalid-url";
+}

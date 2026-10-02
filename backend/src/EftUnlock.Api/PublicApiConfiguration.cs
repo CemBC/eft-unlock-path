@@ -13,6 +13,7 @@ public static class PublicApiConfiguration
     public const string PublicRateLimitPolicy = "public-reads";
     public const string ExpensiveRateLimitPolicy = "expensive-reads";
     public const string AdminRateLimitPolicy = "admin-sync";
+    public const string AdminImportRateLimitPolicy = "admin-import";
 
     public static void AddPublicApi(this WebApplicationBuilder builder)
     {
@@ -50,6 +51,9 @@ public static class PublicApiConfiguration
             options.AddPolicy(AdminRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
                 ClientKey(context, identity),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminPermitLimit, Window = limits.AdminWindow, QueueLimit = 0 }));
+            options.AddPolicy(AdminImportRateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+                ClientKey(context, identity),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AdminImportPermitLimit, Window = limits.AdminImportWindow, QueueLimit = 0 }));
         });
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
         {
@@ -59,7 +63,7 @@ public static class PublicApiConfiguration
                 uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/" || origin.Contains('*')))
                 throw new InvalidOperationException("Cors:AllowedOrigins must contain explicit HTTP(S) origins without credentials, paths, queries, or wildcards.");
             if (origins.Length > 0) policy.WithOrigins(origins.Select(x => x.TrimEnd('/')).ToArray());
-            policy.WithMethods("GET", "POST").WithHeaders("Accept", "Content-Type", AdminAuthentication.AntiforgeryHeader)
+            policy.WithMethods("GET", "POST", "PUT").WithHeaders("Accept", "Content-Type", AdminAuthentication.AntiforgeryHeader)
                 .AllowCredentials();
         }));
         builder.Services.AddOpenApi("v1", options =>

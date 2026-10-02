@@ -17,7 +17,30 @@ map/target names from `/regular/maps` + `/regular/maps_en` successful snapshots.
 Unknown global variables retain null labels and `resolved: false`.
 `fixtures/quest-semantics/` contains exact task records and the full source-shape
 inventory. See its coverage matrix for prestige, craft-edition, cost-attribute,
-non-item reward and objective-variant limitations. Wiki is never an import source.
+non-item reward and objective-variant limitations. Wiki is not a source for the
+normal TarkovDev-backed task/acquisition model. The separately classified manual
+seasonal import described below is the only exception and never overwrites those
+records.
+
+## Manual seasonal Wiki source
+
+The seasonal import accepts one page under
+`https://escapefromtarkov.fandom.com/wiki/` and fetches its rendered quest HTML
+through that host's MediaWiki `api.php`. Direct page fetches returned a Cloudflare
+challenge during the 2026-10-02 capability check; the supported API returned the
+same page content successfully, so no challenge bypass or browser impersonation
+is used.
+
+The backend follows only Previous, Next/Leads to/Required for, Success, and
+Failure links found in the quest infobox. It is sequential, limited to 100 quest
+pages, validates every redirect against the exact HTTPS host/API path, caps each
+response at 2 MiB, and applies finite request/total timeouts and conservative
+transient retries. Imported records are labelled `WikiManual` and retain a
+questline key derived from the canonical seed page, the canonical page ID/key
+and URL, normalized extracted fields, import time, and normalized content hash.
+Re-import is scoped to that questline identity, allowing a separately seeded
+future season to remain stored. Full HTML is not returned to the browser or
+retained in production.
 
 ## Production source
 

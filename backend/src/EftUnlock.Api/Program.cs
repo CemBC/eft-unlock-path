@@ -3,6 +3,7 @@ using EftUnlock.Infrastructure.Upstream;
 using Microsoft.EntityFrameworkCore;
 using EftUnlock.Api;
 using EftUnlock.Infrastructure.Queries;
+using EftUnlock.Infrastructure.SeasonalWiki;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Globalization;
 
@@ -28,6 +29,18 @@ builder.Services.AddOptions<TarkovJsonOptions>()
     .Validate(options => options.IsValid(), "Invalid TarkovJson configuration.")
     .ValidateOnStart();
 builder.Services.AddHttpClient<TarkovJsonClient>();
+builder.Services.AddOptions<SeasonalWikiOptions>().Bind(builder.Configuration.GetSection("SeasonalWiki"))
+    .Validate(x => x.IsValid(), "Invalid SeasonalWiki configuration.").ValidateOnStart();
+builder.Services.AddHttpClient<ISeasonalWikiPageSource, SeasonalWikiClient>()
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        AutomaticDecompression = System.Net.DecompressionMethods.All
+    });
+builder.Services.AddSingleton<SeasonalWikiPageParser>();
+builder.Services.AddScoped<SeasonalWikiCrawler>();
+builder.Services.AddScoped<SeasonalWikiImportService>();
+builder.Services.AddScoped<SeasonalQuestlineFeatureService>();
 builder.Services.AddOptions<EftUnlock.Infrastructure.Sync.SyncOptions>();
 builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSection("Database"))
     .Validate(x => x.IsValid(), "Invalid Database configuration.").ValidateOnStart();
@@ -125,6 +138,7 @@ app.Use(async (context, next) =>
 });
 app.MapOpenApi().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy);
 app.MapAdminEndpoints();
+app.MapSeasonalWikiEndpoints();
 app.MapOperationalEndpoints();
 app.MapItemEndpoints();
 

@@ -28,13 +28,13 @@ Readiness requires database access and local data. Confirm `databaseAvailable=tr
 
 ### Deferred Seasonal questline
 
-The Kord Breach Seasonal questline is intentionally not exposed in the UI. As of 2026-10-01, `https://json.tarkov.dev/pvp-season/tasks` and its English localization do not contain the required Kord Breach task records, stable external task IDs, or prerequisite status relationships. Keep the feature deferred until those authoritative structured records are available; do not substitute Wiki/community data or hard-coded quest relationships.
+The Kord Breach Seasonal questline is intentionally not exposed in the UI. As of 2026-10-01, `https://json.tarkov.dev/pvp-season/tasks` and its English localization do not contain the required Kord Breach task records, stable external task IDs, or prerequisite status relationships. The private Admin Console now has a separately classified `WikiManual` preview and approval workflow; it does not modify TarkovDev records or make a public Kord graph available. The persisted visibility flag defaults to INACTIVE and must remain inactive until preview, explicit import, and separate enablement are approved. Never hard-code quest relationships.
 
 ## Trusted Cloud Run ingress and client identity
 
 Both Cloud Run services use `internal-and-cloud-load-balancing` ingress. Public clients must use the three custom domains through the global external Application Load Balancer and the matching serverless NEG. The generated API and frontend `run.app` URLs return 404 from the public internet. Keep the load balancer, NEGs, and ingress restrictions together; `ingress=all` on the API would invalidate the application's forwarding-header trust assumption, while `ingress=all` on the frontend would create an unintended load-balancer bypass. Do not temporarily open direct `run.app` access for a rollback or diagnostic.
 
-Cloud Run presents an internal connection address to ASP.NET Core, so `RemoteIpAddress` is not an internet client identity here. The rate limiter uses only the rightmost verified client address in `X-Forwarded-For` when the request Host is exactly `api.eftunlockpath.com` and the final address is the API HTTPS forwarding-rule IP `34.117.147.194`. Google appends the client and forwarding-rule addresses in that order; caller-supplied addresses before them are ignored. An unexpected Host or suffix uses a shared untrusted partition. General forwarded-header middleware remains disabled; the application does not adopt forwarded scheme or arbitrary proxy addresses. The exact Host and forwarding-rule IP are configured in `appsettings.Production.json`; update them and retest before changing API domain or forwarding rule. The fixed-window limits remain public reads 120/minute, graph reads 30/minute, and manual admin sync 2/5 minutes per effective identity, with no queue. The authenticated Scheduler endpoint has a separate 6/15-minute limiter.
+Cloud Run presents an internal connection address to ASP.NET Core, so `RemoteIpAddress` is not an internet client identity here. The rate limiter uses only the rightmost verified client address in `X-Forwarded-For` when the request Host is exactly `api.eftunlockpath.com` and the final address is the API HTTPS forwarding-rule IP `34.117.147.194`. Google appends the client and forwarding-rule addresses in that order; caller-supplied addresses before them are ignored. An unexpected Host or suffix uses a shared untrusted partition. General forwarded-header middleware remains disabled; the application does not adopt forwarded scheme or arbitrary proxy addresses. The exact Host and forwarding-rule IP are configured in `appsettings.Production.json`; update them and retest before changing API domain or forwarding rule. The fixed-window limits remain public reads 120/minute, graph reads 30/minute, manual admin sync/preview/settings 2/5 minutes, and approved Wiki import 1/5 minutes per effective identity, with no queue. The authenticated Scheduler endpoint has a separate 6/15-minute limiter.
 
 Safe verification: confirm both service ingress settings with `gcloud.cmd run services describe SERVICE --project=eft-unlock-path --region=europe-west1`; check the frontend and API live/readiness through their custom domains; and confirm both public `run.app` URLs are rejected. For API client identity, send a few harmless GETs from independent external networks and verify a caller-supplied `X-Forwarded-For` prefix cannot select the effective rate-limit identity. Use a short-lived, privacy-minimized application diagnostic only if identity comparison is necessary, then remove it. Do not use fabricated forwarding headers to simulate independent clients. Recheck HSTS, CORS, Host filtering, and unauthenticated admin/Scheduler rejection. Scheduler jobs target the custom domain and use its exact OIDC audience; a valid-token check with an invalid mode can prove authentication without starting sync if the operator may mint a short-lived Scheduler service-account token. Otherwise verify the next normal scheduled result. Never invoke a valid-mode Scheduler request merely as a connectivity check without explicit authorization.
 
@@ -571,8 +571,8 @@ tier while two pool-20 instances can still connect.
 
 ## Manual Admin Console synchronization
 
-Automatic daily synchronization is disabled. The three Cloud Scheduler jobs are
-retained in `DISABLED` state with their original OIDC target, identity, timezone,
+Automatic daily synchronization is paused. The three Cloud Scheduler jobs are
+retained in `PAUSED` state with their original OIDC target, identity, timezone,
 and schedules: `regular` at `0 8 * * *`, `pvp-season` at `6 8 * * *`, and `pve`
 at `12 8 * * *`, all in `Europe/Istanbul`. Do not delete them. The internal
 `POST /api/internal/scheduled-sync?gameMode=...` route and Scheduler OIDC support
@@ -669,6 +669,44 @@ gcloud.cmd scheduler jobs list --location=europe-west1 --project=eft-unlock-path
 The Monitoring **Scheduled Sync Failure** alert detects failed attempts, not a
 silently skipped run or age-based staleness. Re-disable the jobs if validation
 fails; never run them together while diagnosing.
+
+### Manual seasonal Wiki preview, import, and visibility
+
+No Wiki secret or credential is used. Direct Fandom quest-page requests are
+challenge-blocked; the backend uses the host's supported MediaWiki `api.php`
+instead and never attempts a bypass. It allows only exact
+`escapefromtarkov.fandom.com/wiki/...` seed/relation URLs and validates every
+redirect. The crawler is sequential, with a 100-quest limit, 20-second request
+timeout, three-minute total timeout, three-redirect ceiling, 2 MiB response cap,
+and conservative transient retries.
+
+1. Open `/admin` and confirm **Seasonal Questline: INACTIVE**.
+2. Enter one starting quest URL in **Seasonal Quest Import** and select
+   **Preview Questline** once. Preview storage expires after 45 minutes.
+3. Review every displayed quest and the complete From/Type/To edge table. Record
+   warnings and unresolved links. Preview persists no seasonal quest records.
+4. On the first production Kord crawl, **stop here**. Do not select Import and do
+   not enable the feature. Present counts, warnings, unresolved links, and the
+   complete edge table to the human operator.
+5. Only after explicit approval, select **Import Questline**. Import consumes the
+   server-held immutable preview and atomically updates/replaces the matching
+   `WikiManual` questline by its seed-derived questline identity and canonical
+   page key. Other questlines remain stored. Failure rolls back the operation.
+6. Enabling is a second explicit action and is rejected without a successful
+   imported dataset. Disable hides future public UI without deleting data or
+   changing TarkovDev sync or Scheduler behavior.
+
+`GET /api/features` exposes only the public `seasonalQuestline` boolean. This
+release intentionally renders no public Seasonal Questline button or Kord graph,
+even if the flag is changed; leave it inactive until that later feature is
+implemented and reviewed.
+
+The additive `SeasonalWikiImport` migration creates only the seasonal import,
+preview, edge, quest, and feature-flag tables and seeds the flag false. The API
+does not migrate at startup. Before production application, run restore/build/test,
+generate and inspect the exact EF SQL, verify a successful backup, apply through
+the approved Cloud SQL migration path without printing the connection secret,
+and verify migration history. Never apply a down migration as rollback.
 
 ## Backups and monitoring
 

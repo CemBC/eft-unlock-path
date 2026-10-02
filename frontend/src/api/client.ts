@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineFeatureState, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -172,6 +172,25 @@ const isAdminStatusResponse = (value: unknown): value is AdminStatusResponse => 
   && arrayOf(value.modes, isAdminModeStatus) && arrayOf(value.recentRuns, isAdminSyncRun)
 const isAdminSyncResponse = (value: unknown): value is AdminSyncResponse => isRecord(value) && isString(value.syncRunId)
   && isString(value.status) && isGameMode(value.gameMode)
+const isWikiQuest = (value: unknown): value is SeasonalWikiQuestPreview => isRecord(value) && isString(value.canonicalKey)
+  && isString(value.name) && nullable(value.trader, isString) && arrayOf(value.objectives, isString) && arrayOf(value.requirements, isString)
+  && arrayOf(value.rewards, isString) && value.sourceType === 'WikiManual' && isString(value.sourceUrl) && typeof value.pageId === 'number'
+const isWikiEdge = (value: unknown): value is SeasonalWikiEdgePreview => isRecord(value) && isString(value.fromCanonicalKey)
+  && isString(value.fromName) && (value.outcome === 'Normal' || value.outcome === 'Success' || value.outcome === 'Failure')
+  && isString(value.toCanonicalKey) && isString(value.toName)
+const isUnresolved = (value: unknown): value is SeasonalWikiUnresolvedLink => isRecord(value) && isString(value.sourceQuest)
+  && isString(value.url) && isString(value.reason)
+const isWikiPreview = (value: unknown): value is SeasonalWikiPreviewResponse => isRecord(value) && isString(value.previewId)
+  && isString(value.expiresAt) && typeof value.existingImportedQuestline === 'boolean' && isString(value.startUrl)
+  && isString(value.questlineKey)
+  && arrayOf(value.quests, isWikiQuest) && arrayOf(value.edges, isWikiEdge) && arrayOf(value.warnings, isString)
+  && arrayOf(value.unresolvedLinks, isUnresolved) && isRecord(value.crawlStats) && typeof value.crawlStats.pagesFetched === 'number'
+  && typeof value.crawlStats.duplicatePagesSkipped === 'number' && typeof value.crawlStats.durationMilliseconds === 'number'
+  && isString(value.contentHash)
+const isWikiImport = (value: unknown): value is SeasonalWikiImportResponse => isRecord(value) && isString(value.importRunId)
+  && isString(value.status) && typeof value.questCount === 'number' && typeof value.edgeCount === 'number' && isString(value.completedAt)
+const isFeatureState = (value: unknown): value is SeasonalQuestlineFeatureState => isRecord(value) && typeof value.enabled === 'boolean'
+  && typeof value.hasImportedData === 'boolean' && nullable(value.updatedAt, isString)
 const isCsrfResponse = (value: unknown): value is { csrfToken: string } => isRecord(value) && isString(value.csrfToken)
 
 async function adminRequest<T>(path: string, init: RequestInit, validate: (value: unknown) => value is T): Promise<T> {
@@ -207,6 +226,21 @@ export const getAdminStatus = (): Promise<AdminStatusResponse> => adminRequest('
 export const triggerAdminSync = (gameMode: GameMode, csrfToken: string): Promise<AdminSyncResponse> => adminRequest(`/api/admin/sync?${new URLSearchParams({ gameMode })}`, {
   method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'X-CSRF-TOKEN': csrfToken },
 }, isAdminSyncResponse)
+export const previewSeasonalWiki = (startUrl: string, csrfToken: string): Promise<SeasonalWikiPreviewResponse> => adminRequest('/api/admin/seasonal-wiki/preview', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ startUrl }),
+}, isWikiPreview)
+export const importSeasonalWiki = (previewId: string, csrfToken: string): Promise<SeasonalWikiImportResponse> => adminRequest('/api/admin/seasonal-wiki/import', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ previewId }),
+}, isWikiImport)
+export const getSeasonalQuestlineSetting = (): Promise<SeasonalQuestlineFeatureState> => adminRequest('/api/admin/settings/seasonal-questline', {
+  method: 'GET', headers: { Accept: 'application/json, application/problem+json' },
+}, isFeatureState)
+export const setSeasonalQuestlineSetting = (enabled: boolean, csrfToken: string): Promise<SeasonalQuestlineFeatureState> => adminRequest('/api/admin/settings/seasonal-questline', {
+  method: 'PUT', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ enabled }),
+}, isFeatureState)
 export async function logoutAdmin(csrfToken: string): Promise<void> {
   let response: Response
   try {

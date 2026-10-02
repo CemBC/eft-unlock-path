@@ -22,7 +22,8 @@ public sealed class PersistenceModelTests
         string[] tables = ["Items", "Traders", "Tasks", "TaskPrerequisites", "TaskTraderRequirements",
             "TraderOffers", "TraderOfferCosts", "HideoutStations", "ItemPresets", "Crafts", "CraftInputs", "TaskItemRewards",
             "TaskObjectives", "TaskGlobalVariableRequirements", "TaskDialogueRequirements",
-            "TaskDialogueRequirementTraders", "SyncRuns", "SourceSnapshots"];
+            "TaskDialogueRequirementTraders", "SyncRuns", "SourceSnapshots", "FeatureFlags", "SeasonalQuestImportRuns",
+            "SeasonalWikiPreviews", "SeasonalQuests", "SeasonalQuestEdges"];
         Assert.Equal(tables.Order(), db.Model.GetEntityTypes().Select(x => x.GetTableName()).Order());
         Assert.All(db.Model.GetEntityTypes().SelectMany(x => x.GetForeignKeys()), fk =>
             Assert.All(fk.Properties, property => Assert.False(property.IsShadowProperty())));
@@ -143,7 +144,7 @@ public sealed class PersistenceModelTests
     public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Equal(6, db.Database.GetMigrations().Count());
+        Assert.Equal(7, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -164,6 +165,13 @@ public sealed class PersistenceModelTests
         Assert.Contains("WHERE \"SourceType\" = 'MoneySale'", sql);
         Assert.Contains("ON DELETE RESTRICT", sql);
         Assert.Contains("ON DELETE CASCADE", sql);
+        Assert.Contains("CREATE TABLE \"SeasonalQuests\"", sql);
+        Assert.Contains("CREATE TABLE \"SeasonalQuestEdges\"", sql);
+        Assert.Contains("CREATE TABLE \"SeasonalWikiPreviews\"", sql);
+        Assert.Contains("CREATE TABLE \"FeatureFlags\"", sql);
+        Assert.Contains("\"QuestlineKey\" varchar NOT NULL", sql);
+        Assert.Contains("CREATE UNIQUE INDEX \"IX_SeasonalQuests_QuestlineKey_CanonicalKey\"", sql);
+        Assert.Contains("'seasonalQuestline', FALSE", sql);
     }
 
     [Fact]

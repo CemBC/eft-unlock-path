@@ -419,6 +419,36 @@ INDEX(GameMode, Endpoint, Id)
 
 Retention can be limited later.
 
+## Manual seasonal Wiki import
+
+These tables are intentionally separate from `Tasks`, `TaskPrerequisites`, and
+TarkovDev `SourceSnapshots`:
+
+```text
+SeasonalQuestImportRuns(Id, QuestlineKey, StartedAt, CompletedAt, SeedUrl, QuestCount,
+  EdgeCount, WarningCount, Status, SourceType, ContentHash)
+SeasonalQuests(Id, QuestlineKey, CanonicalKey, Name, Trader, ObjectivesJson jsonb,
+  RequirementsJson jsonb, RewardsJson jsonb, SourceType, SourceUrl,
+  SourcePageId, ImportedAt, ImportRunId, UNIQUE(QuestlineKey, CanonicalKey))
+SeasonalQuestEdges(Id, FromQuestId, ToQuestId, Outcome, ImportRunId,
+  UNIQUE(FromQuestId, ToQuestId, Outcome))
+SeasonalWikiPreviews(Id uuid, QuestlineKey, CreatedAt, ExpiresAt, SeedUrl, ContentHash,
+  PayloadJson jsonb)
+FeatureFlags(Name PK, IsEnabled, UpdatedAt)
+```
+
+`CanonicalKey` uses the stable Wiki page ID when supplied by MediaWiki.
+`QuestlineKey` is derived from the canonical seed page identity, so a repeat
+preview/import of the same seed deterministically replaces only that questline
+while independently seeded future seasons remain stored. Edge
+outcome is `Normal`, `Success`, or `Failure`; it is domain data, not a display
+color. Preview rows contain only the normalized representation and expire after
+45 minutes. Import consumes the server-held preview in one transaction, replaces
+the matching questline's Wiki edge set, updates quests by questline/canonical
+key, deletes only that questline's stale quests, and rolls back the whole
+operation on failure. The seeded
+`seasonalQuestline` flag is false and changing it never deletes imported data.
+
 Sync-run hashes and last-success lookups are mode-local. Existing SyncRuns are
 backfilled to `regular` by `MultiGameModeSyncRuns`; principal entity uniqueness
 continues to use `(GameMode, TarkovId)`. Relations use internal IDs resolved from
@@ -454,6 +484,10 @@ erDiagram
     TASKS ||--o{ TASK_DIALOGUE_REQUIREMENTS : has
     TASK_DIALOGUE_REQUIREMENTS ||--o{ TASK_DIALOGUE_REQUIREMENT_TRADERS : references
     TRADERS ||--o{ TASK_DIALOGUE_REQUIREMENT_TRADERS : referenced
+    SEASONAL_QUEST_IMPORT_RUNS ||--o{ SEASONAL_QUESTS : imports
+    SEASONAL_QUEST_IMPORT_RUNS ||--o{ SEASONAL_QUEST_EDGES : imports
+    SEASONAL_QUESTS ||--o{ SEASONAL_QUEST_EDGES : from
+    SEASONAL_QUESTS ||--o{ SEASONAL_QUEST_EDGES : to
 ```
 
 ## Delete/update strategy
