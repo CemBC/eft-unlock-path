@@ -30,7 +30,7 @@ const wikiPreview: SeasonalWikiPreviewResponse = {
   quests: [
     { canonicalKey: 'fandom-page:1', name: 'Quest A', trader: 'Prapor', objectives: ['Do A'], requirements: [], rewards: ['Reward A'], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', pageId: 1 },
     { canonicalKey: 'fandom-page:2', name: 'Quest B', trader: null, objectives: [], requirements: [], rewards: [], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_B', pageId: 2 },
-  ], edges: [{ fromCanonicalKey: 'fandom-page:1', fromName: 'Quest A', outcome: 'Success', toCanonicalKey: 'fandom-page:2', toName: 'Quest B' }],
+  ], edges: [{ fromCanonicalKey: 'fandom-page:1', fromName: 'Quest A', outcome: 'Choice', toCanonicalKey: 'fandom-page:2', toName: 'Quest B' }],
   warnings: ['One field was unresolved'], unresolvedLinks: [], crawlStats: { pagesFetched: 2, duplicatePagesSkipped: 1, durationMilliseconds: 1250 },
 }
 
@@ -131,7 +131,8 @@ describe('admin console', () => {
     fireEvent.change(screen.getByLabelText('Starting quest URL'), { target: { value: wikiPreview.startUrl } })
     fireEvent.click(screen.getByRole('button', { name: 'Preview Questline' }))
     expect((await screen.findAllByText('Quest A')).length).toBeGreaterThan(0)
-    expect(screen.getByText('success')).toBeDefined()
+    expect(screen.getByText('choice')).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: 'Type' })).toBeDefined()
     expect(screen.getByText('One field was unresolved')).toBeDefined()
     expect(screen.getByText('1.3s')).toBeDefined()
     expect(screen.getAllByRole('link', { name: wikiPreview.quests[0].sourceUrl })).toHaveLength(2)

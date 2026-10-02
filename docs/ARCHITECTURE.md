@@ -115,6 +115,14 @@ separate seasonal tables. A database feature flag controls only
 future public visibility and defaults off; import never enables it. The public
 Kord Breach graph remains outside this ingestion/control layer.
 
+Related-quest parsing is label-driven. `Previous` reverses toward the current
+page, ordinary `Leads to`/`Next` links remain normal, and `Other choices` marks
+an alternative choice. Reciprocal choice annotations are reconciled with the
+direction supplied by `Previous`/`Leads to`, so alternatives do not create a
+two-node cycle. Multiple `Previous` links in one Wiki field are preserved as
+alternative incoming source relations; this ingestion layer does not interpret
+them as an AND prerequisite group.
+
 ### 6. Typed generalized acquisition persistence (Redesign Phase 1)
 
 Keep `TraderOffers` for money sales and barters, and add typed craft and task

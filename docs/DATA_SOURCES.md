@@ -31,8 +31,13 @@ challenge during the 2026-10-02 capability check; the supported API returned the
 same page content successfully, so no challenge bypass or browser impersonation
 is used.
 
-The backend follows only Previous, Next/Leads to/Required for, Success, and
-Failure links found in the quest infobox. It is sequential, limited to 100 quest
+The backend follows only Previous, Next/Leads to/Required for, Other choices,
+Success, and Failure links found in the related-quests infobox group. Ordinary
+links are `Normal`; `Other choices` is `Choice`. Reciprocal choice annotations
+are reconciled using the direction supplied by Previous/Leads to. Multiple
+anchors in one Previous field, including those separated by `or`, are preserved
+as separate incoming relations and are not interpreted as an AND requirement.
+The crawler is sequential, limited to 100 quest
 pages, validates every redirect against the exact HTTPS host/API path, caps each
 response at 2 MiB, and applies finite request/total timeouts and conservative
 transient retries. Imported records are labelled `WikiManual` and retain a
@@ -41,6 +46,11 @@ and URL, normalized extracted fields, import time, and normalized content hash.
 Re-import is scoped to that questline identity, allowing a separately seeded
 future season to remain stored. Full HTML is not returned to the browser or
 retained in production.
+
+Preview warnings include unresolved traders, unclassified or malformed
+related-quest fields, missing target pages, and ambiguous choice direction. A
+valid traderless story chapter is retained; the warning is review metadata, not
+an instruction to discard the page.
 
 ## Production source
 

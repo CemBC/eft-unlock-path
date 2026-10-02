@@ -176,7 +176,7 @@ const isWikiQuest = (value: unknown): value is SeasonalWikiQuestPreview => isRec
   && isString(value.name) && nullable(value.trader, isString) && arrayOf(value.objectives, isString) && arrayOf(value.requirements, isString)
   && arrayOf(value.rewards, isString) && value.sourceType === 'WikiManual' && isString(value.sourceUrl) && typeof value.pageId === 'number'
 const isWikiEdge = (value: unknown): value is SeasonalWikiEdgePreview => isRecord(value) && isString(value.fromCanonicalKey)
-  && isString(value.fromName) && (value.outcome === 'Normal' || value.outcome === 'Success' || value.outcome === 'Failure')
+  && isString(value.fromName) && (value.outcome === 'Normal' || value.outcome === 'Choice' || value.outcome === 'Success' || value.outcome === 'Failure')
   && isString(value.toCanonicalKey) && isString(value.toName)
 const isUnresolved = (value: unknown): value is SeasonalWikiUnresolvedLink => isRecord(value) && isString(value.sourceQuest)
   && isString(value.url) && isString(value.reason)

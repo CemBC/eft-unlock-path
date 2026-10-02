@@ -253,7 +253,7 @@ export function AdminPage() {
           {preview.quests.map((quest) => <tr key={quest.canonicalKey}><td>{quest.name}</td><td>{quest.trader ?? 'Unresolved'}</td><td><PreviewValues values={quest.objectives} /></td><td><PreviewValues values={quest.requirements} /></td><td><PreviewValues values={quest.rewards} /></td><td><a href={quest.sourceUrl} target="_blank" rel="noreferrer">{quest.sourceUrl}</a></td></tr>)}
         </tbody></table></div>
         <h3>Relationship review</h3>
-        <div className="admin-table-wrap"><table><thead><tr><th>From</th><th>Outcome</th><th>To</th></tr></thead><tbody>
+        <div className="admin-table-wrap"><table><thead><tr><th>From</th><th>Type</th><th>To</th></tr></thead><tbody>
           {preview.edges.map((edge) => <tr key={`${edge.fromCanonicalKey}:${edge.outcome}:${edge.toCanonicalKey}`}><td>{edge.fromName}</td><td>{edge.outcome.toLowerCase()}</td><td>{edge.toName}</td></tr>)}
         </tbody></table></div>
         {(preview.warnings.length > 0 || preview.unresolvedLinks.length > 0) && <div className="admin-warning-list"><h3>Warnings and unresolved links</h3><ul>

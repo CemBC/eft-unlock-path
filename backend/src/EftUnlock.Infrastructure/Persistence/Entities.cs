@@ -211,7 +211,7 @@ public sealed class SourceSnapshot
 }
 
 public enum SeasonalQuestSourceType { WikiManual }
-public enum SeasonalQuestEdgeOutcome { Normal, Success, Failure }
+public enum SeasonalQuestEdgeOutcome { Normal, Choice, Success, Failure }
 
 public sealed class SeasonalQuestImportRun
 {

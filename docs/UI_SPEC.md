@@ -16,10 +16,15 @@ Do not create many unrelated pages.
 `/admin` retains the existing single-operator login and manual sync controls.
 Its Seasonal Quest Import section accepts exactly one EFT Wiki quest URL,
 displays preview progress, quest counts and compact quest metadata, a complete
-From/Outcome/To edge table, seed/questline identity, crawl duration, full source
+From/Type/To edge table, seed/questline identity, crawl duration, full source
 URLs, expandable objectives/requirements/rewards, warnings/unresolved links,
 and only then an explicit Import Questline action. Preview never imports
 automatically.
+
+Relationship type uses source terminology: ordinary links render `normal` and
+`Other choices` renders `choice`. The Admin preview must not describe a choice
+as failure. Multiple incoming seasonal relations remain reviewable source links;
+the preview does not label them as an AND prerequisite group.
 
 The public footer/navigation does not link to the console. `/admin` remains
 directly routable and fully protected by the existing authentication/session

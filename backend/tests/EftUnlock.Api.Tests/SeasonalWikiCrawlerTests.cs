@@ -74,6 +74,71 @@ public sealed class SeasonalWikiCrawlerTests
     }
 
     [Fact]
+    public void ParserRecognizesOtherChoicesAndEveryPreviousOrTarget()
+    {
+        var final = new SeasonalWikiPageParser().Parse(new(Url("Branch"), Url("Branch"), 1, "Branch",
+            Html(("Leads to", "Merge"), ("Other choices", "Alternative"))));
+
+        Assert.Contains(final.Relations, relation => relation.TargetUrl == Url("Merge") &&
+            relation.Direction == SeasonalWikiRelationDirection.CurrentToNext && relation.Outcome == SeasonalWikiRelationOutcome.Normal);
+        Assert.Contains(final.Relations, relation => relation.TargetUrl == Url("Alternative") &&
+            relation.Direction == SeasonalWikiRelationDirection.CurrentToNext && relation.Outcome == SeasonalWikiRelationOutcome.Choice);
+        Assert.DoesNotContain(final.Relations, relation => relation.Outcome == SeasonalWikiRelationOutcome.Failure);
+
+        var merge = new SeasonalWikiPageParser().Parse(new(Url("Merge"), Url("Merge"), 3, "Merge",
+            PageHtml("Trader", """
+                <td class="va-infobox-content">Previous:<br><a href="/wiki/Branch">Branch</a><br>or<br><a href="/wiki/Alternative">Alternative</a></td>
+                """)));
+        var previous = merge.Relations.Where(relation => relation.Direction == SeasonalWikiRelationDirection.PreviousToCurrent).ToArray();
+        Assert.Equal(2, previous.Length);
+        Assert.Contains(previous, relation => relation.TargetUrl == Url("Branch"));
+        Assert.Contains(previous, relation => relation.TargetUrl == Url("Alternative"));
+    }
+
+    [Fact]
+    public async Task CrawlReconcilesReciprocalChoiceAnnotationsWithDirectionalPreviousAndKeepsOneMergeNode()
+    {
+        var source = new FakeSource(new()
+        {
+            ["Branch"] = (1, Html(("Leads to", "Merge"), ("Other choices", "Alternative"))),
+            ["Alternative"] = (2, Html(("Previous", "Branch"), ("Leads to", "Merge"), ("Other choices", "Branch"))),
+            ["Merge"] = (3, PageHtml("Trader", """
+                <td class="va-infobox-content">Previous:<br><a href="/wiki/Branch">Branch</a><br>or<br><a href="/wiki/Alternative">Alternative</a></td>
+                """))
+        });
+
+        var result = await Crawler(source).CrawlAsync(Url("Branch").AbsoluteUri, CancellationToken.None);
+
+        Assert.Equal(3, result.Quests.Count);
+        Assert.Single(result.Quests, quest => quest.Name == "Merge");
+        Assert.Equal(3, result.Edges.Count);
+        Assert.Contains(result.Edges, edge => edge.FromName == "Branch" && edge.Outcome == "Normal" && edge.ToName == "Merge");
+        Assert.Contains(result.Edges, edge => edge.FromName == "Branch" && edge.Outcome == "Choice" && edge.ToName == "Alternative");
+        Assert.Contains(result.Edges, edge => edge.FromName == "Alternative" && edge.Outcome == "Normal" && edge.ToName == "Merge");
+        Assert.DoesNotContain(result.Edges, edge => edge.Outcome == "Failure");
+    }
+
+    [Fact]
+    public async Task CrawlRetainsLargeTraderlessPageAndWarnsWithoutRejectingIt()
+    {
+        var objectives = Enumerable.Range(1, 37).Select(index => $"Objective {index}");
+        var source = new FakeSource(new()
+        {
+            ["Chapter"] = (1, PageHtml(null,
+                "<td class=\"va-infobox-content\">Leads to:<a href=\"/wiki/Quest\">Quest</a></td>", objectives)),
+            ["Quest"] = (2, Html(("Previous", "Chapter")))
+        });
+
+        var result = await Crawler(source).CrawlAsync(Url("Chapter").AbsoluteUri, CancellationToken.None);
+
+        var chapter = Assert.Single(result.Quests, quest => quest.Name == "Chapter");
+        Assert.Null(chapter.Trader);
+        Assert.Equal(37, chapter.Objectives.Count);
+        Assert.Contains(result.Warnings, warning => warning == "Trader unresolved for Chapter.");
+        Assert.Contains(result.Edges, edge => edge.FromName == "Chapter" && edge.ToName == "Quest");
+    }
+
+    [Fact]
     public async Task MalformedLinkedQuestIsReportedWithoutHidingTheValidSeed()
     {
         var source = new FakeSource(new() { ["A"] = (1, Html(("Leads to", "Broken"))), ["Broken"] = (2, "<p>not a quest</p>") });
@@ -118,10 +183,17 @@ public sealed class SeasonalWikiCrawlerTests
     private static SeasonalWikiCrawler Crawler(ISeasonalWikiPageSource source) => new(source, new SeasonalWikiPageParser(),
         Options.Create(new SeasonalWikiOptions { RequestDelay = TimeSpan.Zero }));
     private static Uri Url(string title) => new($"https://escapefromtarkov.fandom.com/wiki/{title}");
-    private static string Html(params (string Label, string Target)[] relations) => $"""
-        <div id="va-infobox0-content"><div class="va-infobox-cont"><table><tr><td class="va-infobox-label">Given by</td><td class="va-infobox-content">Trader</td></tr></table>
-        <table><tr>{string.Join("", relations.Select(x => $"<td class=\"va-infobox-content\">{x.Label}:<a href=\"/wiki/{x.Target}\">{x.Target}</a></td>"))}</tr></table></div></div>
-        <h2><span id="Objectives">Objectives</span></h2><ul><li>Do the quest</li></ul><h2><span id="Rewards">Rewards</span></h2><ul><li>Reward</li></ul>
+    private static string Html(params (string Label, string Target)[] relations) => PageHtml("Trader",
+        string.Join("", relations.Select(x => $"<td class=\"va-infobox-content\">{x.Label}:<a href=\"/wiki/{x.Target}\">{x.Target}</a></td>")));
+
+    private static string PageHtml(string? trader, string relatedCells, IEnumerable<string>? objectives = null) => $"""
+        <div id="va-infobox0-content"><div class="va-infobox-cont">
+        <table class="va-infobox-group"><tr><th class="va-infobox-header">Quest data</th></tr>
+        {(trader is null ? "" : $"<tr><td class=\"va-infobox-label\">Given by</td><td class=\"va-infobox-content\">{trader}</td></tr>")}</table>
+        <table class="va-infobox-group"><tr><th class="va-infobox-header">Related quests</th></tr><tr>{relatedCells}</tr></table>
+        </div></div>
+        <h2><span id="Objectives">Objectives</span></h2><ul>{string.Join("", (objectives ?? ["Do the quest"]).Select(value => $"<li>{value}</li>"))}</ul>
+        <h2><span id="Rewards">Rewards</span></h2><ul><li>Reward</li></ul>
         """;
 
     private sealed class FakeSource(Dictionary<string, (long Id, string Html)> pages) : ISeasonalWikiPageSource

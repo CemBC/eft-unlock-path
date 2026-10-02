@@ -85,7 +85,8 @@ describe('typed API client', () => {
       previewId: '4aa17103-d86d-4212-85cf-90857a96fbf4', expiresAt: '2026-10-02T12:45:00Z', existingImportedQuestline: false,
       startUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', questlineKey: 'wiki-manual:fandom-page:1',
       quests: [{ canonicalKey: 'fandom-page:1', name: 'Quest A', trader: 'Prapor', objectives: ['Do A'], requirements: [], rewards: ['Reward A'], sourceType: 'WikiManual', sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Quest_A', pageId: 1 }],
-      edges: [], warnings: [], unresolvedLinks: [], crawlStats: { pagesFetched: 1, duplicatePagesSkipped: 0, durationMilliseconds: 250 }, contentHash: 'abc',
+      edges: [{ fromCanonicalKey: 'fandom-page:1', fromName: 'Quest A', outcome: 'Choice', toCanonicalKey: 'fandom-page:2', toName: 'Quest B' }],
+      warnings: [], unresolvedLinks: [], crawlStats: { pagesFetched: 1, duplicatePagesSkipped: 0, durationMilliseconds: 250 }, contentHash: 'abc',
     }
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(ok(preview))

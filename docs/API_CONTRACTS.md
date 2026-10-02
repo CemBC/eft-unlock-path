@@ -619,6 +619,10 @@ invite, password reset, user-list, or account-management API.
   `questlineKey`, normalized quests and edges, warnings, unresolved links,
   fetched/duplicate/duration crawl statistics, counts, and a content hash. It
   writes only the temporary preview record, never seasonal quest data.
+  Edge `outcome` values include `Normal` and `Choice`; `Choice` is the
+  source-backed `Other choices` branch, not a failure. Multiple incoming
+  `Previous` links are returned as separate source relations and do not assert
+  AND semantics.
 - `POST /api/admin/seasonal-wiki/import` accepts `{ "previewId": "..." }`,
   requires the admin session and CSRF token, and is limited to one import per
   five minutes. It consumes the unexpired server-held preview and performs one
@@ -630,6 +634,9 @@ Wiki errors use sanitized codes including `unsupported_wiki_url`,
 `wiki_fetch_failed`, `wiki_access_blocked`, `wiki_page_unrecognized`,
 `wiki_crawl_limit_reached`, `wiki_response_too_large`, `wiki_preview_expired`,
 and `wiki_preview_invalid`. Responses never contain raw HTML or stack traces.
+Warnings report unresolved traders, unclassified/malformed relationship fields,
+missing linked pages, and ambiguous choice direction without rejecting an
+otherwise valid preview.
 
 ### Seasonal Questline feature state
 

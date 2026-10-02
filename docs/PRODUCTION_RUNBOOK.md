@@ -685,6 +685,10 @@ and conservative transient retries.
    **Preview Questline** once. Preview storage expires after 45 minutes.
 3. Review every displayed quest and the complete From/Type/To edge table. Record
    warnings and unresolved links. Preview persists no seasonal quest records.
+   `Other choices` must appear as `choice`, never `failure`. Multiple links under
+   one `Previous` field are alternative incoming source relations, not an AND
+   prerequisite declaration. A traderless story chapter remains valid but should
+   carry an unresolved-trader warning for human review.
 4. On the first production Kord crawl, **stop here**. Do not select Import and do
    not enable the feature. Present counts, warnings, unresolved links, and the
    complete edge table to the human operator.

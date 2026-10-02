@@ -43,7 +43,10 @@ Use reduced HTML fixtures modeled on captured MediaWiki API markup; unit tests
 must never depend on live Wiki availability. Cover exact-host URL policy,
 external/local/private targets, unauthorized redirects, structured field
 parsing, linear/branch/merge/duplicate/cycle/dead-end traversal, outcome
-semantics, malformed linked pages, and the 100-node guard.
+semantics, `Other choices` as Choice (never Failure), multi-anchor Previous/OR
+fields, reciprocal-choice direction reconciliation, one-node convergence,
+traderless large-page retention and warning behavior, malformed linked pages,
+and the 100-node guard.
 
 `SeasonalWikiImportTests` uses the local-only `EFT_SYNC_TEST_POSTGRES` harness to
 apply the real migration and prove that preview does not persist quests, preview

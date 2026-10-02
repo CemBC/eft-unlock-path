@@ -441,8 +441,12 @@ FeatureFlags(Name PK, IsEnabled, UpdatedAt)
 `QuestlineKey` is derived from the canonical seed page identity, so a repeat
 preview/import of the same seed deterministically replaces only that questline
 while independently seeded future seasons remain stored. Edge
-outcome is `Normal`, `Success`, or `Failure`; it is domain data, not a display
-color. Preview rows contain only the normalized representation and expire after
+outcome is `Normal`, `Choice`, `Success`, or `Failure`; it is domain data, not a
+display color. `Choice` represents an alternative questline branch and is never
+rewritten as `Failure`. Multiple incoming seasonal Wiki edges are stored as
+source relations and are not, by themselves, an AND prerequisite group; no
+public seasonal graph consumes them in this release. Preview rows contain only
+the normalized representation and expire after
 45 minutes. Import consumes the server-held preview in one transaction, replaces
 the matching questline's Wiki edge set, updates quests by questline/canonical
 key, deletes only that questline's stale quests, and rolls back the whole
