@@ -42,7 +42,7 @@ export type SeasonalQuestlineQuest = {
   sourceUrl: string
   position: SeasonalQuestlinePosition | null
 }
-export type SeasonalQuestlineEdge = { fromQuestId: string; toQuestId: string; type: 'normal' | 'choice' | 'failure' }
+export type SeasonalQuestlineEdge = { fromQuestId: string; toQuestId: string; type: 'normal' | 'choice' | 'success' | 'failure' }
 export type SeasonalQuestlineResponse = {
   questlineId: string
   name: string

@@ -20,7 +20,7 @@ function AdminQuestNode({ data, selected }: NodeProps<EditorNode>) {
 
 const nodeTypes: NodeTypes = { seasonalQuest: AdminQuestNode }
 const edgeTypes: EdgeTypes = { seasonalSelf: SeasonalSelfEdge }
-const relationshipTypes = ['normal', 'choice', 'failure'] as const
+const relationshipTypes = ['normal', 'choice', 'success', 'failure'] as const
 
 export function AdminSeasonalGraphEditor({ editor, busy, onSaveEdges, onResetEdges, onSaveLayout, onResetLayout,
   onSaveTrader, onResetTrader }: {

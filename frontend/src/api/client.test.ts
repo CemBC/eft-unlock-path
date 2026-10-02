@@ -28,7 +28,10 @@ describe('public seasonal questline API', () => {
         { id: 'final', name: 'Final Stretch', trader: { id: 'fence', name: 'Fence', imageUrl: 'fence.webp' }, objectives: ['Objective'], requirements: [], rewards: [{ text: 'Reward', item: null }], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch', position: { x: 1, y: 2 } },
         { id: 'consequences', name: 'Consequences of Our Decisions', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions', position: null },
       ],
-      edges: [{ fromQuestId: 'final', toQuestId: 'consequences', type: 'choice' }],
+      edges: [
+        { fromQuestId: 'final', toQuestId: 'consequences', type: 'choice' },
+        { fromQuestId: 'consequences', toQuestId: 'final', type: 'success' },
+      ],
     }
     const fetchMock = vi.fn().mockResolvedValueOnce(ok({ seasonalQuestline: true })).mockResolvedValueOnce(ok(questline))
     vi.stubGlobal('fetch', fetchMock)
@@ -40,7 +43,7 @@ describe('public seasonal questline API', () => {
   it('rejects malformed feature and unsupported seasonal edge responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ seasonalQuestline: 'yes' })))
     await expect(getPublicFeatures()).rejects.toMatchObject({ code: 'invalid_response' })
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ questlineId: 'key', name: 'Seasonal Questline', source: 'WikiManual', quests: [], edges: [{ fromQuestId: 'a', toQuestId: 'b', type: 'success' }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ questlineId: 'key', name: 'Seasonal Questline', source: 'WikiManual', quests: [], edges: [{ fromQuestId: 'a', toQuestId: 'b', type: 'alternate' }] })))
     await expect(getSeasonalQuestline()).rejects.toMatchObject({ code: 'invalid_response' })
   })
 })

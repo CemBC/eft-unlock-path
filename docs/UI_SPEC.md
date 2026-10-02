@@ -67,7 +67,7 @@ high-contrast.
 
 The authenticated `/admin` console includes a Seasonal Questline Editor for the
 current imported graph. It displays source versus manual relationships, stages
-edge and drag changes until explicit save, supports Normal/Choice/Failure types,
+edge and drag changes until explicit save, supports Normal/Choice/Success/Failure types,
 multiple incoming/outgoing relations and self-edges, and can reset relationships
 or layout to imported/automatic state. An unresolved imported trader may be
 mapped to an existing trader or reset. Public visibility remains controlled only

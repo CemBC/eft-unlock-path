@@ -394,7 +394,7 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Kind", "\"Kind\" IN ('HideSource', 'AddManual')");
 
-                            t.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Failure')");
+                            t.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Success', 'Failure')");
                         });
                 });
 

@@ -114,8 +114,10 @@ seasonal questlines. Approval imports that immutable preview atomically into
 separate seasonal tables. A database feature flag controls public visibility and
 defaults off; import never enables it. When enabled, a public read service selects
 the most recently completed successful `WikiManual` questline deterministically
-and returns only normalized graph/detail fields from PostgreSQL. Public requests
-never contact the Wiki.
+as the single current dataset and returns only normalized graph/detail fields from
+PostgreSQL. Older keyed rows may remain as harmless storage history, but they are
+not selectable, editable, or publicly browsable. No active-questline key or
+historical selector is part of the product. Public requests never contact the Wiki.
 
 Related-quest parsing is label-driven. `Previous` reverses toward the current
 page, ordinary `Leads to`/`Next` links remain normal, and `Other choices` marks
@@ -129,7 +131,9 @@ The frontend fetches the safe public feature state once at bootstrap. The
 Seasonal Questline entry is conditioned only on that flag and is deliberately
 independent of the item-data game mode. Its React Flow view uses the same wheel,
 selection, and right-side detail interaction as acquisition graphs. `Choice`
-edges have a labelled amber treatment; normal edges retain the base styling.
+edges have a labelled amber treatment, `Success` uses a labelled muted-green
+treatment, and `Failure` remains explicitly labelled; normal edges retain the
+base styling.
 
 The imported Wiki graph remains immutable source evidence. Authenticated admin
 corrections are stored in separate edge, node, and layout override tables. A

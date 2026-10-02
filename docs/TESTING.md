@@ -64,9 +64,9 @@ exhausting it does not consume the separate manual-sync/admin-write bucket.
 
 Public seasonal coverage verifies flag-off 404 behavior, deterministic selection
 of the latest successful WikiManual questline, normalized quest/edge projection,
-choice preservation, one-node convergence, nullable trader handling, and absence
-of import metadata. Frontend tests verify flag-only visibility under all three
-game modes, DB-backed loading/error behavior, labelled choice edges, node-detail
+choice/success preservation, one-node convergence, nullable trader handling, and
+absence of import metadata. Frontend tests verify flag-only visibility under all three
+game modes, DB-backed loading/error behavior, labelled choice/success edges, node-detail
 selection, exact Wiki/source warning copy, and unchanged wheel interaction.
 
 Seasonal editor integration coverage verifies that source edges remain intact

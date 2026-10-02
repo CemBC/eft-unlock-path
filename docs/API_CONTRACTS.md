@@ -620,16 +620,17 @@ invite, password reset, user-list, or account-management API.
   `questlineKey`, normalized quests and edges, warnings, unresolved links,
   fetched/duplicate/duration crawl statistics, counts, and a content hash. It
   writes only the temporary preview record, never seasonal quest data.
-  Edge `outcome` values include `Normal` and `Choice`; `Choice` is the
-  source-backed `Other choices` branch, not a failure. Multiple incoming
+  Edge `outcome` values are `Normal`, `Choice`, `Success`, or `Failure`; `Choice`
+  is the source-backed `Other choices` branch, not a failure. Multiple incoming
   `Previous` links are returned as separate source relations and do not assert
   AND semantics.
 - `POST /api/admin/seasonal-wiki/import` accepts `{ "previewId": "..." }`,
   requires the admin session and CSRF token and uses the same dedicated
   seasonal admin limit. It consumes the unexpired server-held preview and performs one
   atomic update/replace transaction scoped to the preview's questline identity.
-  Other imported questlines remain stored. It does not crawl again or enable a
-  public feature.
+  Previously keyed rows may remain stored, but the new successful import becomes
+  the single current seasonal dataset; no historical selector is exposed. It does
+  not crawl again or enable a public feature.
 
 Wiki errors use sanitized codes including `unsupported_wiki_url`,
 `wiki_fetch_failed`, `wiki_access_blocked`, `wiki_page_unrecognized`,
@@ -661,7 +662,7 @@ and a seasonal-specific safe message.
   effective quests (`id`, name, nullable resolved trader and image, objectives,
   requirements, rewards with optional safely matched item name/short name/image, source URL,
   and optional saved position), and directed effective edges with lowercase
-  `normal`, `choice`, or `failure` type. It exposes no preview, import-run, hash,
+  `normal`, `choice`, `success`, or `failure` type. It exposes no preview, import-run, hash,
   warning-count, feature-control, override provenance, or session data.
 
 The database default is inactive. The public entry is rendered only when this
@@ -676,8 +677,9 @@ and the existing trader choices used for safe mapping.
 
 - `GET /api/admin/seasonal-questline/editor` returns the editor model.
 - `PUT /api/admin/seasonal-questline/editor/edges` accepts the desired effective
-  edge set. Source differences are persisted as hide/add overrides; source rows
-  are not updated or deleted.
+  edge set with `normal`, `choice`, `success`, or `failure` relationships. Source
+  differences are persisted as hide/add overrides; source rows are not updated or
+  deleted.
 - `POST /api/admin/seasonal-questline/editor/edges/reset` removes edge overrides.
 - `PUT /api/admin/seasonal-questline/editor/layout` stores explicit quest X/Y
   positions; `POST /api/admin/seasonal-questline/editor/layout/reset` removes

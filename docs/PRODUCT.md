@@ -59,7 +59,9 @@ An explicitly enabled Seasonal Questline view may show a manually reviewed and
 imported `WikiManual` quest graph. It is separate from item acquisition and from
 the PvP, Seasonal PvP, and PvE data-mode selector. Public visibility is controlled
 only by the persisted `seasonalQuestline` feature flag; importing data never
-enables it.
+enables it. The product exposes one current seasonal dataset: imported Wiki source
+plus reversible admin overrides. It does not provide historical-season browsing,
+an active-key selector, or multiple public seasonal questlines.
 
 ## Product success criterion
 

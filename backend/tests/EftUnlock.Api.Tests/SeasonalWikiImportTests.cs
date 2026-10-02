@@ -37,7 +37,7 @@ public sealed class SeasonalWikiImportTests
             var currentRun = new SeasonalQuestImportRun
             {
                 QuestlineKey = "wiki-manual:fandom-page:45602", StartedAt = importedAt.AddSeconds(-1), CompletedAt = importedAt,
-                SeedUrl = Url("Tour"), QuestCount = 4, EdgeCount = 4, WarningCount = 1, Status = "Succeeded",
+                SeedUrl = Url("Tour"), QuestCount = 4, EdgeCount = 5, WarningCount = 1, Status = "Succeeded",
                 SourceType = SeasonalQuestSourceType.WikiManual, ContentHash = new string('b', 64)
             };
             db.AddRange(olderRun, currentRun);
@@ -62,7 +62,8 @@ public sealed class SeasonalWikiImportTests
                 new() { FromQuestId = tour.Id, ToQuestId = final.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id },
                 new() { FromQuestId = final.Id, ToQuestId = consequences.Id, Outcome = SeasonalQuestEdgeOutcome.Choice, ImportRunId = currentRun.Id },
                 new() { FromQuestId = final.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id },
-                new() { FromQuestId = consequences.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id });
+                new() { FromQuestId = consequences.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id },
+                new() { FromQuestId = desperate.Id, ToQuestId = tour.Id, Outcome = SeasonalQuestEdgeOutcome.Success, ImportRunId = currentRun.Id });
             await db.SaveChangesAsync();
         }
 
@@ -83,7 +84,7 @@ public sealed class SeasonalWikiImportTests
         Assert.Equal("Kord Breach", response.Name);
         Assert.Equal("WikiManual", response.Source);
         Assert.Equal(4, response.Quests.Count);
-        Assert.Equal(4, response.Edges.Count);
+        Assert.Equal(5, response.Edges.Count);
         Assert.DoesNotContain(response.Quests, x => x.Name == "Older seasonal quest");
         Assert.Single(response.Quests, x => x.Name == "Desperate Assault");
         Assert.Null(Assert.Single(response.Quests, x => x.Name == "Tour").Trader);
@@ -95,6 +96,7 @@ public sealed class SeasonalWikiImportTests
         Assert.Equal("https://assets.example/case.webp", matchedReward.IconUrl);
         Assert.Null(Assert.Single(finalQuest.Rewards, x => x.Text == "Experience").Item);
         Assert.Equal("choice", Assert.Single(response.Edges, x => x.FromQuestId == "fandom-page:2" && x.ToQuestId == "fandom-page:3").Type);
+        Assert.Equal("success", Assert.Single(response.Edges, x => x.FromQuestId == "fandom-page:4" && x.ToQuestId == "fandom-page:1").Type);
         Assert.Equal(3, response.Edges.Count(x => x.Type == "normal"));
         var json = JsonNode.Parse(await http.GetStringAsync("/api/seasonal-questline"))!;
         Assert.Null(json["importRunId"]);
@@ -107,7 +109,7 @@ public sealed class SeasonalWikiImportTests
         {
             Assert.False((await new SeasonalQuestlineFeatureService(db, TimeProvider.System).SetAsync(false, CancellationToken.None)).Enabled);
             Assert.Equal(5, await db.SeasonalQuests.CountAsync());
-            Assert.Equal(4, await db.SeasonalQuestEdges.CountAsync());
+            Assert.Equal(5, await db.SeasonalQuestEdges.CountAsync());
         }
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/seasonal-questline")).StatusCode);
     }
@@ -150,10 +152,11 @@ public sealed class SeasonalWikiImportTests
             editor = await service.SaveEdgesAsync([
                 new("tour", "tour", "failure"),
                 new("tour", "desperate", "choice"),
-                new("final", "desperate", "choice")
+                new("final", "desperate", "success")
             ], CancellationToken.None);
             Assert.Contains(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "tour" && x.Type == "failure" && x.Origin == "manual");
             Assert.Contains(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "desperate" && x.Type == "choice");
+            Assert.Contains(editor.EffectiveEdges, x => x.FromQuestId == "final" && x.ToQuestId == "desperate" && x.Type == "success");
             Assert.DoesNotContain(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "final");
             Assert.Equal(2, await db.SeasonalQuestEdges.CountAsync());
             Assert.Equal(5, await db.SeasonalQuestEdgeOverrides.CountAsync());

@@ -32,7 +32,7 @@ public sealed class SeasonalQuestlineQueryService(UnlockDbContext db, TimeProvid
     private static readonly Regex RewardQuantity = new(
         @"^\s*\d[\d.,]*\s*[x×]\s*", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly SeasonalQuestEdgeOutcome[] EditableOutcomes =
-        [SeasonalQuestEdgeOutcome.Normal, SeasonalQuestEdgeOutcome.Choice, SeasonalQuestEdgeOutcome.Failure];
+        [SeasonalQuestEdgeOutcome.Normal, SeasonalQuestEdgeOutcome.Choice, SeasonalQuestEdgeOutcome.Success, SeasonalQuestEdgeOutcome.Failure];
 
     public async Task<PublicSeasonalQuestline?> GetActiveAsync(CancellationToken cancellationToken)
     {
@@ -72,7 +72,7 @@ public sealed class SeasonalQuestlineQueryService(UnlockDbContext db, TimeProvid
                 if (!byCanonical.TryGetValue(edit.FromQuestId, out var from) || !byCanonical.TryGetValue(edit.ToQuestId, out var to))
                     throw Invalid("seasonal_editor_quest_invalid", "A relationship references a quest outside the current seasonal questline");
                 if (!Enum.TryParse<SeasonalQuestEdgeOutcome>(edit.Type, true, out var outcome) || !EditableOutcomes.Contains(outcome))
-                    throw Invalid("seasonal_editor_edge_type_invalid", "Relationship type must be Normal, Choice, or Failure");
+                    throw Invalid("seasonal_editor_edge_type_invalid", "Relationship type must be Normal, Choice, Success, or Failure");
                 desired.Add(new EdgeKey(from.Id, to.Id, outcome));
             }
             var questIds = quests.Select(x => x.Id).ToArray();

@@ -447,7 +447,9 @@ FeatureFlags(Name PK, IsEnabled, UpdatedAt)
 `CanonicalKey` uses the stable Wiki page ID when supplied by MediaWiki.
 `QuestlineKey` is derived from the canonical seed page identity, so a repeat
 preview/import of the same seed deterministically replaces only that questline
-while independently seeded future seasons remain stored. Edge
+while an independently seeded successful import becomes the single current
+seasonal dataset. Previously keyed rows may remain in storage as an implementation
+detail, but no public/admin selector exposes historical seasons. Edge
 outcome is `Normal`, `Choice`, `Success`, or `Failure`; it is domain data, not a
 display color. `Choice` represents an alternative questline branch and is never
 rewritten as `Failure`. Multiple incoming seasonal Wiki edges are stored as
@@ -461,17 +463,22 @@ operation on failure. The seeded
 `seasonalQuestline` flag is false and changing it never deletes imported data.
 When the flag is active, the public query deterministically selects the most
 recently completed successful `WikiManual` import run's questline key. It never
-merges independently imported questlines.
+merges independently imported questlines and there is no separately persisted
+active-questline key.
 
 Migration `20261002141529_SeasonalQuestGraphOverrides` adds only the three
 override tables above. Imported `SeasonalQuests` and `SeasonalQuestEdges` remain
 the source graph. `SeasonalQuestEdgeOverrides.Kind` is constrained to
 `HideSource` or `AddManual`, and its outcome is constrained to `Normal`,
-`Choice`, or `Failure`. Foreign keys reference existing seasonal quests and
+`Choice`, `Success`, or `Failure`. Foreign keys reference existing seasonal quests and
 cascade only when those seasonal quest rows are removed. The effective graph
 applies hide/add edge overrides, optional saved coordinates, and optional trader
 mappings at read time. Resetting editor state deletes override rows only; it does
 not modify imported Wiki rows or the feature flag.
+
+Migration `20261002221736_SeasonalSuccessEdgeOverride` only widens the existing
+edge-override outcome check constraint to admit `Success`. It does not rewrite,
+remove, or replace imported seasonal quest data or regular task/item data.
 
 Sync-run hashes and last-success lookups are mode-local. Existing SyncRuns are
 backfilled to `regular` by `MultiGameModeSyncRuns`; principal entity uniqueness

@@ -47,6 +47,14 @@ describe('toSeasonalFlowGraph', () => {
     expect(failure.style).toMatchObject({ stroke: '#a96872' })
   })
 
+  it('renders success as a labelled muted-green semantic edge', () => {
+    const succeeded = { ...response, edges: [...response.edges, { fromQuestId: 'desperate', toQuestId: 'final', type: 'success' as const }] }
+    const success = toSeasonalFlowGraph(succeeded).edges.find((edge) => edge.data?.type === 'success')!
+    expect(success.label).toBe('SUCCESS')
+    expect(success.style).toMatchObject({ stroke: '#5f9f86' })
+    expect(success.markerEnd).toMatchObject({ color: '#5f9f86' })
+  })
+
   it('puts an alternate branch on a separate lane and honors a saved admin position', () => {
     const flow = toSeasonalFlowGraph(response)
     const final = flow.nodes.find((node) => node.id === 'final')!
