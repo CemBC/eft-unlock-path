@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EftUnlock.Infrastructure.SeasonalWiki;
 
 public sealed record PublicSeasonalTrader(string Id, string Name, string? ImageUrl);
-public sealed record PublicSeasonalItem(string Id, string TarkovId, string Name, string? IconUrl);
+public sealed record PublicSeasonalItem(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl);
 public sealed record PublicSeasonalReward(string Text, PublicSeasonalItem? Item);
 public sealed record PublicSeasonalPosition(double X, double Y);
 public sealed record PublicSeasonalQuest(string Id, string Name, PublicSeasonalTrader? Trader,
@@ -202,7 +202,7 @@ public sealed class SeasonalQuestlineQueryService(UnlockDbContext db, TimeProvid
             matchedItems = await db.Items.AsNoTracking().Where(x => x.GameMode == GameModes.Regular &&
                     (lower.Contains(x.Name.ToLower()) || compact.Contains(x.Name.ToLower().Replace(" ", ""))))
                 .OrderBy(x => x.Name).ThenBy(x => x.TarkovId)
-                .Select(x => new PublicSeasonalItem(x.Id.ToString(), x.TarkovId, x.Name, x.IconUrl)).ToListAsync(cancellationToken);
+                .Select(x => new PublicSeasonalItem(x.Id.ToString(), x.TarkovId, x.Name, x.ShortName, x.IconUrl)).ToListAsync(cancellationToken);
         var itemsByName = matchedItems.GroupBy(x => NormalizeName(x.Name), StringComparer.Ordinal)
             .Where(x => x.Count() == 1).ToDictionary(x => x.Key, x => x.Single(), StringComparer.Ordinal);
         PublicSeasonalTrader? Trader(StoredQuest quest)

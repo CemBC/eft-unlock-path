@@ -45,7 +45,7 @@ public sealed class SeasonalWikiImportTests
             db.Traders.AddRange(
                 new Trader { TarkovId = "fence", GameMode = GameModes.Regular, Name = "Fence", ImageUrl = "https://assets.example/fence.webp" },
                 new Trader { TarkovId = "mechanic", GameMode = GameModes.Regular, Name = "Mechanic", ImageUrl = "https://assets.example/mechanic.webp" });
-            db.Items.Add(new Item { TarkovId = "thicc-weapon-case", GameMode = GameModes.Regular, Name = "THICC Weapon case", IconUrl = "https://assets.example/case.webp", UpdatedAt = importedAt });
+            db.Items.Add(new Item { TarkovId = "thicc-weapon-case", GameMode = GameModes.Regular, Name = "THICC Weapon case", ShortName = "THICC WC", IconUrl = "https://assets.example/case.webp", UpdatedAt = importedAt });
             db.SeasonalQuests.Add(new SeasonalQuest
             {
                 QuestlineKey = olderRun.QuestlineKey, CanonicalKey = "older:1", Name = "Older seasonal quest", Trader = "Prapor",
@@ -90,7 +90,9 @@ public sealed class SeasonalWikiImportTests
         var finalQuest = Assert.Single(response.Quests, x => x.Name == "Final Stretch");
         Assert.Equal("Fence", finalQuest.Trader!.Name);
         Assert.Equal("https://assets.example/fence.webp", finalQuest.Trader.ImageUrl);
-        Assert.Equal("https://assets.example/case.webp", Assert.Single(finalQuest.Rewards, x => x.Item is not null).Item!.IconUrl);
+        var matchedReward = Assert.Single(finalQuest.Rewards, x => x.Item is not null).Item!;
+        Assert.Equal("THICC WC", matchedReward.ShortName);
+        Assert.Equal("https://assets.example/case.webp", matchedReward.IconUrl);
         Assert.Null(Assert.Single(finalQuest.Rewards, x => x.Text == "Experience").Item);
         Assert.Equal("choice", Assert.Single(response.Edges, x => x.FromQuestId == "fandom-page:2" && x.ToQuestId == "fandom-page:3").Type);
         Assert.Equal(3, response.Edges.Count(x => x.Type == "normal"));
