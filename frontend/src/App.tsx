@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApiClientError, getAcquisitionMethods, getAcquisitionPath, getModeAvailability, resolveItem } from './api/client'
+import { ApiClientError, getAcquisitionMethods, getAcquisitionPath, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem } from './api/client'
 import { errorMessage } from './api/errorMessage'
-import type { AcquisitionMethod, AcquisitionPathResponse, GameMode, ItemSearchEntry } from './api/types'
+import type { AcquisitionMethod, AcquisitionPathResponse, GameMode, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
 import { AcquisitionGraph } from './components/AcquisitionGraph'
 import { AcquisitionMethodDetails, AcquisitionMethodSelector } from './components/AcquisitionMethodSelector'
 import { DataInfoDialog } from './components/DataInfoDialog'
 import { ItemSearch } from './components/ItemSearch'
 import { ReportIssueDialog } from './components/ReportIssueDialog'
 import { ValueVariabilityDialog } from './components/ValueVariabilityDialog'
+import { SeasonalQuestlineGraph } from './components/SeasonalQuestlineGraph'
 import { AdminPage } from './AdminPage'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
@@ -17,6 +18,12 @@ function RequestError({ error, action, actionLabel }: { error: ApiClientError; a
 }
 
 function PublicApp() {
+  const [publicView, setPublicView] = useState<'items' | 'seasonal'>('items')
+  const [seasonalQuestlineEnabled, setSeasonalQuestlineEnabled] = useState(false)
+  const [seasonalQuestline, setSeasonalQuestline] = useState<SeasonalQuestlineResponse | null>(null)
+  const [seasonalLoading, setSeasonalLoading] = useState(false)
+  const [seasonalError, setSeasonalError] = useState<ApiClientError | null>(null)
+  const [seasonalRetry, setSeasonalRetry] = useState(0)
   const [gameMode, setGameMode] = useState<GameMode>('regular')
   const [modeAvailability, setModeAvailability] = useState<Record<GameMode, boolean | null>>({ regular: null, 'pvp-season': null, pve: null })
   const [item, setItem] = useState<ItemSearchEntry | null>(null)
@@ -38,6 +45,26 @@ function PublicApp() {
   const closeDataInfo = useCallback(() => setDataInfoOpen(false), [])
   const closeValueVariability = useCallback(() => setValueVariabilityOpen(false), [])
   const closeReportIssue = useCallback(() => setReportIssueOpen(false), [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void getPublicFeatures(controller.signal).then((features) => {
+      if (!controller.signal.aborted) setSeasonalQuestlineEnabled(features.seasonalQuestline)
+    }).catch(() => { /* feature discovery fails closed */ })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    if (publicView !== 'seasonal' || !seasonalQuestlineEnabled) return
+    const controller = new AbortController()
+    setSeasonalLoading(true); setSeasonalError(null)
+    void getSeasonalQuestline(controller.signal).then((response) => {
+      if (!controller.signal.aborted) setSeasonalQuestline(response)
+    }).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setSeasonalError(reason instanceof ApiClientError ? reason : requestError('Seasonal questline is temporarily unavailable'))
+    }).finally(() => { if (!controller.signal.aborted) setSeasonalLoading(false) })
+    return () => controller.abort()
+  }, [publicView, seasonalQuestlineEnabled, seasonalRetry])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -115,7 +142,16 @@ function PublicApp() {
 
   return <main className="app-shell">
     <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button><button type="button" className="data-info-button report-issue-button" onClick={() => setReportIssueOpen(true)} aria-label="Report an issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 0 1 6 0v1a4 4 0 0 1 2 3v4a5 5 0 0 1-10 0v-4a4 4 0 0 1 2-3V8Z"/><path d="M3 10h4m10 0h4M3 17h4m10 0h4M9 4 7 2m8 2 2-2M9 13h6"/></svg></button></div></div><ItemSearch key={gameMode} gameMode={gameMode} onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode">{modeOptions.map(([value, label]) => { const available = modeAvailability[value]; return <button key={value} type="button" aria-pressed={gameMode === value} className={gameMode === value ? 'active-mode' : ''} disabled={available !== true} title={available === null ? `${label} availability is being checked` : available ? undefined : `${label} data is unavailable`} onClick={() => selectGameMode(value)}>{label}{available === false ? ' unavailable' : ''}</button> })}</div></header>
-    <section className="canvas-shell" aria-label="Acquisition path workspace" aria-busy={methodsLoading || graphLoading || pendingModeItem !== null}>
+    {seasonalQuestlineEnabled && <nav className="view-control" aria-label="Public view">
+      <button type="button" aria-pressed={publicView === 'items'} className={publicView === 'items' ? 'active-view' : ''} onClick={() => setPublicView('items')}>Item acquisition</button>
+      <button type="button" aria-pressed={publicView === 'seasonal'} className={publicView === 'seasonal' ? 'active-view' : ''} onClick={() => setPublicView('seasonal')}>Seasonal Questline</button>
+    </nav>}
+    <section className="canvas-shell" aria-label={publicView === 'seasonal' ? 'Seasonal Questline workspace' : 'Acquisition path workspace'} aria-busy={publicView === 'seasonal' ? seasonalLoading : methodsLoading || graphLoading || pendingModeItem !== null}>
+      {publicView === 'seasonal' ? <>
+        {seasonalLoading && !seasonalQuestline && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading Seasonal Questline…</div>}
+        {seasonalError && <div className="centered-state"><div className="inline-state error-state" role="alert"><p>Seasonal questline is temporarily unavailable.</p><button type="button" className="secondary-button" onClick={() => setSeasonalRetry((value) => value + 1)}>Retry Seasonal Questline</button></div></div>}
+        {seasonalQuestline && !seasonalError && <SeasonalQuestlineGraph result={seasonalQuestline} />}
+      </> : <>
       {pendingModeItem && <div className="centered-state" role="status"><p>Loading {pendingModeItem.name} for the selected modeâ€¦</p></div>}
       {!pendingModeItem && unavailableItemName && <div className="centered-state" role="status"><h2>{unavailableItemName}</h2><p>This item is not available in the selected mode.</p></div>}
       {!item && !pendingModeItem && !unavailableItemName && <div className="entrance-state" role="status"><p>Select an item above to map its acquisition paths.</p></div>}
@@ -133,6 +169,7 @@ function PublicApp() {
         {graphLoading && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading acquisition path…</div>}
         {graphError && <RequestError error={graphError} action={graphError.code === 'acquisition_method_not_found' ? reloadMethods : () => setGraphRetry((value) => value + 1)} actionLabel={graphError.code === 'acquisition_method_not_found' ? 'Reload acquisition methods' : 'Retry acquisition path'} />}
         {path && selectedMethodId && !graphError && <AcquisitionGraph result={path} />}
+      </>}
       </>}
     </section>
     <footer className="public-footer"><span>EFT Unlock Path</span></footer>

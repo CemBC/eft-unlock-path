@@ -1,17 +1,18 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry } from './api/types'
-import { getAcquisitionMethods, getAcquisitionPath, getModeAvailability, resolveItem, searchItems } from './api/client'
+import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
+import { getAcquisitionMethods, getAcquisitionPath, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem, searchItems } from './api/client'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
-  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn(), getModeAvailability: vi.fn(), resolveItem: vi.fn() }
+  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn(), getModeAvailability: vi.fn(), getPublicFeatures: vi.fn(), getSeasonalQuestline: vi.fn(), resolveItem: vi.fn() }
 })
 vi.mock('./components/AcquisitionGraph', () => ({ AcquisitionGraph: ({ result }: { result: AcquisitionPathResponse }) => <div data-testid="acquisition-graph" data-method-id={result.acquisitionMethod.id}>Graph rendered</div> }))
+vi.mock('./components/SeasonalQuestlineGraph', () => ({ SeasonalQuestlineGraph: ({ result }: { result: SeasonalQuestlineResponse }) => <div data-testid="seasonal-graph">{result.quests.length} seasonal quests</div> }))
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
-beforeEach(() => { vi.useFakeTimers(); vi.mocked(getModeAvailability).mockResolvedValue(true) })
+beforeEach(() => { vi.useFakeTimers(); vi.mocked(getModeAvailability).mockResolvedValue(true); vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: false }) })
 
 const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: '.300 Blackout AP', shortName: 'AP', iconUrl: null, acquisitionMethodCount: 2, questPathCount: 1, questGatedUnlockCount: 0 }
 const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'Trader-only item', shortName: null, iconUrl: null, acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
@@ -26,11 +27,49 @@ const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
   nodes: [{ nodeType: 'Item', id: `item:${itemA.id}`, dependencyDepth: method.hasQuestPath ? 2 : 1, item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: null } }], edges: [],
   metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 },
 })
+const seasonal: SeasonalQuestlineResponse = {
+  questlineId: 'wiki-manual:fandom-page:45602', name: 'Seasonal Questline', source: 'WikiManual',
+  quests: [{ id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour' }],
+  edges: [],
+}
 const flushSearch = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(251) }) }
 const search = async (term: string) => { fireEvent.change(screen.getByRole('searchbox', { name: 'Item name' }), { target: { value: term } }); await flushSearch() }
 const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 16; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
+  it('hides the Seasonal Questline entry when the persisted public feature state is false', async () => {
+    render(<App />)
+    await act(async () => { await Promise.resolve() })
+    expect(screen.queryByRole('button', { name: 'Seasonal Questline' })).toBeNull()
+    expect(getSeasonalQuestline).not.toHaveBeenCalled()
+  })
+
+  it.each([['regular', 'PvP'], ['pvp-season', 'Seasonal PvP'], ['pve', 'PvE']] as const)(
+    'shows and loads Seasonal Questline independently while %s is selected', async (_, modeLabel) => {
+      vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: true })
+      vi.mocked(getSeasonalQuestline).mockResolvedValue(seasonal)
+      render(<App />)
+      await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() })
+      const mode = screen.getByRole('button', { name: modeLabel })
+      if (mode.getAttribute('aria-pressed') !== 'true') await settle(mode)
+      expect(mode.getAttribute('aria-pressed')).toBe('true')
+      const seasonalButton = screen.getByRole('button', { name: 'Seasonal Questline' })
+      await settle(seasonalButton)
+      expect(screen.getByTestId('seasonal-graph').textContent).toBe('1 seasonal quests')
+      expect(screen.getByRole('button', { name: 'Seasonal Questline' })).toBeDefined()
+      expect(getSeasonalQuestline).toHaveBeenCalledTimes(1)
+    })
+
+  it('shows a safe DB-backed seasonal error without referring to Wiki availability', async () => {
+    vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: true })
+    vi.mocked(getSeasonalQuestline).mockRejectedValue(new Error('private transport detail'))
+    render(<App />)
+    await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() })
+    await settle(screen.getByRole('button', { name: 'Seasonal Questline' }))
+    expect(screen.getByRole('alert').textContent).toContain('Seasonal questline is temporarily unavailable.')
+    expect(screen.getByRole('alert').textContent).not.toContain('Wiki')
+  })
+
   it('opens an accessible data-source popup and closes it with its button or Escape', () => {
     render(<App />)
     const helpButton = screen.getByRole('button', { name: 'About the data' })

@@ -28,6 +28,24 @@ export type SeasonalWikiPreviewResponse = {
 }
 export type SeasonalWikiImportResponse = { importRunId: string; status: string; questCount: number; edgeCount: number; completedAt: string }
 export type SeasonalQuestlineFeatureState = { enabled: boolean; hasImportedData: boolean; updatedAt: string | null }
+export type PublicFeatureState = { seasonalQuestline: boolean }
+export type SeasonalQuestlineQuest = {
+  id: string
+  name: string
+  trader: string | null
+  objectives: string[]
+  requirements: string[]
+  rewards: string[]
+  sourceUrl: string
+}
+export type SeasonalQuestlineEdge = { fromQuestId: string; toQuestId: string; type: 'normal' | 'choice' }
+export type SeasonalQuestlineResponse = {
+  questlineId: string
+  name: string
+  source: 'WikiManual'
+  quests: SeasonalQuestlineQuest[]
+  edges: SeasonalQuestlineEdge[]
+}
 
 export type ItemSearchEntry = {
   id: string

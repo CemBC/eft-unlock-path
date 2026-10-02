@@ -53,6 +53,14 @@ The problem is:
 Protection of internal/admin operations is allowed and required in production,
 including `POST /api/admin/sync`. This does not introduce end-user authentication.
 
+## Feature-flagged seasonal extension
+
+An explicitly enabled Seasonal Questline view may show a manually reviewed and
+imported `WikiManual` quest graph. It is separate from item acquisition and from
+the PvP, Seasonal PvP, and PvE data-mode selector. Public visibility is controlled
+only by the persisted `seasonalQuestline` feature flag; importing data never
+enables it.
+
 ## Product success criterion
 
 The user should answer:

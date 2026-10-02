@@ -648,7 +648,13 @@ otherwise valid preview.
   Disabling affects visibility only and preserves imported data.
 - `GET /api/features` is public and returns only
   `{ "seasonalQuestline": false }` (or true). It exposes no admin metadata.
+- `GET /api/seasonal-questline` is a public, rate-limited PostgreSQL read. While
+  the flag is inactive, or if a usable successful import is absent, it returns a
+  sanitized `404 seasonal_questline_unavailable`. When active it returns the
+  deterministic current questline identity/name, `WikiManual` source, normalized
+  quests (`id`, name, nullable trader, objectives, requirements, rewards, source
+  URL), and directed edges with lowercase `normal` or `choice` type. It exposes
+  no preview, import-run, hash, warning-count, feature-control, or session data.
 
-The database default is inactive. This release does not add a public Seasonal
-Questline button or graph, so the flag is an ingestion/control prerequisite for
-the later public feature.
+The database default is inactive. The public entry is rendered only when this
+persisted flag is true and is independent of the selected Tarkov game mode.

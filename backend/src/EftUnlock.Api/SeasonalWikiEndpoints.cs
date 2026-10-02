@@ -76,6 +76,18 @@ public static class SeasonalWikiEndpoints
             return Results.Ok(new PublicFeatureResponse(state.Enabled));
         }).RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy).WithTags("Features").WithName("GetPublicFeatures")
             .Produces<PublicFeatureResponse>();
+
+        app.MapGet("/api/seasonal-questline", async (SeasonalQuestlineQueryService service, CancellationToken ct) =>
+        {
+            var questline = await service.GetActiveAsync(ct);
+            return questline is null
+                ? ApiErrors.Problem(404, "seasonal_questline_unavailable", "Seasonal questline is unavailable")
+                : Results.Ok(questline);
+        }).RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy)
+            .WithTags("Seasonal Questline").WithName("GetSeasonalQuestline")
+            .Produces<PublicSeasonalQuestline>()
+            .Produces<PublicApiProblem>(404, "application/problem+json")
+            .Produces<PublicApiProblem>(500, "application/problem+json");
     }
 
     private static IResult WikiProblem(SeasonalWikiException error) => error.Code switch

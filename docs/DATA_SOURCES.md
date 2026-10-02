@@ -47,6 +47,11 @@ Re-import is scoped to that questline identity, allowing a separately seeded
 future season to remain stored. Full HTML is not returned to the browser or
 retained in production.
 
+The public Seasonal Questline endpoint reads only these normalized imported
+records from PostgreSQL. It does not crawl, refresh, or otherwise contact the
+Wiki during a public request. Public quest details retain their Wiki URL and
+identify the source as `WikiManual`.
+
 Preview warnings include unresolved traders, unclassified or malformed
 related-quest fields, missing target pages, and ambiguous choice direction. A
 valid traderless story chapter is retained; the warning is review metadata, not

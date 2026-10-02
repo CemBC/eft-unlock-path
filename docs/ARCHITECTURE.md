@@ -111,9 +111,11 @@ performs a sequential bounded BFS over only semantic quest-relation fields, and
 stores an expiring normalized preview. A stable questline identity derived from
 the canonical seed page scopes deterministic re-import without deleting other
 seasonal questlines. Approval imports that immutable preview atomically into
-separate seasonal tables. A database feature flag controls only
-future public visibility and defaults off; import never enables it. The public
-Kord Breach graph remains outside this ingestion/control layer.
+separate seasonal tables. A database feature flag controls public visibility and
+defaults off; import never enables it. When enabled, a public read service selects
+the most recently completed successful `WikiManual` questline deterministically
+and returns only normalized graph/detail fields from PostgreSQL. Public requests
+never contact the Wiki.
 
 Related-quest parsing is label-driven. `Previous` reverses toward the current
 page, ordinary `Leads to`/`Next` links remain normal, and `Other choices` marks
@@ -122,6 +124,12 @@ direction supplied by `Previous`/`Leads to`, so alternatives do not create a
 two-node cycle. Multiple `Previous` links in one Wiki field are preserved as
 alternative incoming source relations; this ingestion layer does not interpret
 them as an AND prerequisite group.
+
+The frontend fetches the safe public feature state once at bootstrap. The
+Seasonal Questline entry is conditioned only on that flag and is deliberately
+independent of the item-data game mode. Its React Flow view uses the same wheel,
+selection, and right-side detail interaction as acquisition graphs. `Choice`
+edges have a labelled amber treatment; normal edges retain the base styling.
 
 ### 6. Typed generalized acquisition persistence (Redesign Phase 1)
 

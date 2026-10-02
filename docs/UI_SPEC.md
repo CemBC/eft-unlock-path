@@ -32,9 +32,17 @@ boundary; its absence from navigation is presentation only, not a security
 control.
 
 Feature Controls shows Seasonal Questline as `ACTIVE` or `INACTIVE`. Enable is
-disabled until imported data exists; disabling only hides the future public
-feature. Import does not enable the flag. No public Seasonal Questline control,
-Kord graph, or placeholder is rendered in this release.
+disabled until imported data exists; disabling hides the public entry without
+deleting data. Import does not enable the flag.
+
+When the persisted public flag is active, an Item acquisition / Seasonal
+Questline view switch appears below the header. Seasonal Questline visibility is
+not conditional on `regular`, `pvp-season`, or `pve`; changing item-data mode does
+not close the selected seasonal view. The DB-backed React Flow graph deduplicates
+quests, preserves convergence, labels alternative edges `CHOICE` with muted amber
+styling, and uses the same page-wheel/Shift-wheel behavior and right-side detail
+experience. Traderless quests display an em dash. WikiManual quest links show
+the exact warning `Wiki or this source may be outdated`.
 
 ## Game mode selector
 

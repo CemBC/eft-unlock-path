@@ -58,6 +58,13 @@ authentication and CSRF; frontend tests cover preview/loading/review, explicit
 import, warning rendering, ACTIVE/INACTIVE behavior, direct `/admin` routing,
 and absence of an Admin link in the public footer.
 
+Public seasonal coverage verifies flag-off 404 behavior, deterministic selection
+of the latest successful WikiManual questline, normalized quest/edge projection,
+choice preservation, one-node convergence, nullable trader handling, and absence
+of import metadata. Frontend tests verify flag-only visibility under all three
+game modes, DB-backed loading/error behavior, labelled choice edges, node-detail
+selection, exact Wiki/source warning copy, and unchanged wheel interaction.
+
 ### Persistence/integration tests
 
 Test:

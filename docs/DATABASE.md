@@ -445,13 +445,16 @@ outcome is `Normal`, `Choice`, `Success`, or `Failure`; it is domain data, not a
 display color. `Choice` represents an alternative questline branch and is never
 rewritten as `Failure`. Multiple incoming seasonal Wiki edges are stored as
 source relations and are not, by themselves, an AND prerequisite group; no
-public seasonal graph consumes them in this release. Preview rows contain only
+AND semantics are inferred by the public seasonal graph. Preview rows contain only
 the normalized representation and expire after
 45 minutes. Import consumes the server-held preview in one transaction, replaces
 the matching questline's Wiki edge set, updates quests by questline/canonical
 key, deletes only that questline's stale quests, and rolls back the whole
 operation on failure. The seeded
 `seasonalQuestline` flag is false and changing it never deletes imported data.
+When the flag is active, the public query deterministically selects the most
+recently completed successful `WikiManual` import run's questline key. It never
+merges independently imported questlines.
 
 Sync-run hashes and last-success lookups are mode-local. Existing SyncRuns are
 backfilled to `regular` by `MultiGameModeSyncRuns`; principal entity uniqueness

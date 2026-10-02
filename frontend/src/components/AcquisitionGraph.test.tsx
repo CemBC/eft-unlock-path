@@ -81,7 +81,7 @@ describe('AcquisitionGraph', () => {
     expect(panel.getByText(/Reputation >= 0.3/)).toBeDefined()
     expect(panel.queryByRole('heading', { name: 'Additional availability requirements' })).toBeNull()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('rel')).toContain('noopener')
-    expect(panel.getByRole('note').textContent).toBe('Wiki may be outdated')
+    expect(panel.getByRole('note').textContent).toBe('Wiki or this source may be outdated')
     fireEvent.click(screen.getByRole('button', { name: 'Graph background' }))
     expect(panel.queryByRole('heading', { name: task.name })).toBeNull()
   })

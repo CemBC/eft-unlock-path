@@ -701,9 +701,12 @@ and conservative transient retries.
    changing TarkovDev sync or Scheduler behavior.
 
 `GET /api/features` exposes only the public `seasonalQuestline` boolean. This
-release intentionally renders no public Seasonal Questline button or Kord graph,
-even if the flag is changed; leave it inactive until that later feature is
-implemented and reviewed.
+flag alone controls the public Seasonal Questline entry; it is independent of
+the current PvP, Seasonal PvP, or PvE selection. `GET /api/seasonal-questline`
+serves only the currently selected imported WikiManual dataset from PostgreSQL
+and returns a sanitized unavailable response while inactive. Public requests do
+not contact the Wiki. Leave the flag inactive during deployment verification;
+enable it manually only after the hidden-state deployment checks pass.
 
 The additive `SeasonalWikiImport` migration creates only the seasonal import,
 preview, edge, quest, and feature-flag tables and seeds the flag false. The API

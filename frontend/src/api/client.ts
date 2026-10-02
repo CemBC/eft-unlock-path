@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineFeatureState, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, PublicFeatureState, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineFeatureState, SeasonalQuestlineQuest, SeasonalQuestlineResponse, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -158,6 +158,19 @@ export const getUnlockOptions = (itemId: string, signal?: AbortSignal, gameMode?
 export const getUnlockPath = (itemId: string, offerId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<UnlockPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/unlock-path?${new URLSearchParams(gameMode ? { offerId, gameMode } : { offerId })}`, isUnlockPathResponse, signal)
 export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionMethodsResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-methods${gameMode ? `?${new URLSearchParams({ gameMode })}` : ''}`, isAcquisitionMethodsResponse, signal)
 export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams(gameMode ? { methodId, gameMode } : { methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)
+
+const isPublicFeatureState = (value: unknown): value is PublicFeatureState => isRecord(value) && isBoolean(value.seasonalQuestline)
+const isSeasonalQuestlineQuest = (value: unknown): value is SeasonalQuestlineQuest => isRecord(value) && isString(value.id)
+  && isString(value.name) && nullable(value.trader, isString) && arrayOf(value.objectives, isString)
+  && arrayOf(value.requirements, isString) && arrayOf(value.rewards, isString) && isString(value.sourceUrl)
+const isSeasonalQuestline = (value: unknown): value is SeasonalQuestlineResponse => isRecord(value)
+  && isString(value.questlineId) && isString(value.name) && value.source === 'WikiManual'
+  && arrayOf(value.quests, isSeasonalQuestlineQuest)
+  && arrayOf(value.edges, (edge): edge is SeasonalQuestlineResponse['edges'][number] => isRecord(edge)
+    && isString(edge.fromQuestId) && isString(edge.toQuestId) && (edge.type === 'normal' || edge.type === 'choice'))
+
+export const getPublicFeatures = (signal?: AbortSignal): Promise<PublicFeatureState> => get('/api/features', isPublicFeatureState, signal)
+export const getSeasonalQuestline = (signal?: AbortSignal): Promise<SeasonalQuestlineResponse> => get('/api/seasonal-questline', isSeasonalQuestline, signal)
 
 const gameModes = new Set<GameMode>(['regular', 'pvp-season', 'pve'])
 const isGameMode = (value: unknown): value is GameMode => isString(value) && gameModes.has(value as GameMode)
