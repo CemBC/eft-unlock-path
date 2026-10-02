@@ -25,6 +25,9 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
     public DbSet<SeasonalQuestImportRun> SeasonalQuestImportRuns => Set<SeasonalQuestImportRun>();
     public DbSet<SeasonalQuest> SeasonalQuests => Set<SeasonalQuest>();
     public DbSet<SeasonalQuestEdge> SeasonalQuestEdges => Set<SeasonalQuestEdge>();
+    public DbSet<SeasonalQuestEdgeOverride> SeasonalQuestEdgeOverrides => Set<SeasonalQuestEdgeOverride>();
+    public DbSet<SeasonalQuestLayoutOverride> SeasonalQuestLayoutOverrides => Set<SeasonalQuestLayoutOverride>();
+    public DbSet<SeasonalQuestNodeOverride> SeasonalQuestNodeOverrides => Set<SeasonalQuestNodeOverride>();
     public DbSet<SeasonalWikiPreview> SeasonalWikiPreviews => Set<SeasonalWikiPreview>();
     public DbSet<FeatureFlag> FeatureFlags => Set<FeatureFlag>();
 
@@ -211,6 +214,33 @@ public sealed class UnlockDbContext(DbContextOptions<UnlockDbContext> options) :
         seasonalEdges.HasOne(x => x.FromQuest).WithMany().HasForeignKey(x => x.FromQuestId).OnDelete(DeleteBehavior.Restrict);
         seasonalEdges.HasOne(x => x.ToQuest).WithMany().HasForeignKey(x => x.ToQuestId).OnDelete(DeleteBehavior.Restrict);
         seasonalEdges.HasOne(x => x.ImportRun).WithMany().HasForeignKey(x => x.ImportRunId).OnDelete(DeleteBehavior.Restrict);
+
+        var seasonalEdgeOverrides = model.Entity<SeasonalQuestEdgeOverride>();
+        seasonalEdgeOverrides.ToTable("SeasonalQuestEdgeOverrides", table =>
+        {
+            table.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Kind", "\"Kind\" IN ('HideSource', 'AddManual')");
+            table.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Failure')");
+        });
+        seasonalEdgeOverrides.HasKey(x => x.Id);
+        seasonalEdgeOverrides.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        seasonalEdgeOverrides.Property(x => x.Kind).HasConversion<string>().HasColumnType("varchar");
+        seasonalEdgeOverrides.Property(x => x.Outcome).HasConversion<string>().HasColumnType("varchar");
+        seasonalEdgeOverrides.HasIndex(x => new { x.QuestlineKey, x.Kind, x.FromQuestId, x.ToQuestId, x.Outcome }).IsUnique();
+        seasonalEdgeOverrides.HasOne(x => x.FromQuest).WithMany().HasForeignKey(x => x.FromQuestId).OnDelete(DeleteBehavior.Cascade);
+        seasonalEdgeOverrides.HasOne(x => x.ToQuest).WithMany().HasForeignKey(x => x.ToQuestId).OnDelete(DeleteBehavior.Cascade);
+
+        var seasonalLayouts = model.Entity<SeasonalQuestLayoutOverride>();
+        seasonalLayouts.HasKey(x => x.Id);
+        seasonalLayouts.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        seasonalLayouts.HasIndex(x => new { x.QuestlineKey, x.QuestId }).IsUnique();
+        seasonalLayouts.HasOne(x => x.Quest).WithMany().HasForeignKey(x => x.QuestId).OnDelete(DeleteBehavior.Cascade);
+
+        var seasonalNodeOverrides = model.Entity<SeasonalQuestNodeOverride>();
+        seasonalNodeOverrides.HasKey(x => x.Id);
+        seasonalNodeOverrides.Property(x => x.QuestlineKey).HasColumnType("varchar");
+        seasonalNodeOverrides.Property(x => x.TraderTarkovId).HasColumnType("varchar");
+        seasonalNodeOverrides.HasIndex(x => new { x.QuestlineKey, x.QuestId }).IsUnique();
+        seasonalNodeOverrides.HasOne(x => x.Quest).WithMany().HasForeignKey(x => x.QuestId).OnDelete(DeleteBehavior.Cascade);
 
         var previews = model.Entity<SeasonalWikiPreview>();
         previews.HasKey(x => x.Id);

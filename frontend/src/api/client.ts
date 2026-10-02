@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, PublicFeatureState, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineFeatureState, SeasonalQuestlineQuest, SeasonalQuestlineResponse, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSeasonalQuestlineEdge, AdminSeasonalQuestlineEditor, AdminSeasonalQuestlineQuest, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, PublicFeatureState, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineEdge, SeasonalQuestlineFeatureState, SeasonalQuestlinePosition, SeasonalQuestlineQuest, SeasonalQuestlineResponse, SeasonalQuestlineReward, SeasonalQuestlineTrader, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -160,14 +160,40 @@ export const getAcquisitionMethods = (itemId: string, signal?: AbortSignal, game
 export const getAcquisitionPath = (itemId: string, methodId: string, signal?: AbortSignal, gameMode?: GameMode): Promise<AcquisitionPathResponse> => get(`/api/items/${encodeURIComponent(itemId)}/acquisition-path?${new URLSearchParams(gameMode ? { methodId, gameMode } : { methodId })}`, isAcquisitionPathResponse, signal, normalizeAcquisitionPath)
 
 const isPublicFeatureState = (value: unknown): value is PublicFeatureState => isRecord(value) && isBoolean(value.seasonalQuestline)
+const isSeasonalTrader = (value: unknown): value is SeasonalQuestlineTrader => isRecord(value) && isString(value.id) && isString(value.name) && nullable(value.imageUrl, isString)
+const isSeasonalReward = (value: unknown): value is SeasonalQuestlineReward => isRecord(value) && isString(value.text) && nullable(value.item, isItemSummary)
+const isSeasonalPosition = (value: unknown): value is SeasonalQuestlinePosition => isRecord(value) && isNumber(value.x) && isNumber(value.y)
 const isSeasonalQuestlineQuest = (value: unknown): value is SeasonalQuestlineQuest => isRecord(value) && isString(value.id)
-  && isString(value.name) && nullable(value.trader, isString) && arrayOf(value.objectives, isString)
-  && arrayOf(value.requirements, isString) && arrayOf(value.rewards, isString) && isString(value.sourceUrl)
+  && isString(value.name) && nullable(value.trader, isSeasonalTrader) && arrayOf(value.objectives, isString)
+  && arrayOf(value.requirements, isString) && arrayOf(value.rewards, isSeasonalReward) && isString(value.sourceUrl)
+  && nullable(value.position, isSeasonalPosition)
+const isSeasonalEdge = (value: unknown): value is SeasonalQuestlineEdge => isRecord(value) && isString(value.fromQuestId) && isString(value.toQuestId)
+  && (value.type === 'normal' || value.type === 'choice' || value.type === 'failure')
 const isSeasonalQuestline = (value: unknown): value is SeasonalQuestlineResponse => isRecord(value)
   && isString(value.questlineId) && isString(value.name) && value.source === 'WikiManual'
   && arrayOf(value.quests, isSeasonalQuestlineQuest)
-  && arrayOf(value.edges, (edge): edge is SeasonalQuestlineResponse['edges'][number] => isRecord(edge)
-    && isString(edge.fromQuestId) && isString(edge.toQuestId) && (edge.type === 'normal' || edge.type === 'choice'))
+  && arrayOf(value.edges, isSeasonalEdge)
+
+const isAdminSeasonalQuest = (value: unknown): value is AdminSeasonalQuestlineQuest => {
+  if (!isSeasonalQuestlineQuest(value)) return false
+  const candidate = value as unknown as Record<string, unknown>
+  return nullable(candidate.importedTrader, isString) && nullable(candidate.traderOverrideId, isString)
+}
+const isAdminSourceEdge = (value: unknown): value is AdminSeasonalQuestlineEdge => {
+  if (!isSeasonalEdge(value)) return false
+  return (value as unknown as Record<string, unknown>).origin === 'source'
+}
+const isAdminEffectiveEdge = (value: unknown): value is AdminSeasonalQuestlineEdge => {
+  if (!isSeasonalEdge(value)) return false
+  const origin = (value as unknown as Record<string, unknown>).origin
+  return origin === 'source' || origin === 'manual'
+}
+const isAdminSeasonalQuestline = (value: unknown): value is AdminSeasonalQuestlineEditor => isRecord(value)
+  && isString(value.questlineId) && value.source === 'WikiManual'
+  && arrayOf(value.quests, isAdminSeasonalQuest)
+  && arrayOf(value.sourceEdges, isAdminSourceEdge)
+  && arrayOf(value.effectiveEdges, isAdminEffectiveEdge)
+  && arrayOf(value.traders, isSeasonalTrader)
 
 export const getPublicFeatures = (signal?: AbortSignal): Promise<PublicFeatureState> => get('/api/features', isPublicFeatureState, signal)
 export const getSeasonalQuestline = (signal?: AbortSignal): Promise<SeasonalQuestlineResponse> => get('/api/seasonal-questline', isSeasonalQuestline, signal)
@@ -254,6 +280,31 @@ export const setSeasonalQuestlineSetting = (enabled: boolean, csrfToken: string)
   method: 'PUT', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
   body: JSON.stringify({ enabled }),
 }, isFeatureState)
+export const getSeasonalQuestlineEditor = (): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor', {
+  method: 'GET', headers: { Accept: 'application/json, application/problem+json' },
+}, isAdminSeasonalQuestline)
+export const saveSeasonalQuestlineEdges = (edges: SeasonalQuestlineResponse['edges'], csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/edges', {
+  method: 'PUT', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ edges }),
+}, isAdminSeasonalQuestline)
+export const resetSeasonalQuestlineEdges = (csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/edges/reset', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'X-CSRF-TOKEN': csrfToken },
+}, isAdminSeasonalQuestline)
+export const saveSeasonalQuestlineLayout = (positions: { questId: string; x: number; y: number }[], csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/layout', {
+  method: 'PUT', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ positions }),
+}, isAdminSeasonalQuestline)
+export const resetSeasonalQuestlineLayout = (csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/layout/reset', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'X-CSRF-TOKEN': csrfToken },
+}, isAdminSeasonalQuestline)
+export const saveSeasonalQuestlineTrader = (questId: string, traderId: string, csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/trader', {
+  method: 'PUT', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ questId, traderId }),
+}, isAdminSeasonalQuestline)
+export const resetSeasonalQuestlineTrader = (questId: string, csrfToken: string): Promise<AdminSeasonalQuestlineEditor> => adminRequest('/api/admin/seasonal-questline/editor/trader/reset', {
+  method: 'POST', headers: { Accept: 'application/json, application/problem+json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+  body: JSON.stringify({ questId }),
+}, isAdminSeasonalQuestline)
 export async function logoutAdmin(csrfToken: string): Promise<void> {
   let response: Response
   try {

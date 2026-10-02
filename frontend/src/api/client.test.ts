@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getPublicFeatures, getSeasonalQuestline, getSeasonalQuestlineSetting, getUnlockOptions, getUnlockPath, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, searchItems, setSeasonalQuestlineSetting, triggerAdminSync } from './client'
+import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getPublicFeatures, getSeasonalQuestline, getSeasonalQuestlineEditor, getSeasonalQuestlineSetting, getUnlockOptions, getUnlockPath, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, resetSeasonalQuestlineEdges, resetSeasonalQuestlineLayout, resetSeasonalQuestlineTrader, saveSeasonalQuestlineEdges, saveSeasonalQuestlineLayout, saveSeasonalQuestlineTrader, searchItems, setSeasonalQuestlineSetting, triggerAdminSync } from './client'
 import { errorMessage } from './errorMessage'
 import { ApiClientError } from './client'
+import type { SeasonalQuestlineEdge } from './types'
 import ammunitionCasePath from './fixtures/ammunition-case-acquisition-path.json'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -22,10 +23,10 @@ const asRecord = (value: unknown): Record<string, unknown> => {
 describe('public seasonal questline API', () => {
   it('loads the safe feature state and DB-backed questline with choice semantics', async () => {
     const questline = {
-      questlineId: 'wiki-manual:fandom-page:45602', name: 'Seasonal Questline', source: 'WikiManual',
+      questlineId: 'wiki-manual:fandom-page:45602', name: 'Kord Breach', source: 'WikiManual',
       quests: [
-        { id: 'final', name: 'Final Stretch', trader: 'Fence', objectives: ['Objective'], requirements: [], rewards: ['Reward'], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch' },
-        { id: 'consequences', name: 'Consequences of Our Decisions', trader: 'Mechanic', objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions' },
+        { id: 'final', name: 'Final Stretch', trader: { id: 'fence', name: 'Fence', imageUrl: 'fence.webp' }, objectives: ['Objective'], requirements: [], rewards: [{ text: 'Reward', item: null }], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch', position: { x: 1, y: 2 } },
+        { id: 'consequences', name: 'Consequences of Our Decisions', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions', position: null },
       ],
       edges: [{ fromQuestId: 'final', toQuestId: 'consequences', type: 'choice' }],
     }
@@ -39,7 +40,7 @@ describe('public seasonal questline API', () => {
   it('rejects malformed feature and unsupported seasonal edge responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ seasonalQuestline: 'yes' })))
     await expect(getPublicFeatures()).rejects.toMatchObject({ code: 'invalid_response' })
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ questlineId: 'key', name: 'Seasonal Questline', source: 'WikiManual', quests: [], edges: [{ fromQuestId: 'a', toQuestId: 'b', type: 'failure' }] })))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok({ questlineId: 'key', name: 'Seasonal Questline', source: 'WikiManual', quests: [], edges: [{ fromQuestId: 'a', toQuestId: 'b', type: 'success' }] })))
     await expect(getSeasonalQuestline()).rejects.toMatchObject({ code: 'invalid_response' })
   })
 })
@@ -134,6 +135,34 @@ describe('typed API client', () => {
     expect(fetchMock.mock.calls[0][1].headers['X-CSRF-TOKEN']).toBe('csrf')
     expect(fetchMock.mock.calls[1][1].headers['X-CSRF-TOKEN']).toBe('csrf')
     expect(fetchMock.mock.calls[3][1].headers['X-CSRF-TOKEN']).toBe('csrf')
+  })
+  it('validates and CSRF-protects seasonal graph editor operations', async () => {
+    const editor = {
+      questlineId: 'wiki-manual:test', source: 'WikiManual',
+      quests: [{ id: 'a', name: 'Quest A', importedTrader: null, trader: null, traderOverrideId: null, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://example.com/a', position: null }],
+      sourceEdges: [{ fromQuestId: 'a', toQuestId: 'a', type: 'normal', origin: 'source' }],
+      effectiveEdges: [{ fromQuestId: 'a', toQuestId: 'a', type: 'failure', origin: 'manual' }],
+      traders: [{ id: 'fence', name: 'Fence', imageUrl: 'fence.webp' }],
+    }
+    const fetchMock = vi.fn().mockImplementation(async () => ok(editor))
+    vi.stubGlobal('fetch', fetchMock)
+    await getSeasonalQuestlineEditor()
+    await saveSeasonalQuestlineEdges(editor.effectiveEdges as unknown as SeasonalQuestlineEdge[], 'csrf')
+    await resetSeasonalQuestlineEdges('csrf')
+    await saveSeasonalQuestlineLayout([{ questId: 'a', x: 1, y: 2 }], 'csrf')
+    await resetSeasonalQuestlineLayout('csrf')
+    await saveSeasonalQuestlineTrader('a', 'fence', 'csrf')
+    await resetSeasonalQuestlineTrader('a', 'csrf')
+    expect(fetchMock.mock.calls.map((call) => [call[0].toString().replace(/^https?:\/\/[^/]+/, ''), call[1].method])).toEqual([
+      ['/api/admin/seasonal-questline/editor', 'GET'],
+      ['/api/admin/seasonal-questline/editor/edges', 'PUT'],
+      ['/api/admin/seasonal-questline/editor/edges/reset', 'POST'],
+      ['/api/admin/seasonal-questline/editor/layout', 'PUT'],
+      ['/api/admin/seasonal-questline/editor/layout/reset', 'POST'],
+      ['/api/admin/seasonal-questline/editor/trader', 'PUT'],
+      ['/api/admin/seasonal-questline/editor/trader/reset', 'POST'],
+    ])
+    expect(fetchMock.mock.calls.slice(1).every((call) => call[1].headers['X-CSRF-TOKEN'] === 'csrf')).toBe(true)
   })
   it('retains normalized objective fields and unresolved gate metadata', async () => {
     const response = questBarterPath()

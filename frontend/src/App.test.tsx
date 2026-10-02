@@ -28,8 +28,8 @@ const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
   metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 },
 })
 const seasonal: SeasonalQuestlineResponse = {
-  questlineId: 'wiki-manual:fandom-page:45602', name: 'Seasonal Questline', source: 'WikiManual',
-  quests: [{ id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour' }],
+  questlineId: 'wiki-manual:fandom-page:45602', name: 'Kord Breach', source: 'WikiManual',
+  quests: [{ id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour', position: null }],
   edges: [],
 }
 const flushSearch = async () => { await act(async () => { await vi.advanceTimersByTimeAsync(251) }) }
@@ -40,7 +40,7 @@ describe('generalized acquisition flow', () => {
   it('hides the Seasonal Questline entry when the persisted public feature state is false', async () => {
     render(<App />)
     await act(async () => { await Promise.resolve() })
-    expect(screen.queryByRole('button', { name: 'Seasonal Questline' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open Kord Breach seasonal questline' })).toBeNull()
     expect(getSeasonalQuestline).not.toHaveBeenCalled()
   })
 
@@ -53,10 +53,12 @@ describe('generalized acquisition flow', () => {
       const mode = screen.getByRole('button', { name: modeLabel })
       if (mode.getAttribute('aria-pressed') !== 'true') await settle(mode)
       expect(mode.getAttribute('aria-pressed')).toBe('true')
-      const seasonalButton = screen.getByRole('button', { name: 'Seasonal Questline' })
+      const seasonalButton = screen.getByRole('button', { name: 'Open Kord Breach seasonal questline' })
       await settle(seasonalButton)
       expect(screen.getByTestId('seasonal-graph').textContent).toBe('1 seasonal quests')
-      expect(screen.getByRole('button', { name: 'Seasonal Questline' })).toBeDefined()
+      expect(screen.getByRole('button', { name: 'Open Kord Breach seasonal questline' })).toBeDefined()
+      expect(seasonalButton.getAttribute('style')).toContain('kord_breach.png')
+      expect(screen.queryByRole('button', { name: 'Item acquisition' })).toBeNull()
       expect(getSeasonalQuestline).toHaveBeenCalledTimes(1)
     })
 
@@ -65,9 +67,24 @@ describe('generalized acquisition flow', () => {
     vi.mocked(getSeasonalQuestline).mockRejectedValue(new Error('private transport detail'))
     render(<App />)
     await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() })
-    await settle(screen.getByRole('button', { name: 'Seasonal Questline' }))
+    await settle(screen.getByRole('button', { name: 'Open Kord Breach seasonal questline' }))
     expect(screen.getByRole('alert').textContent).toContain('Seasonal questline is temporarily unavailable.')
     expect(screen.getByRole('alert').textContent).not.toContain('Wiki')
+  })
+
+  it('returns from Kord Breach to acquisition when an item is selected and preserves search access', async () => {
+    vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: true })
+    vi.mocked(getSeasonalQuestline).mockResolvedValue(seasonal)
+    vi.mocked(searchItems).mockResolvedValue({ items: [itemA] })
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: itemA, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
+    render(<App />)
+    await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() })
+    await settle(screen.getByRole('button', { name: 'Open Kord Breach seasonal questline' }))
+    expect(screen.getByTestId('seasonal-graph')).toBeDefined()
+    await search('blackout')
+    await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    expect(screen.queryByTestId('seasonal-graph')).toBeNull()
+    expect(screen.getByText('No supported acquisition path was found for this item.')).toBeDefined()
   })
 
   it('opens an accessible data-source popup and closes it with its button or Escape', () => {

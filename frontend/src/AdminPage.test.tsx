@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getModeAvailability, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
-import type { AdminSessionResponse, AdminStatusResponse, SeasonalWikiPreviewResponse } from './api/types'
+import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getModeAvailability, getSeasonalQuestlineEditor, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, resetSeasonalQuestlineEdges, resetSeasonalQuestlineLayout, resetSeasonalQuestlineTrader, saveSeasonalQuestlineEdges, saveSeasonalQuestlineLayout, saveSeasonalQuestlineTrader, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
+import type { AdminSeasonalQuestlineEditor, AdminSessionResponse, AdminStatusResponse, SeasonalWikiPreviewResponse } from './api/types'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
@@ -10,9 +10,14 @@ vi.mock('./api/client', async (loadOriginal) => {
     ...actual,
     getAdminCsrf: vi.fn(), getAdminSession: vi.fn(), getAdminStatus: vi.fn(), loginAdmin: vi.fn(), logoutAdmin: vi.fn(),
     triggerAdminSync: vi.fn(), getModeAvailability: vi.fn(), getSeasonalQuestlineSetting: vi.fn(), previewSeasonalWiki: vi.fn(),
-    importSeasonalWiki: vi.fn(), setSeasonalQuestlineSetting: vi.fn(),
+    importSeasonalWiki: vi.fn(), setSeasonalQuestlineSetting: vi.fn(), getSeasonalQuestlineEditor: vi.fn(),
+    saveSeasonalQuestlineEdges: vi.fn(), resetSeasonalQuestlineEdges: vi.fn(), saveSeasonalQuestlineLayout: vi.fn(),
+    resetSeasonalQuestlineLayout: vi.fn(), saveSeasonalQuestlineTrader: vi.fn(), resetSeasonalQuestlineTrader: vi.fn(),
   }
 })
+vi.mock('./components/AdminSeasonalGraphEditor', () => ({ AdminSeasonalGraphEditor: ({ onSaveEdges, onResetEdges, onSaveLayout, onResetLayout, onSaveTrader, onResetTrader }: {
+  onSaveEdges: (edges: never[]) => Promise<void>; onResetEdges: () => Promise<void>; onSaveLayout: (positions: { questId: string; x: number; y: number }[]) => Promise<void>; onResetLayout: () => Promise<void>; onSaveTrader: (questId: string, traderId: string) => Promise<void>; onResetTrader: (questId: string) => Promise<void>
+}) => <div data-testid="admin-seasonal-editor"><button onClick={() => void onSaveEdges([])}>Test save edges</button><button onClick={() => void onResetEdges()}>Test reset edges</button><button onClick={() => void onSaveLayout([{ questId: 'quest-a', x: 1, y: 2 }])}>Test save layout</button><button onClick={() => void onResetLayout()}>Test reset layout</button><button onClick={() => void onSaveTrader('quest-a', 'fence')}>Test save trader</button><button onClick={() => void onResetTrader('quest-a')}>Test reset trader</button></div> }))
 
 const session: AdminSessionResponse = { username: 'configured-owner', expiresAt: '2026-10-01T20:00:00Z', csrfToken: 'test-csrf-token' }
 const status: AdminStatusResponse = {
@@ -33,6 +38,11 @@ const wikiPreview: SeasonalWikiPreviewResponse = {
   ], edges: [{ fromCanonicalKey: 'fandom-page:1', fromName: 'Quest A', outcome: 'Choice', toCanonicalKey: 'fandom-page:2', toName: 'Quest B' }],
   warnings: ['One field was unresolved'], unresolvedLinks: [], crawlStats: { pagesFetched: 2, duplicatePagesSkipped: 1, durationMilliseconds: 1250 },
 }
+const editor: AdminSeasonalQuestlineEditor = {
+  questlineId: 'wiki-manual:test', source: 'WikiManual',
+  quests: [{ id: 'quest-a', name: 'Quest A', importedTrader: null, trader: null, traderOverrideId: null, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://example.com/a', position: null }],
+  sourceEdges: [], effectiveEdges: [], traders: [{ id: 'fence', name: 'Fence', imageUrl: null }],
+}
 
 beforeEach(() => {
   window.history.replaceState({}, '', '/admin')
@@ -46,6 +56,13 @@ beforeEach(() => {
   vi.mocked(previewSeasonalWiki).mockResolvedValue(wikiPreview)
   vi.mocked(importSeasonalWiki).mockResolvedValue({ importRunId: '4', status: 'Succeeded', questCount: 2, edgeCount: 1, completedAt: '2026-10-01T12:45:00Z' })
   vi.mocked(setSeasonalQuestlineSetting).mockResolvedValue({ enabled: true, hasImportedData: true, updatedAt: '2026-10-01T12:46:00Z' })
+  vi.mocked(getSeasonalQuestlineEditor).mockResolvedValue(editor)
+  vi.mocked(saveSeasonalQuestlineEdges).mockResolvedValue(editor)
+  vi.mocked(resetSeasonalQuestlineEdges).mockResolvedValue(editor)
+  vi.mocked(saveSeasonalQuestlineLayout).mockResolvedValue(editor)
+  vi.mocked(resetSeasonalQuestlineLayout).mockResolvedValue(editor)
+  vi.mocked(saveSeasonalQuestlineTrader).mockResolvedValue(editor)
+  vi.mocked(resetSeasonalQuestlineTrader).mockResolvedValue(editor)
 })
 
 afterEach(() => {
@@ -180,6 +197,22 @@ describe('admin console', () => {
     await waitFor(() => expect(screen.getByText('INACTIVE')).toBeDefined())
     expect(setSeasonalQuestlineSetting).toHaveBeenNthCalledWith(1, true, session.csrfToken)
     expect(setSeasonalQuestlineSetting).toHaveBeenNthCalledWith(2, false, session.csrfToken)
+  })
+
+  it('loads the seasonal editor and routes each explicit save/reset through CSRF-protected clients', async () => {
+    vi.mocked(getAdminSession).mockResolvedValue(session)
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: 'Seasonal Questline Editor' })).toBeDefined()
+    for (const name of ['Test save edges', 'Test reset edges', 'Test save layout', 'Test reset layout', 'Test save trader', 'Test reset trader']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      await waitFor(() => expect(screen.getByTestId('admin-seasonal-editor')).toBeDefined())
+    }
+    expect(saveSeasonalQuestlineEdges).toHaveBeenCalledWith([], session.csrfToken)
+    expect(resetSeasonalQuestlineEdges).toHaveBeenCalledWith(session.csrfToken)
+    expect(saveSeasonalQuestlineLayout).toHaveBeenCalledWith([{ questId: 'quest-a', x: 1, y: 2 }], session.csrfToken)
+    expect(resetSeasonalQuestlineLayout).toHaveBeenCalledWith(session.csrfToken)
+    expect(saveSeasonalQuestlineTrader).toHaveBeenCalledWith('quest-a', 'fence', session.csrfToken)
+    expect(resetSeasonalQuestlineTrader).toHaveBeenCalledWith('quest-a', session.csrfToken)
   })
 
   it('does not expose an Admin link in the public footer', async () => {

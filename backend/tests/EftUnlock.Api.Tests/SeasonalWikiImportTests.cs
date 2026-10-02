@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EftUnlock.Api;
+using EftUnlock.Infrastructure;
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.SeasonalWiki;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,10 @@ public sealed class SeasonalWikiImportTests
             };
             db.AddRange(olderRun, currentRun);
             await db.SaveChangesAsync();
+            db.Traders.AddRange(
+                new Trader { TarkovId = "fence", GameMode = GameModes.Regular, Name = "Fence", ImageUrl = "https://assets.example/fence.webp" },
+                new Trader { TarkovId = "mechanic", GameMode = GameModes.Regular, Name = "Mechanic", ImageUrl = "https://assets.example/mechanic.webp" });
+            db.Items.Add(new Item { TarkovId = "thicc-weapon-case", GameMode = GameModes.Regular, Name = "THICC Weapon case", IconUrl = "https://assets.example/case.webp", UpdatedAt = importedAt });
             db.SeasonalQuests.Add(new SeasonalQuest
             {
                 QuestlineKey = olderRun.QuestlineKey, CanonicalKey = "older:1", Name = "Older seasonal quest", Trader = "Prapor",
@@ -48,7 +53,7 @@ public sealed class SeasonalWikiImportTests
                 ImportedAt = importedAt.AddDays(-1), ImportRunId = olderRun.Id
             });
             var tour = SeasonalQuest("fandom-page:1", "Tour", null, ["Objective"], [], [], currentRun, importedAt);
-            var final = SeasonalQuest("fandom-page:2", "Final Stretch", "Fence", ["Objective"], ["Requirement"], ["Reward"], currentRun, importedAt);
+            var final = SeasonalQuest("fandom-page:2", "Final Stretch", "Fence", ["Objective"], ["Requirement"], ["1× T H I C C Weapon case", "Experience"], currentRun, importedAt);
             var consequences = SeasonalQuest("fandom-page:3", "Consequences of Our Decisions", "Mechanic", [], [], [], currentRun, importedAt);
             var desperate = SeasonalQuest("fandom-page:4", "Desperate Assault", "Mechanic", [], [], [], currentRun, importedAt);
             db.AddRange(tour, final, consequences, desperate);
@@ -75,13 +80,18 @@ public sealed class SeasonalWikiImportTests
 
         var response = (await http.GetFromJsonAsync<PublicSeasonalQuestline>("/api/seasonal-questline"))!;
         Assert.Equal("wiki-manual:fandom-page:45602", response.QuestlineId);
-        Assert.Equal("Seasonal Questline", response.Name);
+        Assert.Equal("Kord Breach", response.Name);
         Assert.Equal("WikiManual", response.Source);
         Assert.Equal(4, response.Quests.Count);
         Assert.Equal(4, response.Edges.Count);
         Assert.DoesNotContain(response.Quests, x => x.Name == "Older seasonal quest");
         Assert.Single(response.Quests, x => x.Name == "Desperate Assault");
         Assert.Null(Assert.Single(response.Quests, x => x.Name == "Tour").Trader);
+        var finalQuest = Assert.Single(response.Quests, x => x.Name == "Final Stretch");
+        Assert.Equal("Fence", finalQuest.Trader!.Name);
+        Assert.Equal("https://assets.example/fence.webp", finalQuest.Trader.ImageUrl);
+        Assert.Equal("https://assets.example/case.webp", Assert.Single(finalQuest.Rewards, x => x.Item is not null).Item!.IconUrl);
+        Assert.Null(Assert.Single(finalQuest.Rewards, x => x.Text == "Experience").Item);
         Assert.Equal("choice", Assert.Single(response.Edges, x => x.FromQuestId == "fandom-page:2" && x.ToQuestId == "fandom-page:3").Type);
         Assert.Equal(3, response.Edges.Count(x => x.Type == "normal"));
         var json = JsonNode.Parse(await http.GetStringAsync("/api/seasonal-questline"))!;
@@ -98,6 +108,72 @@ public sealed class SeasonalWikiImportTests
             Assert.Equal(4, await db.SeasonalQuestEdges.CountAsync());
         }
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/seasonal-questline")).StatusCode);
+    }
+
+    [LocalPostgresFact]
+    public async Task EffectiveGraphOverridesAreEditableResettableAndPreserveImportedSource()
+    {
+        await using var database = await ItemEndpointTests.QueryDatabase.Create();
+        var now = new DateTimeOffset(2026, 10, 2, 14, 30, 0, TimeSpan.Zero);
+        long tourId;
+        long finalId;
+        await using (var db = database.Context())
+        {
+            var run = new SeasonalQuestImportRun
+            {
+                QuestlineKey = "wiki-manual:editor", StartedAt = now, CompletedAt = now, SeedUrl = Url("Tour"),
+                QuestCount = 3, EdgeCount = 2, WarningCount = 0, Status = "Succeeded",
+                SourceType = SeasonalQuestSourceType.WikiManual, ContentHash = new string('c', 64)
+            };
+            db.SeasonalQuestImportRuns.Add(run);
+            db.Traders.Add(new Trader { TarkovId = "fence", GameMode = GameModes.Regular, Name = "Fence", ImageUrl = "fence.webp" });
+            await db.SaveChangesAsync();
+            var tour = SeasonalQuest("tour", "Tour", null, [], [], [], run, now);
+            var final = SeasonalQuest("final", "Final Stretch", "Fence", [], [], [], run, now);
+            var desperate = SeasonalQuest("desperate", "Desperate Assault", "Fence", [], [], [], run, now);
+            db.AddRange(tour, final, desperate);
+            await db.SaveChangesAsync();
+            tourId = tour.Id; finalId = final.Id;
+            db.SeasonalQuestEdges.AddRange(
+                new() { FromQuestId = tour.Id, ToQuestId = final.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = run.Id },
+                new() { FromQuestId = final.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = run.Id });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = database.Context())
+        {
+            var service = new SeasonalQuestlineQueryService(db, TimeProvider.System);
+            var editor = (await service.GetEditorAsync(CancellationToken.None))!;
+            Assert.All(editor.SourceEdges, edge => Assert.Equal("source", edge.Origin));
+            editor = await service.SaveEdgesAsync([
+                new("tour", "tour", "failure"),
+                new("tour", "desperate", "choice"),
+                new("final", "desperate", "choice")
+            ], CancellationToken.None);
+            Assert.Contains(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "tour" && x.Type == "failure" && x.Origin == "manual");
+            Assert.Contains(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "desperate" && x.Type == "choice");
+            Assert.DoesNotContain(editor.EffectiveEdges, x => x.FromQuestId == "tour" && x.ToQuestId == "final");
+            Assert.Equal(2, await db.SeasonalQuestEdges.CountAsync());
+            Assert.Equal(5, await db.SeasonalQuestEdgeOverrides.CountAsync());
+
+            editor = await service.SaveLayoutAsync([new("final", 123, -456)], CancellationToken.None);
+            Assert.Equal(new PublicSeasonalPosition(123, -456), Assert.Single(editor.Quests, x => x.Id == "final").Position);
+            editor = await service.SaveTraderAsync("tour", "fence", CancellationToken.None);
+            Assert.Equal("Fence", Assert.Single(editor.Quests, x => x.Id == "tour").Trader!.Name);
+            Assert.Null(Assert.Single(editor.Quests, x => x.Id == "tour").ImportedTrader);
+            Assert.Equal("fence", Assert.Single(editor.Quests, x => x.Id == "tour").TraderOverrideId);
+
+            await service.ResetTraderAsync("tour", CancellationToken.None);
+            await service.ResetLayoutAsync(CancellationToken.None);
+            editor = await service.ResetEdgesAsync(CancellationToken.None);
+            Assert.Equal(2, editor.EffectiveEdges.Count);
+            Assert.All(editor.EffectiveEdges, edge => Assert.Equal("source", edge.Origin));
+            Assert.Empty(await db.SeasonalQuestEdgeOverrides.ToListAsync());
+            Assert.Empty(await db.SeasonalQuestLayoutOverrides.ToListAsync());
+            Assert.Empty(await db.SeasonalQuestNodeOverrides.ToListAsync());
+            Assert.Equal(2, await db.SeasonalQuestEdges.CountAsync());
+            Assert.Equal(tourId, (await db.SeasonalQuestEdges.SingleAsync(x => x.ToQuestId == finalId)).FromQuestId);
+        }
     }
 
     [LocalPostgresFact]

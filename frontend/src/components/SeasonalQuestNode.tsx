@@ -14,7 +14,7 @@ export function SeasonalQuestNode({ id, data, selected }: NodeProps<SeasonalFlow
       onFocus={() => data.onFocus?.(id)} onBlur={() => data.onFocus?.(null)}>
       <span className="node-kind">Seasonal quest</span>
       <strong>{quest.name}</strong>
-      <span className="quest-node-trader">{quest.trader ?? 'Trader —'}</span>
+      <span className="quest-node-trader seasonal-node-trader">{quest.trader?.imageUrl && <img src={quest.trader.imageUrl} alt="" loading="lazy" />}{quest.trader?.name ?? 'Trader —'}</span>
       <div className="quest-node-badges">
         <span>{quest.objectives.length} objective{quest.objectives.length === 1 ? '' : 's'}</span>
         <span>{quest.rewards.length} reward{quest.rewards.length === 1 ? '' : 's'}</span>

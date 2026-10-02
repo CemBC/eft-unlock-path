@@ -29,22 +29,40 @@ export type SeasonalWikiPreviewResponse = {
 export type SeasonalWikiImportResponse = { importRunId: string; status: string; questCount: number; edgeCount: number; completedAt: string }
 export type SeasonalQuestlineFeatureState = { enabled: boolean; hasImportedData: boolean; updatedAt: string | null }
 export type PublicFeatureState = { seasonalQuestline: boolean }
+export type SeasonalQuestlineTrader = { id: string; name: string; imageUrl: string | null }
+export type SeasonalQuestlineReward = { text: string; item: ItemSummary | null }
+export type SeasonalQuestlinePosition = { x: number; y: number }
 export type SeasonalQuestlineQuest = {
   id: string
   name: string
-  trader: string | null
+  trader: SeasonalQuestlineTrader | null
   objectives: string[]
   requirements: string[]
-  rewards: string[]
+  rewards: SeasonalQuestlineReward[]
   sourceUrl: string
+  position: SeasonalQuestlinePosition | null
 }
-export type SeasonalQuestlineEdge = { fromQuestId: string; toQuestId: string; type: 'normal' | 'choice' }
+export type SeasonalQuestlineEdge = { fromQuestId: string; toQuestId: string; type: 'normal' | 'choice' | 'failure' }
 export type SeasonalQuestlineResponse = {
   questlineId: string
   name: string
   source: 'WikiManual'
   quests: SeasonalQuestlineQuest[]
   edges: SeasonalQuestlineEdge[]
+}
+export type AdminSeasonalQuestlineQuest = Omit<SeasonalQuestlineQuest, 'trader'> & {
+  importedTrader: string | null
+  trader: SeasonalQuestlineTrader | null
+  traderOverrideId: string | null
+}
+export type AdminSeasonalQuestlineEdge = SeasonalQuestlineEdge & { origin: 'source' | 'manual' }
+export type AdminSeasonalQuestlineEditor = {
+  questlineId: string
+  source: 'WikiManual'
+  quests: AdminSeasonalQuestlineQuest[]
+  sourceEdges: AdminSeasonalQuestlineEdge[]
+  effectiveEdges: AdminSeasonalQuestlineEdge[]
+  traders: SeasonalQuestlineTrader[]
 }
 
 export type ItemSearchEntry = {

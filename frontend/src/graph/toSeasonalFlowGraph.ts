@@ -7,9 +7,9 @@ export type SeasonalFlowNodeData = {
   onHover?: (questId: string | null) => void
   onFocus?: (questId: string | null) => void
 }
-export type SeasonalFlowEdgeData = { type: SeasonalQuestlineEdge['type'] }
+export type SeasonalFlowEdgeData = { type: SeasonalQuestlineEdge['type']; selfLoop: boolean }
 export type SeasonalFlowNode = Node<SeasonalFlowNodeData, 'seasonalQuest'>
-export type SeasonalFlowEdge = Edge<SeasonalFlowEdgeData, 'smoothstep'>
+export type SeasonalFlowEdge = Edge<SeasonalFlowEdgeData, 'smoothstep' | 'seasonalSelf'>
 
 const compareQuests = (left: SeasonalQuestlineQuest, right: SeasonalQuestlineQuest) =>
   left.name.localeCompare(right.name) || left.id.localeCompare(right.id)
@@ -76,27 +76,55 @@ export function toSeasonalFlowGraph(response: SeasonalQuestlineResponse): { node
     sweep([...orderedLayers].reverse(), successors)
   }
 
+  // Put the intermediate side of a shortcut/alternate route on its own lane.
+  // This is topology-driven: it makes any direct edge plus longer alternate path
+  // read as a branch and convergence without naming a particular questline.
+  const reaches = (from: string, target: string): boolean => {
+    const pending = [...(outgoing.get(from) ?? [])]
+    const visited = new Set<string>()
+    while (pending.length) {
+      const current = pending.pop()!
+      if (current === target) return true
+      if (visited.has(current)) continue
+      visited.add(current); pending.push(...(outgoing.get(current) ?? []))
+    }
+    return false
+  }
+  const branchLane = new Set<string>()
+  for (const edge of validEdges) {
+    const fromDepth = depths.get(edge.fromQuestId) ?? 0
+    const toDepth = depths.get(edge.toQuestId) ?? 0
+    if (toDepth - fromDepth < 2) continue
+    for (const quest of quests.values()) {
+      const depth = depths.get(quest.id) ?? 0
+      if (depth > fromDepth && depth < toDepth && reaches(edge.fromQuestId, quest.id) && reaches(quest.id, edge.toQuestId))
+        branchLane.add(quest.id)
+    }
+  }
+
   const nodes = orderedLayers.flatMap(([depth, layer]) => layer.map((quest, index): SeasonalFlowNode => ({
     id: quest.id,
     type: 'seasonalQuest',
-    position: { x: depth * 400, y: (index - (layer.length - 1) / 2) * 230 },
+    position: quest.position ?? { x: depth * 400, y: (index - (layer.length - 1) / 2) * 230 - (branchLane.has(quest.id) ? 190 : 0) },
     data: { quest },
   })))
   const edges = validEdges.map((edge): SeasonalFlowEdge => {
     const choice = edge.type === 'choice'
+    const failure = edge.type === 'failure'
+    const semanticColor = choice ? '#b88746' : failure ? '#a96872' : undefined
     return {
       id: `${edge.fromQuestId}->${edge.toQuestId}:${edge.type}`,
       source: edge.fromQuestId,
       target: edge.toQuestId,
-      type: 'smoothstep',
-      label: choice ? 'CHOICE' : undefined,
-      labelStyle: choice ? { fill: '#e0b36a', fontWeight: 800, fontSize: 12 } : undefined,
-      labelBgStyle: choice ? { fill: '#241f18', fillOpacity: 0.95 } : undefined,
-      labelBgPadding: choice ? [6, 4] : undefined,
-      labelBgBorderRadius: choice ? 4 : undefined,
-      style: choice ? { stroke: '#b88746', strokeWidth: 2.4 } : undefined,
-      markerEnd: choice ? { type: 'arrowclosed', color: '#b88746' } : { type: 'arrowclosed' },
-      data: { type: edge.type },
+      type: edge.fromQuestId === edge.toQuestId ? 'seasonalSelf' : 'smoothstep',
+      label: choice ? 'CHOICE' : failure ? 'FAILURE' : undefined,
+      labelStyle: semanticColor ? { fill: choice ? '#e0b36a' : '#d8a2aa', fontWeight: 800, fontSize: 12 } : undefined,
+      labelBgStyle: semanticColor ? { fill: '#241f18', fillOpacity: 0.95 } : undefined,
+      labelBgPadding: semanticColor ? [6, 4] : undefined,
+      labelBgBorderRadius: semanticColor ? 4 : undefined,
+      style: semanticColor ? { stroke: semanticColor, strokeWidth: 2.4 } : undefined,
+      markerEnd: semanticColor ? { type: 'arrowclosed', color: semanticColor } : { type: 'arrowclosed' },
+      data: { type: edge.type, selfLoop: edge.fromQuestId === edge.toQuestId },
     }
   })
   return { nodes, edges }
