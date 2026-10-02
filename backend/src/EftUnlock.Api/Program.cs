@@ -41,6 +41,7 @@ builder.Services.AddSingleton<SeasonalWikiPageParser>();
 builder.Services.AddScoped<SeasonalWikiCrawler>();
 builder.Services.AddScoped<SeasonalWikiImportService>();
 builder.Services.AddScoped<SeasonalQuestlineFeatureService>();
+builder.Services.AddScoped<SeasonalQuestlineQueryService>();
 builder.Services.AddOptions<EftUnlock.Infrastructure.Sync.SyncOptions>();
 builder.Services.AddOptions<DatabaseOptions>().Bind(builder.Configuration.GetSection("Database"))
     .Validate(x => x.IsValid(), "Invalid Database configuration.").ValidateOnStart();

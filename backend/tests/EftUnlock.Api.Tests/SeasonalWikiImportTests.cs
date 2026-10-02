@@ -1,4 +1,7 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EftUnlock.Api;
 using EftUnlock.Infrastructure.Persistence;
 using EftUnlock.Infrastructure.SeasonalWiki;
@@ -15,6 +18,86 @@ public sealed class SeasonalWikiImportTests
     public void PublicFeatureContractExposesOnlyTheSafeBoolean()
     {
         Assert.Equal(["SeasonalQuestline"], typeof(PublicFeatureResponse).GetProperties().Select(x => x.Name).ToArray());
+    }
+
+    [LocalPostgresFact]
+    public async Task PublicQuestlineIsFlagGatedDbBackedDeterministicAndSafe()
+    {
+        await using var database = await ItemEndpointTests.QueryDatabase.Create();
+        var importedAt = new DateTimeOffset(2026, 10, 2, 11, 10, 14, TimeSpan.Zero);
+        await using (var db = database.Context())
+        {
+            var olderRun = new SeasonalQuestImportRun
+            {
+                QuestlineKey = "wiki-manual:older", StartedAt = importedAt.AddDays(-1), CompletedAt = importedAt.AddDays(-1),
+                SeedUrl = Url("Older"), QuestCount = 1, EdgeCount = 0, WarningCount = 0, Status = "Succeeded",
+                SourceType = SeasonalQuestSourceType.WikiManual, ContentHash = new string('a', 64)
+            };
+            var currentRun = new SeasonalQuestImportRun
+            {
+                QuestlineKey = "wiki-manual:fandom-page:45602", StartedAt = importedAt.AddSeconds(-1), CompletedAt = importedAt,
+                SeedUrl = Url("Tour"), QuestCount = 4, EdgeCount = 4, WarningCount = 1, Status = "Succeeded",
+                SourceType = SeasonalQuestSourceType.WikiManual, ContentHash = new string('b', 64)
+            };
+            db.AddRange(olderRun, currentRun);
+            await db.SaveChangesAsync();
+            db.SeasonalQuests.Add(new SeasonalQuest
+            {
+                QuestlineKey = olderRun.QuestlineKey, CanonicalKey = "older:1", Name = "Older seasonal quest", Trader = "Prapor",
+                ObjectivesJson = "[]", RequirementsJson = "[]", RewardsJson = "[]", SourceUrl = Url("Older"),
+                ImportedAt = importedAt.AddDays(-1), ImportRunId = olderRun.Id
+            });
+            var tour = SeasonalQuest("fandom-page:1", "Tour", null, ["Objective"], [], [], currentRun, importedAt);
+            var final = SeasonalQuest("fandom-page:2", "Final Stretch", "Fence", ["Objective"], ["Requirement"], ["Reward"], currentRun, importedAt);
+            var consequences = SeasonalQuest("fandom-page:3", "Consequences of Our Decisions", "Mechanic", [], [], [], currentRun, importedAt);
+            var desperate = SeasonalQuest("fandom-page:4", "Desperate Assault", "Mechanic", [], [], [], currentRun, importedAt);
+            db.AddRange(tour, final, consequences, desperate);
+            await db.SaveChangesAsync();
+            db.SeasonalQuestEdges.AddRange(
+                new() { FromQuestId = tour.Id, ToQuestId = final.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id },
+                new() { FromQuestId = final.Id, ToQuestId = consequences.Id, Outcome = SeasonalQuestEdgeOutcome.Choice, ImportRunId = currentRun.Id },
+                new() { FromQuestId = final.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id },
+                new() { FromQuestId = consequences.Id, ToQuestId = desperate.Id, Outcome = SeasonalQuestEdgeOutcome.Normal, ImportRunId = currentRun.Id });
+            await db.SaveChangesAsync();
+        }
+
+        using var outage = new ItemEndpointTests.OutageHandler();
+        await using var app = database.App(outage);
+        using var http = app.CreateClient();
+        using (var disabled = await http.GetAsync("/api/seasonal-questline"))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, disabled.StatusCode);
+            Assert.Equal("seasonal_questline_unavailable", (await disabled.Content.ReadFromJsonAsync<JsonObject>())!["code"]!.GetValue<string>());
+        }
+
+        await using (var db = database.Context())
+            Assert.True((await new SeasonalQuestlineFeatureService(db, TimeProvider.System).SetAsync(true, CancellationToken.None)).Enabled);
+
+        var response = (await http.GetFromJsonAsync<PublicSeasonalQuestline>("/api/seasonal-questline"))!;
+        Assert.Equal("wiki-manual:fandom-page:45602", response.QuestlineId);
+        Assert.Equal("Seasonal Questline", response.Name);
+        Assert.Equal("WikiManual", response.Source);
+        Assert.Equal(4, response.Quests.Count);
+        Assert.Equal(4, response.Edges.Count);
+        Assert.DoesNotContain(response.Quests, x => x.Name == "Older seasonal quest");
+        Assert.Single(response.Quests, x => x.Name == "Desperate Assault");
+        Assert.Null(Assert.Single(response.Quests, x => x.Name == "Tour").Trader);
+        Assert.Equal("choice", Assert.Single(response.Edges, x => x.FromQuestId == "fandom-page:2" && x.ToQuestId == "fandom-page:3").Type);
+        Assert.Equal(3, response.Edges.Count(x => x.Type == "normal"));
+        var json = JsonNode.Parse(await http.GetStringAsync("/api/seasonal-questline"))!;
+        Assert.Null(json["importRunId"]);
+        Assert.Null(json["contentHash"]);
+        Assert.Null(json["warningCount"]);
+        Assert.Null(json["quests"]![0]!["importedAt"]);
+        Assert.Equal(0, outage.Calls);
+
+        await using (var db = database.Context())
+        {
+            Assert.False((await new SeasonalQuestlineFeatureService(db, TimeProvider.System).SetAsync(false, CancellationToken.None)).Enabled);
+            Assert.Equal(5, await db.SeasonalQuests.CountAsync());
+            Assert.Equal(4, await db.SeasonalQuestEdges.CountAsync());
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/seasonal-questline")).StatusCode);
     }
 
     [LocalPostgresFact]
@@ -144,6 +227,21 @@ public sealed class SeasonalWikiImportTests
     }
 
     private static string Url(string slug) => $"https://{SeasonalWikiOptions.Host}/wiki/{slug}";
+
+    private static SeasonalQuest SeasonalQuest(string key, string name, string? trader, string[] objectives,
+        string[] requirements, string[] rewards, SeasonalQuestImportRun run, DateTimeOffset importedAt) => new()
+    {
+        QuestlineKey = run.QuestlineKey,
+        CanonicalKey = key,
+        Name = name,
+        Trader = trader,
+        ObjectivesJson = JsonSerializer.Serialize(objectives),
+        RequirementsJson = JsonSerializer.Serialize(requirements),
+        RewardsJson = JsonSerializer.Serialize(rewards),
+        SourceUrl = Url(name.Replace(' ', '_')),
+        ImportedAt = importedAt,
+        ImportRunId = run.Id
+    };
 
     private static string Page(string name, string relatedLinks = "", string relationLabel = "Leads to") => $"""
         <div id="va-infobox0-content"><table class="va-infobox-group">
