@@ -24,7 +24,7 @@ public sealed class SeasonalWikiImportTests
         var clock = new TestTimeProvider(new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero));
         var source = new FakeSource(new Dictionary<string, (long PageId, string Title, string Html)>
         {
-            ["A"] = (1, "Quest A", Page("Quest A", "<a href='/wiki/B'>Quest B</a>")),
+            ["A"] = (1, "Quest A", Page("Quest A", "<a href='/wiki/B'>Quest B</a>", "Other choices")),
             ["B"] = (2, "Quest B", Page("Quest B"))
         });
 
@@ -51,7 +51,7 @@ public sealed class SeasonalWikiImportTests
             Assert.Equal(2, imported.QuestCount);
             Assert.Equal(1, imported.EdgeCount);
             Assert.Equal(2, await db.SeasonalQuests.CountAsync());
-            Assert.Single(await db.SeasonalQuestEdges.ToListAsync());
+            Assert.Equal(SeasonalQuestEdgeOutcome.Choice, (await db.SeasonalQuestEdges.SingleAsync()).Outcome);
             Assert.Equal(0, await db.SeasonalWikiPreviews.CountAsync());
             Assert.All(await db.SeasonalQuests.ToListAsync(), quest => Assert.Equal(SeasonalQuestSourceType.WikiManual, quest.SourceType));
 
@@ -60,7 +60,7 @@ public sealed class SeasonalWikiImportTests
             Assert.Equal(2, await db.SeasonalQuests.CountAsync());
         }
 
-        source.Pages["A"] = (1, "Quest A updated", Page("Quest A updated", "<a href='/wiki/B'>Quest B</a>"));
+        source.Pages["A"] = (1, "Quest A updated", Page("Quest A updated", "<a href='/wiki/B'>Quest B</a>", "Other choices"));
         await using (var db = database.Context())
         {
             var services = Services(db, source, clock);
@@ -145,10 +145,13 @@ public sealed class SeasonalWikiImportTests
 
     private static string Url(string slug) => $"https://{SeasonalWikiOptions.Host}/wiki/{slug}";
 
-    private static string Page(string name, string leadsTo = "") => $"""
-        <div id="va-infobox0-content"><table>
+    private static string Page(string name, string relatedLinks = "", string relationLabel = "Leads to") => $"""
+        <div id="va-infobox0-content"><table class="va-infobox-group">
+          <tr><th class="va-infobox-header">Quest data</th></tr>
           <tr><td class="va-infobox-label">Given by</td><td class="va-infobox-content">Prapor</td></tr>
-          <tr><td class="va-infobox-content">Leads to: {leadsTo}</td></tr>
+        </table><table class="va-infobox-group">
+          <tr><th class="va-infobox-header">Related quests</th></tr>
+          <tr><td class="va-infobox-content">{relationLabel}: {relatedLinks}</td></tr>
         </table></div>
         <h2><span id="Objectives">Objectives</span></h2><ul><li>Complete {name}</li></ul>
         <h2><span id="Rewards">Rewards</span></h2><ul><li>Reward {name}</li></ul>

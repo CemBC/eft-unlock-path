@@ -33,14 +33,14 @@ public sealed class SeasonalWikiException(string code, string message) : Excepti
     public string Code { get; } = code;
 }
 
-public enum SeasonalWikiRelationOutcome { Normal, Success, Failure }
+public enum SeasonalWikiRelationOutcome { Normal, Choice, Success, Failure }
 public enum SeasonalWikiRelationDirection { PreviousToCurrent, CurrentToNext }
 
 public sealed record SeasonalWikiSourcePage(Uri RequestedUrl, Uri CanonicalUrl, long PageId, string Title, string Html);
 public sealed record SeasonalWikiRelation(Uri TargetUrl, SeasonalWikiRelationDirection Direction, SeasonalWikiRelationOutcome Outcome);
 public sealed record SeasonalWikiQuestDocument(string CanonicalKey, string Name, string? Trader,
     IReadOnlyList<string> Objectives, IReadOnlyList<string> Requirements, IReadOnlyList<string> Rewards,
-    string SourceUrl, long PageId, IReadOnlyList<SeasonalWikiRelation> Relations);
+    string SourceUrl, long PageId, IReadOnlyList<SeasonalWikiRelation> Relations, IReadOnlyList<string> Warnings);
 public sealed record SeasonalWikiQuestPreview(string CanonicalKey, string Name, string? Trader,
     IReadOnlyList<string> Objectives, IReadOnlyList<string> Requirements, IReadOnlyList<string> Rewards,
     string SourceType, string SourceUrl, long PageId);
@@ -205,6 +205,7 @@ public sealed class SeasonalWikiPageParser
         var document = new HtmlParser().ParseDocument(source.Html);
         var infobox = document.QuerySelector("#va-infobox0-content") ?? document.QuerySelector(".va-infobox-cont") ??
             throw new SeasonalWikiException("wiki_page_unrecognized", "Quest page format not recognized");
+        var name = Clean(source.Title);
         var trader = infobox.QuerySelectorAll("tr").Select(row => new
         {
             Label = Clean(row.QuerySelector(".va-infobox-label")?.TextContent),
@@ -212,19 +213,36 @@ public sealed class SeasonalWikiPageParser
         }).FirstOrDefault(row => row.Label.Equals("Given by", StringComparison.OrdinalIgnoreCase))?.Value;
 
         var relations = new List<SeasonalWikiRelation>();
-        foreach (var cell in infobox.QuerySelectorAll(".va-infobox-content"))
+        var warnings = new List<string>();
+        if (string.IsNullOrWhiteSpace(trader)) warnings.Add($"Trader unresolved for {name}.");
+        var relationshipGroups = infobox.QuerySelectorAll("table.va-infobox-group")
+            .Where(group => Clean(group.QuerySelector(".va-infobox-header")?.TextContent)
+                .Equals("Related quests", StringComparison.OrdinalIgnoreCase));
+        foreach (var cell in relationshipGroups.SelectMany(group => group.QuerySelectorAll(".va-infobox-content")))
         {
             var text = Clean(cell.TextContent);
             var mapping = Relation(text);
-            if (mapping is null) continue;
-            foreach (var anchor in cell.QuerySelectorAll("a[href]"))
+            var anchors = cell.QuerySelectorAll("a[href]");
+            if (mapping is null)
+            {
+                if (anchors.Length > 0)
+                    warnings.Add($"Unclassified related quest field '{RelationLabel(text)}' on {name}.");
+                continue;
+            }
+            var validTargets = 0;
+            foreach (var anchor in anchors)
                 if (SeasonalWikiUrlPolicy.TryNormalizeRelation(source.CanonicalUrl, anchor.GetAttribute("href"), out var target))
+                {
                     relations.Add(new(target, mapping.Value.Direction, mapping.Value.Outcome));
+                    validTargets++;
+                }
+            if (validTargets == 0 && !IsEmptyRelation(text))
+                warnings.Add($"Malformed related quest field '{RelationLabel(text)}' on {name}.");
         }
 
-        return new($"fandom-page:{source.PageId}", Clean(source.Title), string.IsNullOrWhiteSpace(trader) ? null : trader,
+        return new($"fandom-page:{source.PageId}", name, string.IsNullOrWhiteSpace(trader) ? null : trader,
             Section(document, "Objectives"), Section(document, "Requirements"), Section(document, "Rewards"),
-            source.CanonicalUrl.AbsoluteUri, source.PageId, relations.Distinct().ToArray());
+            source.CanonicalUrl.AbsoluteUri, source.PageId, relations.Distinct().ToArray(), warnings.Distinct().ToArray());
     }
 
     private static (SeasonalWikiRelationDirection Direction, SeasonalWikiRelationOutcome Outcome)? Relation(string text)
@@ -234,11 +252,29 @@ public sealed class SeasonalWikiPageParser
         if (text.StartsWith("Leads to:", StringComparison.OrdinalIgnoreCase) || text.StartsWith("Next:", StringComparison.OrdinalIgnoreCase) ||
             text.StartsWith("Required for:", StringComparison.OrdinalIgnoreCase))
             return (SeasonalWikiRelationDirection.CurrentToNext, SeasonalWikiRelationOutcome.Normal);
+        if (text.StartsWith("Other choices:", StringComparison.OrdinalIgnoreCase))
+            return (SeasonalWikiRelationDirection.CurrentToNext, SeasonalWikiRelationOutcome.Choice);
         if (text.StartsWith("Success:", StringComparison.OrdinalIgnoreCase))
             return (SeasonalWikiRelationDirection.CurrentToNext, SeasonalWikiRelationOutcome.Success);
         if (text.StartsWith("Failure:", StringComparison.OrdinalIgnoreCase))
             return (SeasonalWikiRelationDirection.CurrentToNext, SeasonalWikiRelationOutcome.Failure);
         return null;
+    }
+
+    private static string RelationLabel(string text)
+    {
+        var separator = text.IndexOf(':');
+        var label = separator >= 0 ? text[..separator] : text;
+        return label.Length <= 80 ? label : label[..80];
+    }
+
+    private static bool IsEmptyRelation(string text)
+    {
+        var separator = text.IndexOf(':');
+        if (separator < 0) return false;
+        var value = text[(separator + 1)..].Trim();
+        return value.Length == 0 || value.Equals("None", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("N/A", StringComparison.OrdinalIgnoreCase) || value == "-";
     }
 
     private static string[] Section(IDocument document, string id)
@@ -293,6 +329,7 @@ public sealed class SeasonalWikiCrawler(ISeasonalWikiPageSource source, Seasonal
                 if (visited.Count > 1 && settings.RequestDelay > TimeSpan.Zero) await Task.Delay(settings.RequestDelay, total.Token);
                 var page = await source.FetchAsync(url, total.Token);
                 var quest = parser.Parse(page);
+                warnings.AddRange(quest.Warnings);
                 if (url == seed) questlineKey = $"wiki-manual:{quest.CanonicalKey}";
                 aliases[url.AbsoluteUri] = quest.CanonicalKey;
                 aliases[page.CanonicalUrl.AbsoluteUri] = quest.CanonicalKey;
@@ -332,7 +369,7 @@ public sealed class SeasonalWikiCrawler(ISeasonalWikiPageSource source, Seasonal
         var questList = quests.Values.OrderBy(x => x.CanonicalKey, StringComparer.Ordinal).Select(x =>
             new SeasonalWikiQuestPreview(x.CanonicalKey, x.Name, x.Trader, x.Objectives, x.Requirements, x.Rewards,
                 "WikiManual", x.SourceUrl, x.PageId)).ToArray();
-        var edgeList = edges.Distinct().OrderBy(x => x.FromCanonicalKey, StringComparer.Ordinal).ThenBy(x => x.Outcome, StringComparer.Ordinal)
+        var edgeList = NormalizeChoiceEdges(edges, warnings).OrderBy(x => x.FromCanonicalKey, StringComparer.Ordinal).ThenBy(x => x.Outcome, StringComparer.Ordinal)
             .ThenBy(x => x.ToCanonicalKey, StringComparer.Ordinal).ToArray();
         var stableQuestlineKey = questlineKey ?? throw new SeasonalWikiException("wiki_page_unrecognized", "Quest page format not recognized");
         var hash = ComputeContentHash(seed.AbsoluteUri, stableQuestlineKey, questList, edgeList);
@@ -347,4 +384,48 @@ public sealed class SeasonalWikiCrawler(ISeasonalWikiPageSource source, Seasonal
         var normalized = JsonSerializer.Serialize(new { startUrl, questlineKey, quests, edges });
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
     }
+
+    private static IReadOnlyList<SeasonalWikiEdgePreview> NormalizeChoiceEdges(
+        IEnumerable<SeasonalWikiEdgePreview> source, ICollection<string> warnings)
+    {
+        var normalized = new List<SeasonalWikiEdgePreview>();
+        foreach (var pair in source.Distinct().GroupBy(EdgePairKey, StringComparer.Ordinal))
+        {
+            var edges = pair.ToArray();
+            var choices = edges.Where(edge => edge.Outcome == nameof(SeasonalWikiRelationOutcome.Choice)).ToArray();
+            if (choices.Length == 0)
+            {
+                normalized.AddRange(edges);
+                continue;
+            }
+
+            var directionalHints = edges.Where(edge => edge.Outcome != nameof(SeasonalWikiRelationOutcome.Choice))
+                .GroupBy(EdgeDirectionKey, StringComparer.Ordinal).Select(group => group.First()).ToArray();
+            if (directionalHints.Length == 1)
+            {
+                normalized.Add(directionalHints[0] with { Outcome = nameof(SeasonalWikiRelationOutcome.Choice) });
+                continue;
+            }
+
+            var choiceDirections = choices.GroupBy(EdgeDirectionKey, StringComparer.Ordinal).Select(group => group.First()).ToArray();
+            if (directionalHints.Length == 0 && choiceDirections.Length == 1)
+            {
+                normalized.Add(choiceDirections[0]);
+                continue;
+            }
+
+            var names = edges.SelectMany(edge => new[] { edge.FromName, edge.ToName }).Distinct(StringComparer.Ordinal)
+                .OrderBy(value => value, StringComparer.Ordinal);
+            warnings.Add($"Choice direction ambiguous between {string.Join(" and ", names)}; relationship omitted.");
+        }
+        return normalized.Distinct().ToArray();
+    }
+
+    private static string EdgePairKey(SeasonalWikiEdgePreview edge) =>
+        string.CompareOrdinal(edge.FromCanonicalKey, edge.ToCanonicalKey) <= 0
+            ? edge.FromCanonicalKey + "\0" + edge.ToCanonicalKey
+            : edge.ToCanonicalKey + "\0" + edge.FromCanonicalKey;
+
+    private static string EdgeDirectionKey(SeasonalWikiEdgePreview edge) =>
+        edge.FromCanonicalKey + "\0" + edge.ToCanonicalKey;
 }
