@@ -5,6 +5,10 @@ namespace EftUnlock.Api;
 public sealed record SeasonalWikiPreviewRequest(string StartUrl);
 public sealed record SeasonalWikiImportRequest(Guid PreviewId);
 public sealed record SeasonalQuestlineToggleRequest(bool Enabled);
+public sealed record SeasonalEditorEdgesRequest(IReadOnlyList<SeasonalEdgeEdit> Edges);
+public sealed record SeasonalEditorLayoutRequest(IReadOnlyList<SeasonalLayoutEdit> Positions);
+public sealed record SeasonalEditorTraderRequest(string QuestId, string TraderId);
+public sealed record SeasonalEditorQuestRequest(string QuestId);
 public sealed record PublicFeatureResponse(bool SeasonalQuestline);
 public sealed record SeasonalWikiPreviewResponse(Guid PreviewId, DateTimeOffset ExpiresAt, bool ExistingImportedQuestline,
     string StartUrl, string QuestlineKey, IReadOnlyList<SeasonalWikiQuestPreview> Quests, IReadOnlyList<SeasonalWikiEdgePreview> Edges,
@@ -77,6 +81,56 @@ public static class SeasonalWikiEndpoints
         }).RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy).WithTags("Features").WithName("GetPublicFeatures")
             .Produces<PublicFeatureResponse>();
 
+        app.MapGet("/api/admin/seasonal-questline/editor", async (SeasonalQuestlineQueryService service, CancellationToken ct) =>
+        {
+            var editor = await service.GetEditorAsync(ct);
+            return editor is null ? EditorUnavailable() : Results.Ok(editor);
+        }).RequireAuthorization(AdminAuthentication.Policy).WithTags("Admin").WithName("GetSeasonalQuestlineEditor")
+            .Produces<AdminSeasonalQuestlineEditor>().Produces<PublicApiProblem>(401, "application/problem+json")
+            .Produces<PublicApiProblem>(404, "application/problem+json");
+
+        app.MapPut("/api/admin/seasonal-questline/editor/edges", async (SeasonalEditorEdgesRequest request, HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.SaveEdgesAsync(request.Edges ?? [], ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("SaveSeasonalQuestlineEdges").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPost("/api/admin/seasonal-questline/editor/edges/reset", async (HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.ResetEdgesAsync(ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("ResetSeasonalQuestlineEdges").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPut("/api/admin/seasonal-questline/editor/layout", async (SeasonalEditorLayoutRequest request, HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.SaveLayoutAsync(request.Positions ?? [], ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("SaveSeasonalQuestlineLayout").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPost("/api/admin/seasonal-questline/editor/layout/reset", async (HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.ResetLayoutAsync(ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("ResetSeasonalQuestlineLayout").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPut("/api/admin/seasonal-questline/editor/trader", async (SeasonalEditorTraderRequest request, HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.SaveTraderAsync(request.QuestId ?? "", request.TraderId ?? "", ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("SaveSeasonalQuestlineTrader").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
+        app.MapPost("/api/admin/seasonal-questline/editor/trader/reset", async (SeasonalEditorQuestRequest request, HttpContext context,
+            SeasonalQuestlineQueryService service, CancellationToken ct) =>
+            await EditorMutation(context, () => service.ResetTraderAsync(request.QuestId ?? "", ct)))
+            .RequireAuthorization(AdminAuthentication.Policy).RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
+            .WithTags("Admin").WithName("ResetSeasonalQuestlineTrader").Produces<AdminSeasonalQuestlineEditor>()
+            .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
+
         app.MapGet("/api/seasonal-questline", async (SeasonalQuestlineQueryService service, CancellationToken ct) =>
         {
             var questline = await service.GetActiveAsync(ct);
@@ -97,6 +151,16 @@ public static class SeasonalWikiEndpoints
         "wiki_crawl_timeout" => ApiErrors.Problem(504, error.Code, error.Message),
         _ => ApiErrors.Problem(400, error.Code, error.Message)
     };
+
+    private static async Task<IResult> EditorMutation(HttpContext context, Func<Task<AdminSeasonalQuestlineEditor>> action)
+    {
+        if (AdminAuthentication.ValidateAntiforgery(context) is { } csrfFailure) return csrfFailure;
+        try { return Results.Ok(await action()); }
+        catch (SeasonalWikiException error) { return WikiProblem(error); }
+    }
+
+    private static IResult EditorUnavailable() =>
+        ApiErrors.Problem(404, "seasonal_editor_unavailable", "No imported seasonal questline is available");
 
     private static string SafeLogPath(string? value) => Uri.TryCreate(value, UriKind.Absolute, out var uri)
         ? uri.Host + uri.AbsolutePath : "invalid-url";

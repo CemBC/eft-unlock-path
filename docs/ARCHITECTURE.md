@@ -131,6 +131,17 @@ independent of the item-data game mode. Its React Flow view uses the same wheel,
 selection, and right-side detail interaction as acquisition graphs. `Choice`
 edges have a labelled amber treatment; normal edges retain the base styling.
 
+The imported Wiki graph remains immutable source evidence. Authenticated admin
+corrections are stored in separate edge, node, and layout override tables. A
+single effective-graph service combines the selected imported questline with
+those overrides for both the public endpoint and the Admin Seasonal Questline
+Editor. Edge overrides can hide a source relation or add a manual relation;
+layout overrides provide optional node coordinates; node overrides provide an
+optional existing-trader mapping. Removing an override restores the imported
+value without re-crawling or rewriting the Wiki rows. Editor mutations require
+the existing admin session and CSRF boundary and never change the visibility
+feature flag.
+
 ### 6. Typed generalized acquisition persistence (Redesign Phase 1)
 
 Keep `TraderOffers` for money sales and barters, and add typed craft and task

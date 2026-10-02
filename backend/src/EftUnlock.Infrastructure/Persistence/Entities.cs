@@ -258,6 +258,44 @@ public sealed class SeasonalQuestEdge
     public SeasonalQuestImportRun ImportRun { get; set; } = null!;
 }
 
+public enum SeasonalQuestEdgeOverrideKind { HideSource, AddManual }
+
+public sealed class SeasonalQuestEdgeOverride
+{
+    public long Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public SeasonalQuestEdgeOverrideKind Kind { get; set; }
+    public long FromQuestId { get; set; }
+    public SeasonalQuest FromQuest { get; set; } = null!;
+    public long ToQuestId { get; set; }
+    public SeasonalQuest ToQuest { get; set; } = null!;
+    public SeasonalQuestEdgeOutcome Outcome { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class SeasonalQuestLayoutOverride
+{
+    public long Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public long QuestId { get; set; }
+    public SeasonalQuest Quest { get; set; } = null!;
+    public double X { get; set; }
+    public double Y { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class SeasonalQuestNodeOverride
+{
+    public long Id { get; set; }
+    public required string QuestlineKey { get; set; }
+    public long QuestId { get; set; }
+    public SeasonalQuest Quest { get; set; } = null!;
+    public required string TraderTarkovId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 public sealed class SeasonalWikiPreview
 {
     public Guid Id { get; set; }

@@ -652,9 +652,34 @@ otherwise valid preview.
   the flag is inactive, or if a usable successful import is absent, it returns a
   sanitized `404 seasonal_questline_unavailable`. When active it returns the
   deterministic current questline identity/name, `WikiManual` source, normalized
-  quests (`id`, name, nullable trader, objectives, requirements, rewards, source
-  URL), and directed edges with lowercase `normal` or `choice` type. It exposes
-  no preview, import-run, hash, warning-count, feature-control, or session data.
+  effective quests (`id`, name, nullable resolved trader and image, objectives,
+  requirements, rewards with optional safely matched item/image, source URL,
+  and optional saved position), and directed effective edges with lowercase
+  `normal`, `choice`, or `failure` type. It exposes no preview, import-run, hash,
+  warning-count, feature-control, override provenance, or session data.
 
 The database default is inactive. The public entry is rendered only when this
 persisted flag is true and is independent of the selected Tarkov game mode.
+
+### Seasonal Questline editor
+
+The editor reads the currently selected imported `WikiManual` questline even
+when public visibility is inactive. It returns the effective graph plus source
+versus manual edge origin, imported/effective trader values, saved positions,
+and the existing trader choices used for safe mapping.
+
+- `GET /api/admin/seasonal-questline/editor` returns the editor model.
+- `PUT /api/admin/seasonal-questline/editor/edges` accepts the desired effective
+  edge set. Source differences are persisted as hide/add overrides; source rows
+  are not updated or deleted.
+- `POST /api/admin/seasonal-questline/editor/edges/reset` removes edge overrides.
+- `PUT /api/admin/seasonal-questline/editor/layout` stores explicit quest X/Y
+  positions; `POST /api/admin/seasonal-questline/editor/layout/reset` removes
+  those positions.
+- `PUT /api/admin/seasonal-questline/editor/trader` maps one seasonal quest to an
+  existing trader; `POST /api/admin/seasonal-questline/editor/trader/reset`
+  removes that mapping.
+
+All editor routes require the existing admin session. Mutations also require
+CSRF and the admin-write rate limit. Reset operations affect overrides only and
+never crawl, import, delete source graph data, or toggle public visibility.

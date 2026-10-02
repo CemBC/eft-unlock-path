@@ -65,6 +65,16 @@ of import metadata. Frontend tests verify flag-only visibility under all three
 game modes, DB-backed loading/error behavior, labelled choice edges, node-detail
 selection, exact Wiki/source warning copy, and unchanged wheel interaction.
 
+Seasonal editor integration coverage verifies that source edges remain intact
+while hide/add overrides change the effective graph, including type/target
+changes, multiple branches, convergence, and self-edges. It also covers edge
+reset, layout save/reset, unresolved-trader override/reset, safe exact reward
+item matching, and effective trader/item images. Frontend coverage verifies the
+artwork entry placement, absence of the Item acquisition switch, item selection
+returning to acquisition, staged editor changes, source/manual labels, explicit
+save/reset actions, saved-position priority, and graceful unresolved/unmatched
+fallbacks.
+
 ### Persistence/integration tests
 
 Test:

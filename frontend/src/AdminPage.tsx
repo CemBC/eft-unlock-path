@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
+import { ApiClientError, getAdminCsrf, getAdminSession, getAdminStatus, getSeasonalQuestlineEditor, getSeasonalQuestlineSetting, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, resetSeasonalQuestlineEdges, resetSeasonalQuestlineLayout, resetSeasonalQuestlineTrader, saveSeasonalQuestlineEdges, saveSeasonalQuestlineLayout, saveSeasonalQuestlineTrader, setSeasonalQuestlineSetting, triggerAdminSync } from './api/client'
 import { errorMessage } from './api/errorMessage'
-import type { AdminSessionResponse, AdminStatusResponse, GameMode, SeasonalQuestlineFeatureState, SeasonalWikiPreviewResponse } from './api/types'
+import type { AdminSeasonalQuestlineEdge, AdminSeasonalQuestlineEditor, AdminSessionResponse, AdminStatusResponse, GameMode, SeasonalQuestlineFeatureState, SeasonalWikiPreviewResponse } from './api/types'
+import { AdminSeasonalGraphEditor } from './components/AdminSeasonalGraphEditor'
 
 const modes: { gameMode: GameMode; label: string; description: string }[] = [
   { gameMode: 'regular', label: 'Regular PvP', description: 'Standard persistent PvP data' },
@@ -55,6 +56,10 @@ export function AdminPage() {
   const [feature, setFeature] = useState<SeasonalQuestlineFeatureState | null>(null)
   const [featureLoading, setFeatureLoading] = useState(false)
   const [featureError, setFeatureError] = useState<ApiClientError | null>(null)
+  const [editor, setEditor] = useState<AdminSeasonalQuestlineEditor | null>(null)
+  const [editorLoading, setEditorLoading] = useState(false)
+  const [editorError, setEditorError] = useState<ApiClientError | null>(null)
+  const [editorMessage, setEditorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     const existing = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
@@ -89,6 +94,20 @@ export function AdminPage() {
     void getAdminStatus().then((next) => { if (active) setStatus(next) })
       .catch((reason: unknown) => { if (active) setStatusError(asClientError(reason, 'Could not load synchronization status')) })
       .finally(() => { if (active) setStatusLoading(false) })
+    return () => { active = false }
+  }, [session])
+
+  useEffect(() => {
+    if (!session) { setEditor(null); return }
+    let active = true
+    setEditorLoading(true); setEditorError(null)
+    void getSeasonalQuestlineEditor().then((next) => { if (active) setEditor(next) })
+      .catch((reason: unknown) => {
+        if (active) {
+          const error = asClientError(reason, 'Could not load the seasonal graph editor')
+          if (error.status !== 404) setEditorError(error)
+        }
+      }).finally(() => { if (active) setEditorLoading(false) })
     return () => { active = false }
   }, [session])
 
@@ -162,6 +181,7 @@ export function AdminPage() {
       const result = await importSeasonalWiki(preview.previewId, session.csrfToken)
       setImportMessage(`Imported ${result.questCount} quests and ${result.edgeCount} relationships.`)
       setFeature(await getSeasonalQuestlineSetting())
+      setEditor(await getSeasonalQuestlineEditor())
     } catch (reason) { setPreviewError(asClientError(reason, 'Wiki import failed')) }
     finally { setImporting(false) }
   }
@@ -172,6 +192,14 @@ export function AdminPage() {
     try { setFeature(await setSeasonalQuestlineSetting(!feature.enabled, session.csrfToken)) }
     catch (reason) { setFeatureError(asClientError(reason, 'Feature update failed')) }
     finally { setFeatureLoading(false) }
+  }
+
+  async function updateEditor(action: () => Promise<AdminSeasonalQuestlineEditor>, message: string) {
+    if (editorLoading) return
+    setEditorLoading(true); setEditorError(null); setEditorMessage(null)
+    try { setEditor(await action()); setEditorMessage(message) }
+    catch (reason) { setEditorError(asClientError(reason, 'Seasonal graph update failed')) }
+    finally { setEditorLoading(false) }
   }
 
   if (checkingSession) return <main className="admin-page"><div className="admin-panel admin-loading" role="status">Checking admin session…</div></main>
@@ -269,6 +297,23 @@ export function AdminPage() {
         <button className="admin-secondary" type="button" disabled={featureLoading || !feature || (!feature.enabled && !feature.hasImportedData)} onClick={() => void toggleFeature()}>{featureLoading ? 'Updating…' : feature?.enabled ? 'Disable' : 'Enable'}</button></div>
       {feature && !feature.hasImportedData && <p className="admin-footnote">Import and verify a valid seasonal questline before enabling.</p>}
       {featureError && <p className="admin-error" role="alert">{errorMessage(featureError)}</p>}
+    </section>
+    <section className="admin-panel admin-editor-panel" aria-labelledby="editor-heading" aria-busy={editorLoading}>
+      <div className="admin-section-heading"><div><p className="eyebrow">Effective imported + override graph</p><h2 id="editor-heading">Seasonal Questline Editor</h2></div><button type="button" className="admin-refresh" disabled={editorLoading} onClick={() => {
+        setEditorLoading(true); setEditorError(null); setEditorMessage(null)
+        void getSeasonalQuestlineEditor().then(setEditor).catch((reason: unknown) => setEditorError(asClientError(reason, 'Could not load the seasonal graph editor'))).finally(() => setEditorLoading(false))
+      }}>{editorLoading ? 'Loading…' : 'Reload editor'}</button></div>
+      <p className="quiet">Source Wiki relationships remain unchanged. Saved changes are separate production overrides used to build the effective public graph.</p>
+      {editorMessage && <p className="admin-success" role="status">{editorMessage}</p>}
+      {editorError && <p className="admin-error" role="alert">{errorMessage(editorError)}</p>}
+      {!editor && !editorLoading && !editorError && <p className="admin-footnote">Import a seasonal questline before using the editor.</p>}
+      {editor && <AdminSeasonalGraphEditor editor={editor} busy={editorLoading}
+        onSaveEdges={(edges: AdminSeasonalQuestlineEdge[]) => updateEditor(() => saveSeasonalQuestlineEdges(edges, session.csrfToken), 'Relationship overrides saved.')}
+        onResetEdges={() => updateEditor(() => resetSeasonalQuestlineEdges(session.csrfToken), 'Relationships reset to imported source.')}
+        onSaveLayout={(positions) => updateEditor(() => saveSeasonalQuestlineLayout(positions, session.csrfToken), 'Layout overrides saved.')}
+        onResetLayout={() => updateEditor(() => resetSeasonalQuestlineLayout(session.csrfToken), 'Layout reset to automatic positioning.')}
+        onSaveTrader={(questId, traderId) => updateEditor(() => saveSeasonalQuestlineTrader(questId, traderId, session.csrfToken), 'Trader override saved.')}
+        onResetTrader={(questId) => updateEditor(() => resetSeasonalQuestlineTrader(questId, session.csrfToken), 'Trader reset to imported source.')}/>}
     </section>
   </main>
 }

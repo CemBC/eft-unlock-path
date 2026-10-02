@@ -266,10 +266,6 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("varchar");
 
-                    b.Property<string>("QuestlineKey")
-                        .IsRequired()
-                        .HasColumnType("varchar");
-
                     b.Property<long>("ImportRunId")
                         .HasColumnType("bigint");
 
@@ -283,6 +279,10 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Property<string>("ObjectivesJson")
                         .IsRequired()
                         .HasColumnType("jsonb");
+
+                    b.Property<string>("QuestlineKey")
+                        .IsRequired()
+                        .HasColumnType("varchar");
 
                     b.Property<string>("RequirementsJson")
                         .IsRequired()
@@ -308,10 +308,10 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ImportRunId");
+
                     b.HasIndex("QuestlineKey", "CanonicalKey")
                         .IsUnique();
-
-                    b.HasIndex("ImportRunId");
 
                     b.ToTable("SeasonalQuests");
                 });
@@ -349,6 +349,55 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.ToTable("SeasonalQuestEdges");
                 });
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestEdgeOverride", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("FromQuestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("QuestlineKey")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<long>("ToQuestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromQuestId");
+
+                    b.HasIndex("ToQuestId");
+
+                    b.HasIndex("QuestlineKey", "Kind", "FromQuestId", "ToQuestId", "Outcome")
+                        .IsUnique();
+
+                    b.ToTable("SeasonalQuestEdgeOverrides", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Kind", "\"Kind\" IN ('HideSource', 'AddManual')");
+
+                            t.HasCheckConstraint("CK_SeasonalQuestEdgeOverrides_Outcome", "\"Outcome\" IN ('Normal', 'Choice', 'Failure')");
+                        });
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestImportRun", b =>
                 {
                     b.Property<long>("Id")
@@ -364,15 +413,15 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("varchar");
 
-                    b.Property<string>("QuestlineKey")
-                        .IsRequired()
-                        .HasColumnType("varchar");
-
                     b.Property<int>("EdgeCount")
                         .HasColumnType("integer");
 
                     b.Property<int>("QuestCount")
                         .HasColumnType("integer");
+
+                    b.Property<string>("QuestlineKey")
+                        .IsRequired()
+                        .HasColumnType("varchar");
 
                     b.Property<string>("SeedUrl")
                         .IsRequired()
@@ -397,6 +446,75 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.HasIndex("SourceType", "QuestlineKey", "Status", "Id");
 
                     b.ToTable("SeasonalQuestImportRuns");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestLayoutOverride", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("QuestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("QuestlineKey")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("X")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestId");
+
+                    b.HasIndex("QuestlineKey", "QuestId")
+                        .IsUnique();
+
+                    b.ToTable("SeasonalQuestLayoutOverrides");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestNodeOverride", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("QuestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("QuestlineKey")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("TraderTarkovId")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestId");
+
+                    b.HasIndex("QuestlineKey", "QuestId")
+                        .IsUnique();
+
+                    b.ToTable("SeasonalQuestNodeOverrides");
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalWikiPreview", b =>
@@ -951,6 +1069,47 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Navigation("ImportRun");
 
                     b.Navigation("ToQuest");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestEdgeOverride", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.SeasonalQuest", "FromQuest")
+                        .WithMany()
+                        .HasForeignKey("FromQuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.SeasonalQuest", "ToQuest")
+                        .WithMany()
+                        .HasForeignKey("ToQuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FromQuest");
+
+                    b.Navigation("ToQuest");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestLayoutOverride", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.SeasonalQuest", "Quest")
+                        .WithMany()
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quest");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.SeasonalQuestNodeOverride", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.SeasonalQuest", "Quest")
+                        .WithMany()
+                        .HasForeignKey("QuestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quest");
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.TaskDialogueRequirement", b =>

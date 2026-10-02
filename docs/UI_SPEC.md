@@ -35,14 +35,33 @@ Feature Controls shows Seasonal Questline as `ACTIVE` or `INACTIVE`. Enable is
 disabled until imported data exists; disabling hides the public entry without
 deleting data. Import does not enable the flag.
 
-When the persisted public flag is active, an Item acquisition / Seasonal
-Questline view switch appears below the header. Seasonal Questline visibility is
-not conditional on `regular`, `pvp-season`, or `pve`; changing item-data mode does
-not close the selected seasonal view. The DB-backed React Flow graph deduplicates
-quests, preserves convergence, labels alternative edges `CHOICE` with muted amber
-styling, and uses the same page-wheel/Shift-wheel behavior and right-side detail
-experience. Traderless quests display an em dash. WikiManual quest links show
-the exact warning `Wiki or this source may be outdated`.
+When the persisted public flag is active, a compact Kord Breach artwork button
+appears directly below the game-mode selector. Its visibility is not conditional
+on `regular`, `pvp-season`, or `pve`. There is no separate Item acquisition
+switch: acquisition is the default view, the artwork button opens the Seasonal
+Questline, and selecting an item returns to acquisition while retaining normal
+search/category controls. Changing item-data mode does not by itself close the
+selected seasonal view.
+
+The DB-backed React Flow graph deduplicates quests, preserves branching and
+convergence, labels alternative edges `CHOICE` with muted amber styling, supports
+future labelled failure/self edges, and uses the same page-wheel/Shift-wheel
+behavior and right-side detail experience. Saved admin positions take precedence
+over automatic layout. Known traders and safely exact-matched item rewards use
+existing Tarkov data images; unresolved traders and unmatched/non-item rewards
+remain graceful text-only content. WikiManual quest links show the exact warning
+`Wiki or this source may be outdated`.
+
+### Seasonal Questline Editor
+
+The authenticated `/admin` console includes a Seasonal Questline Editor for the
+current imported graph. It displays source versus manual relationships, stages
+edge and drag changes until explicit save, supports Normal/Choice/Failure types,
+multiple incoming/outgoing relations and self-edges, and can reset relationships
+or layout to imported/automatic state. An unresolved imported trader may be
+mapped to an existing trader or reset. Public visibility remains controlled only
+by Feature Controls. The editor writes overrides and never edits the imported
+Wiki rows or makes the public graph editable.
 
 ## Game mode selector
 

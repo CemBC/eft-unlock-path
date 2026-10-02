@@ -25,18 +25,22 @@ vi.mock('@xyflow/react', async (importOriginal) => {
 })
 
 const result: SeasonalQuestlineResponse = {
-  questlineId: 'wiki-manual:fandom-page:45602', name: 'Seasonal Questline', source: 'WikiManual',
+  questlineId: 'wiki-manual:fandom-page:45602', name: 'Kord Breach', source: 'WikiManual',
   quests: [
-    { id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour' },
-    { id: 'final', name: 'Final Stretch', trader: 'Fence', objectives: ['Hand over the laptop'], requirements: ['Complete Sheep'], rewards: ['Experience'], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch' },
-    { id: 'consequences', name: 'Consequences of Our Decisions', trader: 'Mechanic', objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions' },
-    { id: 'desperate', name: 'Desperate Assault', trader: 'Mechanic', objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Desperate_Assault' },
+    { id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour', position: null },
+    { id: 'final', name: 'Final Stretch', trader: { id: 'fence', name: 'Fence', imageUrl: 'https://assets.example/fence.webp' }, objectives: ['Hand over the laptop'], requirements: ['Complete Sheep'], rewards: [{ text: 'Experience', item: null }, { text: '1× THICC Weapon case', item: { id: '1', tarkovId: 'case', name: 'THICC Weapon case', shortName: null, iconUrl: 'https://assets.example/case.webp' } }], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch', position: null },
+    { id: 'consequences', name: 'Consequences of Our Decisions', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions', position: null },
+    { id: 'desperate', name: 'Desperate Assault', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Desperate_Assault', position: null },
+    { id: 'stay', name: 'Stay Clear of Blast Zone', trader: null, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://example.com/stay', position: null },
+    { id: 'break', name: 'Break the Chain', trader: null, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://example.com/break', position: null },
   ],
   edges: [
     { fromQuestId: 'tour', toQuestId: 'final', type: 'normal' },
     { fromQuestId: 'final', toQuestId: 'consequences', type: 'choice' },
     { fromQuestId: 'final', toQuestId: 'desperate', type: 'normal' },
     { fromQuestId: 'consequences', toQuestId: 'desperate', type: 'normal' },
+    { fromQuestId: 'desperate', toQuestId: 'stay', type: 'normal' },
+    { fromQuestId: 'desperate', toQuestId: 'break', type: 'normal' },
   ],
 }
 
@@ -46,7 +50,7 @@ describe('SeasonalQuestlineGraph', () => {
     expect(screen.getAllByRole('button', { name: /^Desperate Assault, seasonal quest/ })).toHaveLength(1)
     const edges = JSON.parse(screen.getByTestId('edge-state').textContent ?? '[]') as { type: string; label?: string }[]
     expect(edges.filter((edge) => edge.type === 'choice')).toEqual([expect.objectContaining({ label: 'CHOICE' })])
-    expect(edges.filter((edge) => edge.type === 'normal')).toHaveLength(3)
+    expect(edges.filter((edge) => edge.type === 'normal')).toHaveLength(5)
   })
 
   it('updates the shared right-side detail experience and shows the exact source warning', () => {
@@ -58,6 +62,8 @@ describe('SeasonalQuestlineGraph', () => {
     expect(details.getByText('Hand over the laptop')).toBeDefined()
     expect(details.getByText('Complete Sheep')).toBeDefined()
     expect(details.getByText('Experience')).toBeDefined()
+    expect(details.getByText('1× THICC Weapon case').parentElement?.querySelector('img')?.getAttribute('src')).toContain('case.webp')
+    expect(details.getByText('Fence').parentElement?.querySelector('img')?.getAttribute('src')).toContain('fence.webp')
     expect(details.getByText('Consequences of Our Decisions').parentElement?.textContent).toContain('CHOICE')
     expect(details.getByRole('link', { name: /Open quest wiki/ }).getAttribute('href')).toContain('/wiki/Final_Stretch')
     expect(details.getByRole('note').textContent).toBe('Wiki or this source may be outdated')

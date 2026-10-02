@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { ApiClientError, getAcquisitionMethods, getAcquisitionPath, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem } from './api/client'
 import { errorMessage } from './api/errorMessage'
 import type { AcquisitionMethod, AcquisitionPathResponse, GameMode, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
@@ -10,6 +10,7 @@ import { ReportIssueDialog } from './components/ReportIssueDialog'
 import { ValueVariabilityDialog } from './components/ValueVariabilityDialog'
 import { SeasonalQuestlineGraph } from './components/SeasonalQuestlineGraph'
 import { AdminPage } from './AdminPage'
+import kordBreachArt from './assets/kord_breach.png'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
 const modeOptions = [['regular', 'PvP'], ['pvp-season', 'Seasonal PvP'], ['pve', 'PvE']] as const
@@ -120,6 +121,7 @@ function PublicApp() {
   }, [gameMode, pendingModeItem])
 
   function selectItem(next: ItemSearchEntry) {
+    setPublicView('items')
     if (item?.id === next.id) return
     setUnavailableItemName(null); setItem(next); setMethods([]); setMethodsLoaded(false); setMethodsLoading(true); setMethodsError(null)
     setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null)
@@ -141,11 +143,9 @@ function PublicApp() {
   const selectedMethod = methods.find((method) => method.id === selectedMethodId)
 
   return <main className="app-shell">
-    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button><button type="button" className="data-info-button report-issue-button" onClick={() => setReportIssueOpen(true)} aria-label="Report an issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 0 1 6 0v1a4 4 0 0 1 2 3v4a5 5 0 0 1-10 0v-4a4 4 0 0 1 2-3V8Z"/><path d="M3 10h4m10 0h4M3 17h4m10 0h4M9 4 7 2m8 2 2-2M9 13h6"/></svg></button></div></div><ItemSearch key={gameMode} gameMode={gameMode} onSelect={selectItem} /><div className="mode-control" role="group" aria-label="Game mode">{modeOptions.map(([value, label]) => { const available = modeAvailability[value]; return <button key={value} type="button" aria-pressed={gameMode === value} className={gameMode === value ? 'active-mode' : ''} disabled={available !== true} title={available === null ? `${label} availability is being checked` : available ? undefined : `${label} data is unavailable`} onClick={() => selectGameMode(value)}>{label}{available === false ? ' unavailable' : ''}</button> })}</div></header>
-    {seasonalQuestlineEnabled && <nav className="view-control" aria-label="Public view">
-      <button type="button" aria-pressed={publicView === 'items'} className={publicView === 'items' ? 'active-view' : ''} onClick={() => setPublicView('items')}>Item acquisition</button>
-      <button type="button" aria-pressed={publicView === 'seasonal'} className={publicView === 'seasonal' ? 'active-view' : ''} onClick={() => setPublicView('seasonal')}>Seasonal Questline</button>
-    </nav>}
+    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button><button type="button" className="data-info-button report-issue-button" onClick={() => setReportIssueOpen(true)} aria-label="Report an issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 0 1 6 0v1a4 4 0 0 1 2 3v4a5 5 0 0 1-10 0v-4a4 4 0 0 1 2-3V8Z"/><path d="M3 10h4m10 0h4M3 17h4m10 0h4M9 4 7 2m8 2 2-2M9 13h6"/></svg></button></div></div><ItemSearch key={gameMode} gameMode={gameMode} onSelect={selectItem} /><div className="mode-seasonal-controls"><div className="mode-control" role="group" aria-label="Game mode">{modeOptions.map(([value, label]) => { const available = modeAvailability[value]; return <button key={value} type="button" aria-pressed={gameMode === value} className={gameMode === value ? 'active-mode' : ''} disabled={available !== true} title={available === null ? `${label} availability is being checked` : available ? undefined : `${label} data is unavailable`} onClick={() => selectGameMode(value)}>{label}{available === false ? ' unavailable' : ''}</button> })}</div>
+      {seasonalQuestlineEnabled && <button type="button" className={`kord-breach-button${publicView === 'seasonal' ? ' active' : ''}`} aria-label="Open Kord Breach seasonal questline" aria-pressed={publicView === 'seasonal'} onClick={() => setPublicView('seasonal')} style={{ '--kord-breach-art': `url(${kordBreachArt})` } as CSSProperties} />}
+    </div></header>
     <section className="canvas-shell" aria-label={publicView === 'seasonal' ? 'Seasonal Questline workspace' : 'Acquisition path workspace'} aria-busy={publicView === 'seasonal' ? seasonalLoading : methodsLoading || graphLoading || pendingModeItem !== null}>
       {publicView === 'seasonal' ? <>
         {seasonalLoading && !seasonalQuestline && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading Seasonal Questline…</div>}

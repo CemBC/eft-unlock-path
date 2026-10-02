@@ -14,6 +14,13 @@ function DetailList({ title, values }: { title: string; values: string[] }) {
   </ul></section>
 }
 
+function RewardList({ values }: { values: SeasonalQuestlineQuest['rewards'] }) {
+  if (!values.length) return null
+  return <section><h4>Rewards <span className="section-count">{values.length}</span></h4><ul className="requirement-list seasonal-reward-list">
+    {values.map((reward, index) => <li key={`${index}:${reward.text}`}>{reward.item?.iconUrl && <img src={reward.item.iconUrl} alt="" loading="lazy" />}<span>{reward.text}</span></li>)}
+  </ul></section>
+}
+
 export function SeasonalQuestDetails({ quest, result, onClose }: {
   quest: SeasonalQuestlineQuest | undefined
   result: SeasonalQuestlineResponse
@@ -27,7 +34,7 @@ export function SeasonalQuestDetails({ quest, result, onClose }: {
     {!quest ? <><h2>Quest details</h2><p className="quiet">Select a seasonal quest to view its details.</p></> : <>
       <div className="detail-heading"><div><p className="eyebrow">Selected seasonal quest</p><h2>{quest.name}</h2></div>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Close quest details">×</button></div>
-      <section className="quest-overview"><dl><div><dt>Trader</dt><dd>{quest.trader ?? '—'}</dd></div><div><dt>Source</dt><dd>WikiManual</dd></div></dl></section>
+      <section className="quest-overview"><dl><div><dt>Trader</dt><dd className="quest-trader">{quest.trader?.imageUrl && <img src={quest.trader.imageUrl} alt="" loading="lazy" />}{quest.trader?.name ?? '—'}</dd></div><div><dt>Source</dt><dd>WikiManual</dd></div></dl></section>
       {previous.length > 0 && <section><h3>Previous</h3><ul className="requirement-list">{previous.map((edge) => <li key={`${edge.fromQuestId}:${edge.type}`}>
         <strong>{byId.get(edge.fromQuestId)?.name ?? edge.fromQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
       </li>)}</ul></section>}
@@ -36,7 +43,7 @@ export function SeasonalQuestDetails({ quest, result, onClose }: {
       </li>)}</ul></section>}
       <DetailList title="Objectives" values={quest.objectives} />
       <DetailList title="Requirements" values={quest.requirements} />
-      <DetailList title="Rewards" values={quest.rewards} />
+      <RewardList values={quest.rewards} />
       {sourceUrl && <p className="wiki-action"><a href={sourceUrl} target="_blank" rel="noopener noreferrer">Open quest wiki <span aria-hidden="true">↗</span></a><span className="wiki-disclaimer" role="note">Wiki or this source may be outdated</span></p>}
     </>}
   </aside>

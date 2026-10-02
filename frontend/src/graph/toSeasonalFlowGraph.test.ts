@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SeasonalQuestlineQuest, SeasonalQuestlineResponse } from '../api/types'
 import { toSeasonalFlowGraph } from './toSeasonalFlowGraph'
 
-const quest = (id: string, name: string): SeasonalQuestlineQuest => ({ id, name, trader: null, objectives: [], requirements: [], rewards: [], sourceUrl: `https://example.com/${id}` })
+const quest = (id: string, name: string): SeasonalQuestlineQuest => ({ id, name, trader: null, objectives: [], requirements: [], rewards: [], sourceUrl: `https://example.com/${id}`, position: null })
 const response: SeasonalQuestlineResponse = {
   questlineId: 'wiki-manual:fandom-page:45602', name: 'Seasonal Questline', source: 'WikiManual',
   quests: [quest('final', 'Final Stretch'), quest('consequences', 'Consequences of Our Decisions'), quest('desperate', 'Desperate Assault'), quest('desperate', 'Desperate Assault duplicate'), quest('break', 'Break the Chain')],
@@ -35,6 +35,17 @@ describe('toSeasonalFlowGraph', () => {
     expect(choice.markerEnd).toMatchObject({ color: '#b88746' })
     expect(normal.label).toBeUndefined()
     expect(normal.markerEnd).toEqual({ type: 'arrowclosed' })
+  })
+
+  it('puts an alternate branch on a separate lane and honors a saved admin position', () => {
+    const flow = toSeasonalFlowGraph(response)
+    const final = flow.nodes.find((node) => node.id === 'final')!
+    const consequences = flow.nodes.find((node) => node.id === 'consequences')!
+    const desperate = flow.nodes.find((node) => node.id === 'desperate')!
+    expect(consequences.position.y).not.toBe(final.position.y)
+    expect(desperate.position.y).toBe(final.position.y)
+    const saved = { ...response, quests: response.quests.map((item) => item.id === 'consequences' ? { ...item, position: { x: 123, y: 456 } } : item) }
+    expect(toSeasonalFlowGraph(saved).nodes.find((node) => node.id === 'consequences')?.position).toEqual({ x: 123, y: 456 })
   })
 
   it('is deterministic without mutating API data', () => {

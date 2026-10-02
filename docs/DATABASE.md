@@ -432,6 +432,13 @@ SeasonalQuests(Id, QuestlineKey, CanonicalKey, Name, Trader, ObjectivesJson json
   SourcePageId, ImportedAt, ImportRunId, UNIQUE(QuestlineKey, CanonicalKey))
 SeasonalQuestEdges(Id, FromQuestId, ToQuestId, Outcome, ImportRunId,
   UNIQUE(FromQuestId, ToQuestId, Outcome))
+SeasonalQuestEdgeOverrides(Id, QuestlineKey, Kind, FromQuestId, ToQuestId,
+  Outcome, CreatedAt, UpdatedAt,
+  UNIQUE(QuestlineKey, Kind, FromQuestId, ToQuestId, Outcome))
+SeasonalQuestLayoutOverrides(Id, QuestlineKey, QuestId, X, Y, UpdatedAt,
+  UNIQUE(QuestlineKey, QuestId))
+SeasonalQuestNodeOverrides(Id, QuestlineKey, QuestId, TraderTarkovId,
+  CreatedAt, UpdatedAt, UNIQUE(QuestlineKey, QuestId))
 SeasonalWikiPreviews(Id uuid, QuestlineKey, CreatedAt, ExpiresAt, SeedUrl, ContentHash,
   PayloadJson jsonb)
 FeatureFlags(Name PK, IsEnabled, UpdatedAt)
@@ -455,6 +462,16 @@ operation on failure. The seeded
 When the flag is active, the public query deterministically selects the most
 recently completed successful `WikiManual` import run's questline key. It never
 merges independently imported questlines.
+
+Migration `20261002141529_SeasonalQuestGraphOverrides` adds only the three
+override tables above. Imported `SeasonalQuests` and `SeasonalQuestEdges` remain
+the source graph. `SeasonalQuestEdgeOverrides.Kind` is constrained to
+`HideSource` or `AddManual`, and its outcome is constrained to `Normal`,
+`Choice`, or `Failure`. Foreign keys reference existing seasonal quests and
+cascade only when those seasonal quest rows are removed. The effective graph
+applies hide/add edge overrides, optional saved coordinates, and optional trader
+mappings at read time. Resetting editor state deletes override rows only; it does
+not modify imported Wiki rows or the feature flag.
 
 Sync-run hashes and last-success lookups are mode-local. Existing SyncRuns are
 backfilled to `regular` by `MultiGameModeSyncRuns`; principal entity uniqueness
