@@ -39,10 +39,26 @@ public sealed class ItemEndpointTests
                 TarkovId = $"browser-weapon-{index:D2}", Name = $"Weapon {index:D2}", Category = "gun",
                 UpdatedAt = DateTimeOffset.UtcNow
             }).ToArray();
+            var backpacks = Enumerable.Range(0, 25).Select(index => new Item
+            {
+                TarkovId = $"browser-backpack-{index:D2}", Name = $"Backpack {index:D2}", Category = "backpack",
+                UpdatedAt = DateTimeOffset.UtcNow
+            }).ToArray();
+            var food = Enumerable.Range(0, 25).Select(index => new Item
+            {
+                TarkovId = $"browser-food-{index:D2}", Name = $"Food {index:D2}", Category = "food",
+                UpdatedAt = DateTimeOffset.UtcNow
+            }).ToArray();
+            var medical = Enumerable.Range(0, 3).Select(index => new Item
+            {
+                TarkovId = $"browser-medical-{index:D2}", Name = $"Medical {index:D2}", Category = "medkit",
+                UpdatedAt = DateTimeOffset.UtcNow
+            }).ToArray();
             var pveAmmo = new Item { TarkovId = "browser-ammo-00", Name = "PvE Ammo", Category = "ammo", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow };
             var currency = new Item { TarkovId = "browser-currency", Name = "Browser currency", UpdatedAt = DateTimeOffset.UtcNow };
             var trader = new Trader { TarkovId = "browser-trader", Name = "Browser trader" };
-            db.AddRange(ammo); db.AddRange(weapons); db.AddRange(pveAmmo, currency, trader);
+            db.AddRange(ammo); db.AddRange(weapons); db.AddRange(backpacks); db.AddRange(food); db.AddRange(medical);
+            db.AddRange(pveAmmo, currency, trader);
             await db.SaveChangesAsync();
             acquiredItemId = ammo[0].Id;
             db.ItemBrowserStats.AddRange(ammo.Select((item, index) => new ItemBrowserStats
@@ -55,6 +71,27 @@ public sealed class ItemEndpointTests
             {
                 Item = item, BrowserCategory = "weapons", Caliber = "WeaponCaliber", Ergonomics = index,
                 RecoilVertical = 100 - index, Weight = 2 + index / 10m
+            }));
+            db.ItemBrowserStats.AddRange(backpacks.Select((item, index) => new ItemBrowserStats
+            {
+                Item = item, BrowserCategory = "backpacks", Capacity = index + 10, Width = index % 3 + 2,
+                Height = index % 4 + 3, Weight = index / 10m, SpeedPenalty = -index / 100m,
+                ErgoPenalty = -index / 200m, GridDimensions = $"{index + 10} slots"
+            }));
+            db.ItemBrowserStats.AddRange(food.Select((item, index) => new ItemBrowserStats
+            {
+                Item = item, BrowserCategory = "food-drink", Energy = index - 5, Hydration = 5 - index, Units = index + 1
+            }));
+            db.ItemBrowserStats.AddRange(medical.Select((item, index) => new ItemBrowserStats
+            {
+                Item = item, BrowserCategory = "medical", ItemType = index == 0 ? "Stim" : "Medkit",
+                Uses = index + 1, UseTime = 3 - index, Hitpoints = index == 0 ? null : 100 + index,
+                MaxHealPerUse = index == 0 ? null : 20 + index,
+                StimEffects = index == 0
+                    ? ["{\"name\":\"Strength\",\"value\":10,\"percent\":false,\"durationSeconds\":300,\"delaySeconds\":1,\"chance\":1}",
+                        "{\"name\":\"EnergyRate\",\"value\":-0.25,\"percent\":false,\"durationSeconds\":120,\"delaySeconds\":120,\"chance\":0.5}",
+                        "{\"name\":\"HandsTremor\",\"value\":0,\"percent\":false,\"durationSeconds\":30,\"delaySeconds\":270,\"chance\":1}"]
+                    : index == 1 ? ["HealthRate · 1 · 300s · after 1s"] : []
             }));
             db.ItemBrowserStats.Add(new ItemBrowserStats { Item = pveAmmo, BrowserCategory = "ammo", Caliber = "PveCaliber", Damage = 999 });
             db.TraderOffers.Add(new TraderOffer { SourceType = OfferSourceType.MoneySale, OfferedItem = ammo[0], CurrencyItem = currency, Trader = trader });
@@ -74,8 +111,8 @@ public sealed class ItemEndpointTests
         Assert.Equal(1, comparison.TotalPages);
         Assert.True(comparison.Items.Single(x => x.Id == acquiredItemId.ToString()).HasAcquisitionData);
         Assert.False(comparison.Items.Single(x => x.Name == "Ammo 01").HasAcquisitionData);
-        Assert.Contains("CaliberA", comparison.Filters.Calibers);
-        Assert.Equal(7, commands.Sql.Count); // readiness, three filter options, count, rows, batched acquisition counts
+        Assert.Empty(comparison.Filters.Calibers);
+        Assert.Equal(4, commands.Sql.Count); // readiness, count, rows, batched acquisition counts
         Assert.DoesNotContain(commands.Sql, sql => sql.Contains("SourceSnapshots", StringComparison.Ordinal));
         Console.WriteLine($"ITEM_BROWSER_COMPARISON rows={comparison.Items.Count} commands={commands.Sql.Count} elapsed_ms={stopwatch.Elapsed.TotalMilliseconds:F3}");
 
@@ -92,6 +129,33 @@ public sealed class ItemEndpointTests
         Assert.Equal(5, cards.Items.Count);
         Assert.Equal("Weapon 20", cards.Items[0].Name);
         Assert.Equal(2, cards.TotalPages);
+
+        var backpackRows = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=backpacks&sort=capacity&direction=desc&minCapacity=20"))!;
+        Assert.Equal("comparison", backpackRows.Presentation);
+        Assert.Equal(15, backpackRows.Items.Count);
+        Assert.Equal(1, backpackRows.TotalPages);
+        Assert.Equal(34m, backpackRows.Items[0].Stats.Capacity);
+        Assert.Equal(backpackRows.Items[0].Stats.Width * backpackRows.Items[0].Stats.Height,
+            backpackRows.Items[0].Stats.ExternalSize);
+
+        var foodByEnergy = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=food-drink&sort=energy&direction=desc&page=1&pageSize=2"))!;
+        Assert.Equal(new decimal?[] { 19m, 18m }, foodByEnergy.Items.Select(x => x.Stats.Energy));
+        Assert.Equal(13, foodByEnergy.TotalPages);
+        var foodByHydration = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=food-drink&sort=hydration&direction=asc&page=1&pageSize=2"))!;
+        Assert.Equal(new decimal?[] { -19m, -18m }, foodByHydration.Items.Select(x => x.Stats.Hydration));
+
+        var medicalByHeal = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=medical&sort=hitpoints&direction=desc&pageSize=2"))!;
+        Assert.Equal(new decimal?[] { 102m, 101m }, medicalByHeal.Items.Select(x => x.Stats.Hitpoints));
+        var stim = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=medical&search=Medical%2000"))!.Items.Single();
+        Assert.Equal("Stim", stim.Stats.ItemType);
+        Assert.Collection(stim.Stats.Effects,
+            effect => Assert.Equal("positive", effect.Classification),
+            effect => { Assert.Equal("negative", effect.Classification); Assert.Equal(.5m, effect.Chance); },
+            effect => Assert.Equal("other", effect.Classification));
+        var legacyEffect = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=medical&search=Medical%2001"))!.Items.Single().Stats.Effects.Single();
+        Assert.Equal("HealthRate", legacyEffect.Name);
+        Assert.Equal(300m, legacyEffect.DurationSeconds);
+        Assert.Equal("positive", legacyEffect.Classification);
 
         var pve = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&gameMode=pve"))!;
         Assert.Equal("PvE Ammo", Assert.Single(pve.Items).Name);

@@ -162,7 +162,7 @@ public static class PublicApiConfiguration
                             break;
                         case "minDamage" or "maxDamage" or "minPenetration" or "maxPenetration" or
                             "minArmorDamage" or "maxArmorDamage" or "minVelocity" or "maxVelocity" or
-                            "minWeight" or "maxWeight" when itemBrowser:
+                            "minWeight" or "maxWeight" or "minCapacity" or "maxCapacity" when itemBrowser:
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Number };
                             break;
                         case "methodId":

@@ -11,9 +11,18 @@ Required query parameter `category` accepts `all`, `ammo`, `armor-plates`,
 
 Common optional parameters are `search`, `sort`, and `direction`. Card categories
 also accept `page` and `pageSize` (default 20, maximum 50). Comparison categories
-ignore pagination and return all matches with `presentation: comparison`.
-Explicit filters include caliber, material, damage, penetration, armor damage,
-velocity, armor class, and weight ranges.
+(`ammo`, `armor-plates`, `wearable-armor`, `helmets`, `headphones`, and
+`backpacks`) ignore pagination and return all matches with
+`presentation: comparison`. Current UI filters are Ammo damage/penetration/armor
+damage ranges, armor-class ranges, Wearable Armor type, Helmet headset blocking,
+and Backpack capacity range. Legacy typed filter parameters remain accepted for
+API compatibility but are not exposed by the simplified UI.
+
+Food/Drink card sorting supports signed `energy` and `hydration`; Medical supports
+HP resource, maximum heal per use, uses, and use time. These sorts run in SQL
+before pagination. Stats expose derived `externalSize = width * height` and typed
+medical/food effects classified only by numeric sign as `positive`, `negative`,
+or `other` (zero/unknown direction).
 
 The response contains `items`, `page`, `pageSize`, `totalItems`, `totalPages`,
 available filter values, category-relevant stats, and batched

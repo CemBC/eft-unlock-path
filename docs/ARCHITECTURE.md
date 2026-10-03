@@ -6,7 +6,10 @@ Category-specific item statistics are projected from the already-fetched
 TarkovDev item envelope into the one-to-one `ItemBrowserStats` table during
 synchronization. Public browse and comparison queries use only relational rows;
 they never parse `SourceSnapshots`. Card categories paginate in SQL, while the
-five bounded comparison categories return their complete projected set.
+six bounded comparison categories, including Backpacks, return their complete
+projected set. Food/Drink and Medical ordering is applied in SQL before card
+pagination. Bounded structured effect facts are decoded from the existing
+`text[]` column; public requests still never touch raw snapshots.
 Acquisition availability is computed in one batched union over the existing
 method tables, and `Open node graph` returns to the existing acquisition flow.
 

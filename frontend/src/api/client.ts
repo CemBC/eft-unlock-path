@@ -34,13 +34,17 @@ const isGraphNode = (value: unknown): value is QuestGraphNode => isRecord(value)
   && nullable(value.wikiUrl, isString) && isBoolean(value.isUnlockTask) && isAdditionalRequirements(value.additionalRequirements) && isBoolean(value.hasTraderRequirements)
 const isItemSearchResponse = (value: unknown): value is ItemSearchResponse => isRecord(value) && arrayOf(value.items, isItemSearchEntry) && (!('categories' in value) || arrayOf(value.categories, isString))
 const optionalProperty = (value: Record<string, unknown>, name: string, check: (candidate: unknown) => boolean) => !(name in value) || check(value[name])
+const isItemBrowserEffect = (value: unknown): value is ItemBrowserStats['effects'][number] => isRecord(value) && isString(value.name) && nullable(value.value, isNumber)
+  && isBoolean(value.percent) && nullable(value.durationSeconds, isNumber) && nullable(value.delaySeconds, isNumber)
+  && nullable(value.chance, isNumber) && ['positive', 'negative', 'other'].includes(String(value.classification))
 const isItemBrowserStats = (value: unknown): value is ItemBrowserStats => {
-  if (!isRecord(value) || !arrayOf(value.coverage, isString) || !arrayOf(value.cures, isString) || !arrayOf(value.stimEffects, isString)) return false
+  if (!isRecord(value) || !arrayOf(value.coverage, isString) || !arrayOf(value.cures, isString) || !arrayOf(value.stimEffects, isString)
+    || !arrayOf(value.effects, isItemBrowserEffect)) return false
   const numeric = ['weight', 'width', 'height', 'basePrice', 'damage', 'penetrationPower', 'armorDamage', 'initialSpeed', 'fragmentationChance',
     'accuracyModifier', 'recoilModifier', 'armorClass', 'durability', 'bluntThroughput', 'speedPenalty', 'turnPenalty', 'ergoPenalty',
     'ricochetX', 'ricochetY', 'ricochetZ', 'ambientVolume', 'distanceModifier', 'ergonomics', 'recoilVertical', 'recoilHorizontal',
     'fireRate', 'uses', 'useTime', 'painkillerDuration', 'energyImpact', 'hydrationImpact', 'hitpoints', 'maxHealPerUse',
-    'hpCostLightBleeding', 'hpCostHeavyBleeding', 'minLimbHealth', 'maxLimbHealth', 'energy', 'hydration', 'units', 'capacity']
+    'hpCostLightBleeding', 'hpCostHeavyBleeding', 'minLimbHealth', 'maxLimbHealth', 'energy', 'hydration', 'units', 'capacity', 'externalSize']
   return numeric.every((name) => optionalProperty(value, name, isNumber))
     && ['itemType', 'caliber', 'material', 'gridDimensions'].every((name) => optionalProperty(value, name, isString))
     && optionalProperty(value, 'blocksHeadset', isBoolean)
@@ -56,7 +60,18 @@ const isItemBrowserResponse = (value: unknown): value is ItemBrowserResponse => 
   && browserCategories.has(value.category) && (value.presentation === 'comparison' || value.presentation === 'cards')
   && arrayOf(value.items, isItemBrowserEntry) && isNumber(value.page) && isNumber(value.pageSize) && isNumber(value.totalItems)
   && isNumber(value.totalPages) && isRecord(value.filters) && arrayOf(value.filters.calibers, isString)
-  && arrayOf(value.filters.materials, isString) && arrayOf(value.filters.armorClasses, isNumber)
+  && arrayOf(value.filters.materials, isString) && arrayOf(value.filters.armorClasses, isNumber) && arrayOf(value.filters.itemTypes, isString)
+
+function normalizeItemBrowser(value: unknown): unknown {
+  if (!isRecord(value) || !Array.isArray(value.items)) return value
+  return {
+    ...value,
+    filters: isRecord(value.filters) ? { ...value.filters, itemTypes: Array.isArray(value.filters.itemTypes) ? value.filters.itemTypes : [] } : value.filters,
+    items: value.items.map((item) => isRecord(item) && isRecord(item.stats)
+      ? { ...item, stats: { ...item.stats, effects: Array.isArray(item.stats.effects) ? item.stats.effects : [] } }
+      : item),
+  }
+}
 const isUnlockOptionsResponse = (value: unknown): value is UnlockOptionsResponse => isRecord(value) && isItemSummary(value.item) && arrayOf(value.unlockOptions, isUnlockOption)
 const isUnlockPathResponse = (value: unknown): value is UnlockPathResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.offer) && isString(value.offer.id) && (value.offer.sourceType === 'MoneySale' || value.offer.sourceType === 'Barter') && nullable(value.offer.externalOfferId, isString) && isTrader(value.offer.trader) && isNumber(value.offer.loyaltyLevel) && nullable(value.offer.buyLimit, isNumber) && nullable(value.offer.currencyItem, isItemSummary) && isUnlockTask(value.unlockTask)
   && isRecord(value.graph) && arrayOf(value.graph.nodes, isGraphNode)
@@ -171,7 +186,7 @@ export const getItemBrowser = (request: ItemBrowserRequest, signal?: AbortSignal
     if (name === 'gameMode' || name === 'category' || value === undefined || value === '') continue
     query.set(name, String(value))
   }
-  return get(`/api/items/browser?${query}`, isItemBrowserResponse, signal)
+  return get(`/api/items/browser?${query}`, isItemBrowserResponse, signal, normalizeItemBrowser)
 }
 export const resolveItem = async (tarkovId: string, gameMode: GameMode, signal?: AbortSignal): Promise<ItemSearchEntry | null> =>
   (await searchItems('', signal, null, gameMode, tarkovId)).items.find((item) => item.tarkovId === tarkovId) ?? null

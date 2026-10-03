@@ -1,4 +1,5 @@
 using EftUnlock.Infrastructure.Upstream;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace EftUnlock.Api.Tests;
@@ -67,12 +68,18 @@ public sealed class ItemBrowserMappingTests
 
         var medical = stats["544fb25a4bdc2dfb738b4567"];
         Assert.Equal("medical", medical.BrowserCategory);
+        Assert.Equal("Medical Item", medical.ItemType);
         Assert.Equal(1m, medical.Uses);
         Assert.Equal(new[] { "LightBleeding" }, medical.Cures);
         var stim = stats["5c0e530286f7747fa1419862"];
         Assert.Equal("medical", stim.BrowserCategory);
+        Assert.Equal("Stim", stim.ItemType);
         Assert.Equal(new[] { "Pain", "Contusion" }, stim.Cures);
-        Assert.Equal(new[] { "HealthRate · 1 · 300s · after 1s", "Skill: Metabolism · 20 · 300s · after 1s", "HandsTremor · 0 · 30s · after 270s" }, stim.StimEffects);
+        var effects = stim.StimEffects.Select(value => JsonNode.Parse(value)!.AsObject()).ToArray();
+        Assert.Collection(effects,
+            effect => AssertEffect(effect, "HealthRate", 1m, false, 300m, 1m, 1m),
+            effect => AssertEffect(effect, "Skill: Metabolism", 20m, false, 300m, 1m, 1m),
+            effect => AssertEffect(effect, "HandsTremor", 0m, false, 30m, 270m, 1m));
 
         var backpack = stats["544a5cde4bdc2d39388b456b"];
         Assert.Equal("backpacks", backpack.BrowserCategory);
@@ -82,5 +89,16 @@ public sealed class ItemBrowserMappingTests
         Assert.Equal("containers", container.BrowserCategory);
         Assert.Equal(4m, container.Capacity);
         Assert.Equal("2×2", container.GridDimensions);
+    }
+
+    private static void AssertEffect(JsonObject effect, string name, decimal value, bool percent,
+        decimal duration, decimal delay, decimal chance)
+    {
+        Assert.Equal(name, effect["name"]!.GetValue<string>());
+        Assert.Equal(value, effect["value"]!.GetValue<decimal>());
+        Assert.Equal(percent, effect["percent"]!.GetValue<bool>());
+        Assert.Equal(duration, effect["durationSeconds"]!.GetValue<decimal>());
+        Assert.Equal(delay, effect["delaySeconds"]!.GetValue<decimal>());
+        Assert.Equal(chance, effect["chance"]!.GetValue<decimal>());
     }
 }

@@ -5,7 +5,17 @@ namespace EftUnlock.Infrastructure.Queries;
 public sealed record ItemBrowserFilters(
     IReadOnlyList<string> Calibers,
     IReadOnlyList<string> Materials,
-    IReadOnlyList<int> ArmorClasses);
+    IReadOnlyList<int> ArmorClasses,
+    IReadOnlyList<string> ItemTypes);
+
+public sealed record ItemBrowserEffectDto(
+    string Name,
+    decimal? Value,
+    bool Percent,
+    decimal? DurationSeconds,
+    decimal? DelaySeconds,
+    decimal? Chance,
+    string Classification);
 
 public sealed record ItemBrowserStatsDto
 {
@@ -57,7 +67,9 @@ public sealed record ItemBrowserStatsDto
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public decimal? Hydration { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public decimal? Units { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public decimal? Capacity { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? ExternalSize { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? GridDimensions { get; init; }
+    public IReadOnlyList<ItemBrowserEffectDto> Effects { get; init; } = [];
 }
 
 public sealed record ItemBrowserEntry(string Id, string TarkovId, string Name, string? ShortName, string? IconUrl,
@@ -87,4 +99,8 @@ public sealed record ItemBrowserQuery(
     int? MinArmorClass,
     int? MaxArmorClass,
     decimal? MinWeight,
-    decimal? MaxWeight);
+    decimal? MaxWeight,
+    string? ItemType,
+    bool? BlocksHeadset,
+    decimal? MinCapacity,
+    decimal? MaxCapacity);

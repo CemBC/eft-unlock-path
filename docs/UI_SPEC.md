@@ -6,9 +6,13 @@ A compact four-cell grid button sits immediately to the left of the existing
 category/search surface and is labelled `Browse all items`. It opens a dedicated
 Items view without replacing or sharing query state with the main item search.
 
-Ammo, Armor Plates, Wearable Armor, Helmets, and Headphones use contained,
-horizontally scrollable comparison tables with sticky headers and no pagination.
-All other categories use responsive server-paginated cards. Row/card activation
+Ammo, Armor Plates, Wearable Armor, Helmets, Headphones, and Backpacks use
+contained, horizontally scrollable comparison tables with sticky headers and no
+pagination. Backpack Capacity is usable internal slots; External Size is the
+persisted item width multiplied by height (occupied cells). All other categories
+use responsive server-paginated cards. Food/Drink offers signed Energy/Hydration
+sorting and detail values. Medical detail is subtype-aware and groups structured
+effects by numeric sign without guessing gameplay value. Row/card activation
 shows details; it does not navigate. `Open node graph` is shown only when the
 existing acquisition model reports at least one method and returns to the normal
 acquisition workspace with that item selected and the current game mode intact.

@@ -79,6 +79,10 @@ export type ItemSearchEntry = {
 
 export type ItemSearchResponse = { items: ItemSearchEntry[]; categories?: string[] }
 export type ItemBrowserCategory = 'all' | 'ammo' | 'armor-plates' | 'wearable-armor' | 'helmets' | 'headphones' | 'weapons' | 'weapon-mods' | 'medical' | 'food-drink' | 'keys' | 'backpacks' | 'containers' | 'barter-items' | 'other'
+export type ItemBrowserEffect = {
+  name: string; value: number | null; percent: boolean; durationSeconds: number | null; delaySeconds: number | null;
+  chance: number | null; classification: 'positive' | 'negative' | 'other'
+}
 export type ItemBrowserStats = {
   itemType?: string; weight?: number; width?: number; height?: number; basePrice?: number; caliber?: string;
   damage?: number; penetrationPower?: number; armorDamage?: number; initialSpeed?: number; fragmentationChance?: number;
@@ -88,13 +92,13 @@ export type ItemBrowserStats = {
   ambientVolume?: number; distanceModifier?: number; ergonomics?: number; recoilVertical?: number; recoilHorizontal?: number;
   fireRate?: number; uses?: number; useTime?: number; cures: string[]; painkillerDuration?: number; energyImpact?: number;
   hydrationImpact?: number; hitpoints?: number; maxHealPerUse?: number; hpCostLightBleeding?: number; hpCostHeavyBleeding?: number;
-  minLimbHealth?: number; maxLimbHealth?: number; stimEffects: string[]; energy?: number; hydration?: number; units?: number;
-  capacity?: number; gridDimensions?: string;
+  minLimbHealth?: number; maxLimbHealth?: number; stimEffects: string[]; effects: ItemBrowserEffect[]; energy?: number; hydration?: number; units?: number;
+  capacity?: number; externalSize?: number; gridDimensions?: string;
 }
 export type ItemBrowserEntry = Pick<ItemSearchEntry, 'id' | 'tarkovId' | 'name' | 'shortName' | 'iconUrl' | 'acquisitionMethodCount' | 'questPathCount'> & {
   category: string; description: string | null; hasAcquisitionData: boolean; stats: ItemBrowserStats
 }
-export type ItemBrowserFilters = { calibers: string[]; materials: string[]; armorClasses: number[] }
+export type ItemBrowserFilters = { calibers: string[]; materials: string[]; armorClasses: number[]; itemTypes: string[] }
 export type ItemBrowserResponse = {
   category: ItemBrowserCategory; presentation: 'comparison' | 'cards'; items: ItemBrowserEntry[];
   page: number; pageSize: number; totalItems: number; totalPages: number; filters: ItemBrowserFilters
@@ -103,7 +107,8 @@ export type ItemBrowserRequest = {
   gameMode: GameMode; category: ItemBrowserCategory; search?: string; sort?: string; direction?: 'asc' | 'desc'; page?: number; pageSize?: number;
   caliber?: string; material?: string; minDamage?: number; maxDamage?: number; minPenetration?: number; maxPenetration?: number;
   minArmorDamage?: number; maxArmorDamage?: number; minVelocity?: number; maxVelocity?: number; minArmorClass?: number;
-  maxArmorClass?: number; minWeight?: number; maxWeight?: number
+  maxArmorClass?: number; minWeight?: number; maxWeight?: number; itemType?: string; blocksHeadset?: boolean;
+  minCapacity?: number; maxCapacity?: number
 }
 export type ItemSummary = Pick<ItemSearchEntry, 'id' | 'tarkovId' | 'name' | 'shortName' | 'iconUrl'>
 export type TraderSummary = { id: string; tarkovId: string; name: string; imageUrl?: string | null }

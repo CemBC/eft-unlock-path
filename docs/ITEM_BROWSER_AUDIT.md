@@ -51,12 +51,15 @@ the application's acquisition semantics are mode-owned.
 ## Normalization decisions
 
 - `ItemBrowserStats` is a one-to-one dependent of `Items`; it is not EAV.
-- Small source string sets (`coverage`, `cures`, formatted stim-effect facts) use
+- Small source string sets (`coverage`, `cures`, structured stim-effect facts) use
   PostgreSQL `text[]`.
-- Stim facts are converted during sync to strings containing only source type or
-  skill, value, duration, and delay. Public requests never parse raw JSON.
+- Stim facts are converted during sync to bounded JSON strings containing source
+  type or skill, value, percent flag, duration, delay, and chance. The API decodes
+  them into typed response fields and safely supports the prior display strings
+  during rolling deployment. Public requests never parse `SourceSnapshots`.
 - Grid dimensions are stored as the source grids joined as `W×H`; capacity stays
-  the upstream value. No storage-efficiency metric is calculated in v1.
+  the upstream value. Backpack External Size is calculated as persisted top-level
+  `width * height`; no storage-efficiency metric is calculated in v1.
 - Body Armor versus Armored Rig is derived only from the source property type.
 - Helmet ricochet has three numeric axes with no source-backed High/Medium/Low
   interpretation. The table omits a synthetic rating; expanded detail exposes
@@ -69,16 +72,21 @@ the application's acquisition semantics are mode-owned.
 
 Comparison tables (no pagination):
 
-- Ammo: name, caliber, damage, penetration, armor damage, velocity,
-  fragmentation, acquisition.
+- Ammo: name, damage, penetration, armor damage, velocity, fragmentation,
+  acquisition. Visible filters are the three damage/penetration ranges; caliber
+  and velocity ranges are not exposed.
 - Armor Plates: name, armor class, durability, material, weight, blunt
   throughput, acquisition.
 - Wearable Armor: name, type, base armor class, durability, material, weight,
   movement penalty, ergo penalty, acquisition.
-- Helmets: name, armor class, durability, material, coverage count, weight,
+- Helmets: name, armor class, durability, material, raw ricochet axes, coverage, weight,
   blocks headset, acquisition.
 - Headphones: name, distance modifier, ambient volume, weight, acquisition.
+- Backpacks: name, capacity, external size, weight, movement penalty, ergo
+  penalty, acquisition.
 
 All other categories use server-paginated cards (20 per page), defaulting to
-case-stable alphabetical ascending order. Search state belongs to the browser and
-is independent of the main item search.
+case-stable alphabetical ascending order. Food/Drink adds signed Energy and
+Hydration ordering. Medical adds source-backed HP resource, maximum-heal, uses,
+and use-time ordering plus subtype-specific details and structured effect groups.
+Search state belongs to the browser and is independent of the main item search.

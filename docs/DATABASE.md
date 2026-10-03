@@ -4,7 +4,11 @@
 
 `ItemBrowserStats` is an optional one-to-one dependent of `Items` keyed by
 `ItemId` with cascade delete. It stores the explicit nullable fields required by
-the Item Browser, plus `text[]` coverage/cure/stim summaries. Indexes cover
+the Item Browser, plus `text[]` coverage/cure/stim summaries. Each stim-effect
+entry is a bounded JSON-encoded fact (name, numeric value, percent flag,
+duration, delay, and chance) inside the existing array; this is not a generic
+EAV model and public queries do not read snapshot JSON. Older display-only
+entries remain decodable during rolling deployment. Indexes cover
 `(BrowserCategory, ItemId)`, `Caliber`, and `ArmorClass`. The migration is
 additive: it creates the table, foreign key, and indexes without altering or
 deleting existing item, offer, task, acquisition, or seasonal rows.

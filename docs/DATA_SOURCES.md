@@ -7,9 +7,12 @@ inspected before schema work. Browser statistics come only from the TarkovDev
 item envelope and English locale dictionary, never the Wiki. Synchronization
 normalizes the explicit v1 field set into `ItemBrowserStats`; raw snapshots remain
 diagnostic evidence and are not parsed by public browser requests. Sync mapping
-fingerprint version 8 forces one successful reconciliation per mode so existing
-installations populate the new table even when upstream source hashes are
-otherwise unchanged. See `ITEM_BROWSER_AUDIT.md` for exact paths and counts.
+fingerprint version 9 forces one successful reconciliation per mode so existing
+installations refresh source-backed medical subtypes and bounded structured
+effect facts even when upstream source hashes are otherwise unchanged. The
+existing fields also supply Food/Drink signed nutrition values and Backpack
+capacity/dimensions; no new migration is required. See `ITEM_BROWSER_AUDIT.md`
+for exact paths and counts.
 
 ## GP coin barter quantity audit (2026-09-24)
 
