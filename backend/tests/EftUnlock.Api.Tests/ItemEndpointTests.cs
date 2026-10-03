@@ -23,6 +23,84 @@ namespace EftUnlock.Api.Tests;
 public sealed class ItemEndpointTests
 {
     [LocalPostgresFact]
+    public async Task ItemBrowserSupportsComparisonFiltersSortingCardPaginationAcquisitionAndModes()
+    {
+        await using var database = await QueryDatabase.Create();
+        long acquiredItemId;
+        await using (var db = database.Context())
+        {
+            var ammo = Enumerable.Range(0, 25).Select(index => new Item
+            {
+                TarkovId = $"browser-ammo-{index:D2}", Name = $"Ammo {index:D2}", Category = "ammo",
+                UpdatedAt = DateTimeOffset.UtcNow
+            }).ToArray();
+            var weapons = Enumerable.Range(0, 25).Select(index => new Item
+            {
+                TarkovId = $"browser-weapon-{index:D2}", Name = $"Weapon {index:D2}", Category = "gun",
+                UpdatedAt = DateTimeOffset.UtcNow
+            }).ToArray();
+            var pveAmmo = new Item { TarkovId = "browser-ammo-00", Name = "PvE Ammo", Category = "ammo", GameMode = "pve", UpdatedAt = DateTimeOffset.UtcNow };
+            var currency = new Item { TarkovId = "browser-currency", Name = "Browser currency", UpdatedAt = DateTimeOffset.UtcNow };
+            var trader = new Trader { TarkovId = "browser-trader", Name = "Browser trader" };
+            db.AddRange(ammo); db.AddRange(weapons); db.AddRange(pveAmmo, currency, trader);
+            await db.SaveChangesAsync();
+            acquiredItemId = ammo[0].Id;
+            db.ItemBrowserStats.AddRange(ammo.Select((item, index) => new ItemBrowserStats
+            {
+                Item = item, BrowserCategory = "ammo", Caliber = index % 2 == 0 ? "CaliberA" : "CaliberB",
+                Damage = index, PenetrationPower = 100 - index, ArmorDamage = index * 2,
+                InitialSpeed = 500 + index, FragmentationChance = index / 100m
+            }));
+            db.ItemBrowserStats.AddRange(weapons.Select((item, index) => new ItemBrowserStats
+            {
+                Item = item, BrowserCategory = "weapons", Caliber = "WeaponCaliber", Ergonomics = index,
+                RecoilVertical = 100 - index, Weight = 2 + index / 10m
+            }));
+            db.ItemBrowserStats.Add(new ItemBrowserStats { Item = pveAmmo, BrowserCategory = "ammo", Caliber = "PveCaliber", Damage = 999 });
+            db.TraderOffers.Add(new TraderOffer { SourceType = OfferSourceType.MoneySale, OfferedItem = ammo[0], CurrencyItem = currency, Trader = trader });
+            await db.SaveChangesAsync();
+        }
+        using var outage = new OutageHandler();
+        var commands = new QueryCommands();
+        await using var app = database.App(outage, commands);
+        using var http = app.CreateClient();
+
+        var stopwatch = Stopwatch.StartNew();
+        var comparison = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo"))!;
+        stopwatch.Stop();
+        Assert.Equal("comparison", comparison.Presentation);
+        Assert.Equal(25, comparison.Items.Count);
+        Assert.Equal(25, comparison.PageSize);
+        Assert.Equal(1, comparison.TotalPages);
+        Assert.True(comparison.Items.Single(x => x.Id == acquiredItemId.ToString()).HasAcquisitionData);
+        Assert.False(comparison.Items.Single(x => x.Name == "Ammo 01").HasAcquisitionData);
+        Assert.Contains("CaliberA", comparison.Filters.Calibers);
+        Assert.Equal(7, commands.Sql.Count); // readiness, three filter options, count, rows, batched acquisition counts
+        Assert.DoesNotContain(commands.Sql, sql => sql.Contains("SourceSnapshots", StringComparison.Ordinal));
+        Console.WriteLine($"ITEM_BROWSER_COMPARISON rows={comparison.Items.Count} commands={commands.Sql.Count} elapsed_ms={stopwatch.Elapsed.TotalMilliseconds:F3}");
+
+        commands.Sql.Clear();
+        var numericSort = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&sort=damage&direction=desc"))!;
+        Assert.Equal(24m, numericSort.Items[0].Stats.Damage);
+        var searched = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&search=Ammo%2007"))!;
+        Assert.Equal("Ammo 07", Assert.Single(searched.Items).Name);
+        var filtered = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&caliber=CaliberA&minDamage=10&maxDamage=14"))!;
+        Assert.Equal(new decimal?[] { 10m, 12m, 14m }, filtered.Items.Select(x => x.Stats.Damage));
+
+        var cards = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=weapons&page=2&pageSize=20"))!;
+        Assert.Equal("cards", cards.Presentation);
+        Assert.Equal(5, cards.Items.Count);
+        Assert.Equal("Weapon 20", cards.Items[0].Name);
+        Assert.Equal(2, cards.TotalPages);
+
+        var pve = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&gameMode=pve"))!;
+        Assert.Equal("PvE Ammo", Assert.Single(pve.Items).Name);
+        Assert.DoesNotContain(pve.Items, x => x.Name.StartsWith("Ammo", StringComparison.Ordinal));
+        await Problem(http, "/api/items/browser?category=not-real", HttpStatusCode.BadRequest);
+        Assert.Equal(0, outage.Calls);
+    }
+
+    [LocalPostgresFact]
     public async Task SearchMatchesNamesOrdersBoundsAndCountsPersistedOptions()
     {
         await using var database = await QueryDatabase.Create();

@@ -66,6 +66,7 @@ builder.Services.AddDbContext<UnlockDbContext>(options =>
     options.UseNpgsql(connection, postgres => postgres.CommandTimeout(database.CommandTimeoutSeconds));
 });
 builder.Services.AddScoped<ItemQueryService>();
+builder.Services.AddScoped<ItemBrowserQueryService>();
 builder.Services.AddScoped<AcquisitionQueryService>();
 builder.Services.AddSingleton<ObjectiveReferenceCache>();
 builder.Services.AddSingleton<ObjectiveMetadataCache>();

@@ -80,7 +80,16 @@ public sealed record ItemSource
     public required string Id { get; init; }
     public required string Name { get; init; }
     public string? ShortName { get; init; }
+    public string? Description { get; init; }
     public string? IconLink { get; init; }
+    public decimal? Weight { get; init; }
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+    public decimal? BasePrice { get; init; }
+    public decimal? AccuracyModifier { get; init; }
+    public decimal? ErgonomicsModifier { get; init; }
+    public decimal? RecoilModifier { get; init; }
+    public decimal? Velocity { get; init; }
     // Current item payloads expose an ordered set of semantic type tags. Older
     // reduced fixtures predate this field, so omission remains compatible.
     public string[] Types { get; init; } = [];
@@ -101,6 +110,57 @@ public sealed record ItemPropertiesSource
 {
     public required string PropertiesType { get; init; }
     public string? BaseItem { get; init; }
+    public string? Caliber { get; init; }
+    public decimal? Damage { get; init; }
+    public decimal? PenetrationPower { get; init; }
+    public decimal? ArmorDamage { get; init; }
+    public decimal? InitialSpeed { get; init; }
+    public decimal? FragmentationChance { get; init; }
+    public decimal? AccuracyModifier { get; init; }
+    public decimal? RecoilModifier { get; init; }
+    public int? Class { get; init; }
+    public decimal? Durability { get; init; }
+    public string? Material { get; init; }
+    public string? ArmorType { get; init; }
+    public decimal? BluntThroughput { get; init; }
+    public decimal? SpeedPenalty { get; init; }
+    public decimal? TurnPenalty { get; init; }
+    public decimal? ErgoPenalty { get; init; }
+    public decimal? RicochetX { get; init; }
+    public decimal? RicochetY { get; init; }
+    public decimal? RicochetZ { get; init; }
+    public bool? BlocksHeadset { get; init; }
+    public string[]? Zones { get; init; }
+    public decimal? AmbientVolume { get; init; }
+    public decimal? DistanceModifier { get; init; }
+    public decimal? Ergonomics { get; init; }
+    public decimal? RecoilVertical { get; init; }
+    public decimal? RecoilHorizontal { get; init; }
+    public decimal? FireRate { get; init; }
+    public decimal? Uses { get; init; }
+    public decimal? UseTime { get; init; }
+    public string[]? Cures { get; init; }
+    public decimal? PainkillerDuration { get; init; }
+    public decimal? EnergyImpact { get; init; }
+    public decimal? HydrationImpact { get; init; }
+    public decimal? Hitpoints { get; init; }
+    public decimal? MaxHealPerUse { get; init; }
+    public decimal? HpCostLightBleeding { get; init; }
+    public decimal? HpCostHeavyBleeding { get; init; }
+    public decimal? MinLimbHealth { get; init; }
+    public decimal? MaxLimbHealth { get; init; }
+    public JsonElement[]? StimEffects { get; init; }
+    public decimal? Energy { get; init; }
+    public decimal? Hydration { get; init; }
+    public decimal? Units { get; init; }
+    public decimal? Capacity { get; init; }
+    public ItemGridSource[]? Grids { get; init; }
+}
+
+public sealed record ItemGridSource
+{
+    public required int Width { get; init; }
+    public required int Height { get; init; }
 }
 
 public sealed record MoneySaleSource

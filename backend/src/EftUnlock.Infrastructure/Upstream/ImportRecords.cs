@@ -9,6 +9,19 @@ public sealed record ImportResult(ImportData? Data, IReadOnlyList<ImportDiagnost
 
 // All IDs below are external IDs. Phase 4 resolves internal relational keys.
 public sealed record ImportItem(string TarkovId, string Name, string? ShortName, string? IconUrl, string? Category = null);
+public sealed record ImportItemBrowserStats(string ItemId, string BrowserCategory, string? ItemType, string? Description,
+    decimal? Weight, int? Width, int? Height, decimal? BasePrice, string? Caliber, decimal? Damage,
+    decimal? PenetrationPower, decimal? ArmorDamage, decimal? InitialSpeed, decimal? FragmentationChance,
+    decimal? AccuracyModifier, decimal? RecoilModifier, int? ArmorClass, decimal? Durability, string? Material,
+    decimal? BluntThroughput, decimal? SpeedPenalty, decimal? TurnPenalty, decimal? ErgoPenalty,
+    decimal? RicochetX, decimal? RicochetY, decimal? RicochetZ, bool? BlocksHeadset,
+    IReadOnlyList<string> Coverage, decimal? AmbientVolume, decimal? DistanceModifier,
+    decimal? Ergonomics, decimal? RecoilVertical, decimal? RecoilHorizontal, decimal? FireRate,
+    decimal? Uses, decimal? UseTime, IReadOnlyList<string> Cures, decimal? PainkillerDuration,
+    decimal? EnergyImpact, decimal? HydrationImpact, decimal? Hitpoints, decimal? MaxHealPerUse,
+    decimal? HpCostLightBleeding, decimal? HpCostHeavyBleeding, decimal? MinLimbHealth,
+    decimal? MaxLimbHealth, IReadOnlyList<string> StimEffects, decimal? Energy, decimal? Hydration,
+    decimal? Units, decimal? Capacity, string? GridDimensions);
 public sealed record ImportItemPreset(string PresetItemId, string BaseItemId);
 public sealed record ImportTrader(string TarkovId, string Name, string? ImageUrl);
 public sealed record ImportTask(string TarkovId, string Name, string? TraderId, int? MinPlayerLevel, string? Faction, string? WikiUrl);
@@ -39,6 +52,7 @@ public sealed record ImportTaskObjective(string TaskId, string ObjectiveId, stri
 
 public sealed record ImportData(string GameMode,
     IReadOnlyList<ImportItem> Items,
+    IReadOnlyList<ImportItemBrowserStats> ItemBrowserStats,
     IReadOnlyList<ImportItemPreset> ItemPresets,
     IReadOnlyList<ImportTrader> Traders,
     IReadOnlyList<ImportTask> Tasks,

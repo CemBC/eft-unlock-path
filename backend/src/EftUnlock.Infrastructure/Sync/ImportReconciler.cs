@@ -27,6 +27,9 @@ internal static class ImportReconciler
             row.Name = x.Name; row.ShortName = x.ShortName; row.IconUrl = x.IconUrl; row.Category = x.Category;
         }
         await db.SaveChangesAsync(ct);
+        Reconcile(db, await db.ItemBrowserStats.Where(x => x.Item.GameMode == mode).ToListAsync(ct),
+            data.ItemBrowserStats.Select(x => BrowserStats(x, items[x.ItemId].Id)), x => x.ItemId);
+        await db.SaveChangesAsync(ct);
         Reconcile(db, await db.ItemPresets.Where(x => x.PresetItem.GameMode == mode).ToListAsync(ct),
             data.ItemPresets.Select(x => new ItemPreset
             {
@@ -139,6 +142,62 @@ internal static class ImportReconciler
         Price = x.Price,
         BuyLimit = x.BuyLimit,
         RestockAmount = x.RestockAmount
+    };
+
+    private static ItemBrowserStats BrowserStats(ImportItemBrowserStats x, long itemId) => new()
+    {
+        ItemId = itemId,
+        BrowserCategory = x.BrowserCategory,
+        ItemType = x.ItemType,
+        Description = x.Description,
+        Weight = x.Weight,
+        Width = x.Width,
+        Height = x.Height,
+        BasePrice = x.BasePrice,
+        Caliber = x.Caliber,
+        Damage = x.Damage,
+        PenetrationPower = x.PenetrationPower,
+        ArmorDamage = x.ArmorDamage,
+        InitialSpeed = x.InitialSpeed,
+        FragmentationChance = x.FragmentationChance,
+        AccuracyModifier = x.AccuracyModifier,
+        RecoilModifier = x.RecoilModifier,
+        ArmorClass = x.ArmorClass,
+        Durability = x.Durability,
+        Material = x.Material,
+        BluntThroughput = x.BluntThroughput,
+        SpeedPenalty = x.SpeedPenalty,
+        TurnPenalty = x.TurnPenalty,
+        ErgoPenalty = x.ErgoPenalty,
+        RicochetX = x.RicochetX,
+        RicochetY = x.RicochetY,
+        RicochetZ = x.RicochetZ,
+        BlocksHeadset = x.BlocksHeadset,
+        Coverage = x.Coverage.ToArray(),
+        AmbientVolume = x.AmbientVolume,
+        DistanceModifier = x.DistanceModifier,
+        Ergonomics = x.Ergonomics,
+        RecoilVertical = x.RecoilVertical,
+        RecoilHorizontal = x.RecoilHorizontal,
+        FireRate = x.FireRate,
+        Uses = x.Uses,
+        UseTime = x.UseTime,
+        Cures = x.Cures.ToArray(),
+        PainkillerDuration = x.PainkillerDuration,
+        EnergyImpact = x.EnergyImpact,
+        HydrationImpact = x.HydrationImpact,
+        Hitpoints = x.Hitpoints,
+        MaxHealPerUse = x.MaxHealPerUse,
+        HpCostLightBleeding = x.HpCostLightBleeding,
+        HpCostHeavyBleeding = x.HpCostHeavyBleeding,
+        MinLimbHealth = x.MinLimbHealth,
+        MaxLimbHealth = x.MaxLimbHealth,
+        StimEffects = x.StimEffects.ToArray(),
+        Energy = x.Energy,
+        Hydration = x.Hydration,
+        Units = x.Units,
+        Capacity = x.Capacity,
+        GridDimensions = x.GridDimensions
     };
 
     private static void Reconcile<T, TKey>(UnlockDbContext db, List<T> old, IEnumerable<T> incoming, Func<T, TKey> key) where T : class where TKey : notnull

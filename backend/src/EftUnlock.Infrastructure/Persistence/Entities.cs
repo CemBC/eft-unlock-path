@@ -12,6 +12,63 @@ public sealed class Item
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+public sealed class ItemBrowserStats
+{
+    public long ItemId { get; set; }
+    public Item Item { get; set; } = null!;
+    public required string BrowserCategory { get; set; }
+    public string? ItemType { get; set; }
+    public string? Description { get; set; }
+    public decimal? Weight { get; set; }
+    public int? Width { get; set; }
+    public int? Height { get; set; }
+    public decimal? BasePrice { get; set; }
+    public string? Caliber { get; set; }
+    public decimal? Damage { get; set; }
+    public decimal? PenetrationPower { get; set; }
+    public decimal? ArmorDamage { get; set; }
+    public decimal? InitialSpeed { get; set; }
+    public decimal? FragmentationChance { get; set; }
+    public decimal? AccuracyModifier { get; set; }
+    public decimal? RecoilModifier { get; set; }
+    public int? ArmorClass { get; set; }
+    public decimal? Durability { get; set; }
+    public string? Material { get; set; }
+    public decimal? BluntThroughput { get; set; }
+    public decimal? SpeedPenalty { get; set; }
+    public decimal? TurnPenalty { get; set; }
+    public decimal? ErgoPenalty { get; set; }
+    public decimal? RicochetX { get; set; }
+    public decimal? RicochetY { get; set; }
+    public decimal? RicochetZ { get; set; }
+    public bool? BlocksHeadset { get; set; }
+    public string[] Coverage { get; set; } = [];
+    public decimal? AmbientVolume { get; set; }
+    public decimal? DistanceModifier { get; set; }
+    public decimal? Ergonomics { get; set; }
+    public decimal? RecoilVertical { get; set; }
+    public decimal? RecoilHorizontal { get; set; }
+    public decimal? FireRate { get; set; }
+    public decimal? Uses { get; set; }
+    public decimal? UseTime { get; set; }
+    public string[] Cures { get; set; } = [];
+    public decimal? PainkillerDuration { get; set; }
+    public decimal? EnergyImpact { get; set; }
+    public decimal? HydrationImpact { get; set; }
+    public decimal? Hitpoints { get; set; }
+    public decimal? MaxHealPerUse { get; set; }
+    public decimal? HpCostLightBleeding { get; set; }
+    public decimal? HpCostHeavyBleeding { get; set; }
+    public decimal? MinLimbHealth { get; set; }
+    public decimal? MaxLimbHealth { get; set; }
+    public string[] StimEffects { get; set; } = [];
+    public decimal? Energy { get; set; }
+    public decimal? Hydration { get; set; }
+    public decimal? Units { get; set; }
+    public decimal? Capacity { get; set; }
+    public string? GridDimensions { get; set; }
+}
+
 public sealed class ItemPreset
 {
     public long PresetItemId { get; set; }

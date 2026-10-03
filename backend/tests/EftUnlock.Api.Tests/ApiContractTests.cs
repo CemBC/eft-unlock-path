@@ -29,7 +29,7 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/seasonal-questline/editor", "/api/admin/seasonal-questline/editor/edges", "/api/admin/seasonal-questline/editor/edges/reset", "/api/admin/seasonal-questline/editor/layout", "/api/admin/seasonal-questline/editor/layout/reset", "/api/admin/seasonal-questline/editor/trader", "/api/admin/seasonal-questline/editor/trader/reset", "/api/admin/seasonal-wiki/import", "/api/admin/seasonal-wiki/preview", "/api/admin/settings/seasonal-questline", "/api/admin/status", "/api/admin/sync", "/api/features", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/api/seasonal-questline", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/seasonal-questline/editor", "/api/admin/seasonal-questline/editor/edges", "/api/admin/seasonal-questline/editor/edges/reset", "/api/admin/seasonal-questline/editor/layout", "/api/admin/seasonal-questline/editor/layout/reset", "/api/admin/seasonal-questline/editor/trader", "/api/admin/seasonal-questline/editor/trader/reset", "/api/admin/seasonal-wiki/import", "/api/admin/seasonal-wiki/preview", "/api/admin/settings/seasonal-questline", "/api/admin/status", "/api/admin/sync", "/api/features", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/api/items/browser", "/api/seasonal-questline", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
         Assert.DoesNotContain("/api/admin/auth/register", paths.Select(x => x.Key));
         foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {
@@ -47,6 +47,10 @@ public sealed class ApiContractTests
         var search = paths["/api/items"]!["get"]!["parameters"]!.AsArray();
         Assert.False(search.Single(x => x!["name"]!.GetValue<string>() == "search")!["required"]?.GetValue<bool>() ?? false);
         Assert.Equal(50, search.Single(x => x!["name"]!.GetValue<string>() == "limit")!["schema"]!["maximum"]!.GetValue<int>());
+        var browser = paths["/api/items/browser"]!["get"]!["parameters"]!.AsArray();
+        Assert.True(browser.Single(x => x!["name"]!.GetValue<string>() == "category")!["required"]!.GetValue<bool>());
+        Assert.Equal(1000, browser.Single(x => x!["name"]!.GetValue<string>() == "page")!["schema"]!["maximum"]!.GetValue<int>());
+        Assert.Equal("number", browser.Single(x => x!["name"]!.GetValue<string>() == "minDamage")!["schema"]!["type"]!.GetValue<string>());
         var graph = paths["/api/items/{itemId}/unlock-path"]!["get"]!;
         Assert.NotNull(graph["responses"]!["404"]);
         Assert.False(graph["parameters"]!.AsArray().Single(x => x!["name"]!.GetValue<string>() == "offerId")!["required"]?.GetValue<bool>() ?? false);

@@ -114,6 +114,7 @@ public static class PublicApiConfiguration
             });
             options.AddOperationTransformer((operation, _, _) =>
             {
+                var itemBrowser = operation.OperationId == "BrowseItems";
                 foreach (var parameter in operation.Parameters ?? [])
                 {
                     if (parameter is not OpenApiParameter mutable) continue;
@@ -121,7 +122,9 @@ public static class PublicApiConfiguration
                     {
                         case "search":
                             mutable.Required = false;
-                            mutable.Description = "Optional token-aware item-name search, at most 100 characters and 12 distinct normalized tokens. Empty or whitespace search browses alphabetically.";
+                            mutable.Description = itemBrowser
+                                ? "Optional name/short-name substring search within the selected browser category, at most 100 characters."
+                                : "Optional token-aware item-name search, at most 100 characters and 12 distinct normalized tokens. Empty or whitespace search browses alphabetically.";
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String };
                             break;
                         case "limit":
@@ -129,12 +132,38 @@ public static class PublicApiConfiguration
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
                             break;
                         case "pageSize":
-                            mutable.Description = "Page size, 1-50; default 20. Cannot be combined with limit.";
+                            mutable.Description = itemBrowser
+                                ? "Card page size, 1-50; default 20. Ignored by comparison categories."
+                                : "Page size, 1-50; default 20. Cannot be combined with limit.";
                             mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "50", Default = JsonValue.Create(20) };
                             break;
                         case "page":
-                            mutable.Description = "One-based page number, 1-100; default 1.";
-                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "100", Default = JsonValue.Create(1) };
+                            mutable.Description = itemBrowser
+                                ? "One-based card page number, 1-1000; default 1. Ignored by comparison categories."
+                                : "One-based page number, 1-100; default 1.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Minimum = "1", Maximum = itemBrowser ? "1000" : "100", Default = JsonValue.Create(1) };
+                            break;
+                        case "category" when itemBrowser:
+                            mutable.Required = true;
+                            mutable.Description = "Item Browser category.";
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String,
+                                Enum = ItemBrowserQueryService.Categories.Order().Select(x => (JsonNode)JsonValue.Create(x)).ToList() };
+                            break;
+                        case "direction" when itemBrowser:
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String,
+                                Enum = [JsonValue.Create("asc"), JsonValue.Create("desc")], Default = JsonValue.Create("asc") };
+                            break;
+                        case "sort" when itemBrowser:
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.String,
+                                Enum = ItemBrowserQueryService.Sorts.Order().Select(x => (JsonNode)JsonValue.Create(x)).ToList(), Default = JsonValue.Create("name") };
+                            break;
+                        case "minArmorClass" or "maxArmorClass" when itemBrowser:
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Integer };
+                            break;
+                        case "minDamage" or "maxDamage" or "minPenetration" or "maxPenetration" or
+                            "minArmorDamage" or "maxArmorDamage" or "minVelocity" or "maxVelocity" or
+                            "minWeight" or "maxWeight" when itemBrowser:
+                            mutable.Schema = new OpenApiSchema { Type = JsonSchemaType.Number };
                             break;
                         case "methodId":
                             mutable.Required = true;

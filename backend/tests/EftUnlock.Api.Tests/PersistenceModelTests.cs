@@ -19,7 +19,7 @@ public sealed class PersistenceModelTests
     public void ModelContainsOnlyDocumentedTablesAndNoShadowForeignKeys()
     {
         using var db = CreateContext();
-        string[] tables = ["Items", "Traders", "Tasks", "TaskPrerequisites", "TaskTraderRequirements",
+        string[] tables = ["Items", "ItemBrowserStats", "Traders", "Tasks", "TaskPrerequisites", "TaskTraderRequirements",
             "TraderOffers", "TraderOfferCosts", "HideoutStations", "ItemPresets", "Crafts", "CraftInputs", "TaskItemRewards",
             "TaskObjectives", "TaskGlobalVariableRequirements", "TaskDialogueRequirements",
             "TaskDialogueRequirementTraders", "SyncRuns", "SourceSnapshots", "FeatureFlags", "SeasonalQuestImportRuns",
@@ -31,6 +31,12 @@ public sealed class PersistenceModelTests
         foreach (var type in new[] { typeof(Item), typeof(Trader), typeof(QuestTask) })
             AssertUnique(db.Model.FindEntityType(type)!, "GameMode", "TarkovId");
         Assert.Equal("jsonb", db.Model.FindEntityType(typeof(SourceSnapshot))!.FindProperty("Payload")!.GetColumnType());
+        var browserStats = db.Model.FindEntityType(typeof(ItemBrowserStats))!;
+        Assert.Equal("ItemId", Assert.Single(browserStats.FindPrimaryKey()!.Properties).Name);
+        Assert.Equal("text[]", browserStats.FindProperty(nameof(ItemBrowserStats.Coverage))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, Assert.Single(browserStats.GetForeignKeys()).DeleteBehavior);
+        Assert.Contains(browserStats.GetIndexes(), x => x.Properties.Select(p => p.Name)
+            .SequenceEqual([nameof(ItemBrowserStats.BrowserCategory), nameof(ItemBrowserStats.ItemId)]));
     }
 
     [Fact]
@@ -145,7 +151,7 @@ public sealed class PersistenceModelTests
     public void MigrationsMatchModelAndGeneratePostgresConstraintsOffline()
     {
         using var db = CreateContext();
-        Assert.Equal(9, db.Database.GetMigrations().Count());
+        Assert.Equal(10, db.Database.GetMigrations().Count());
         Assert.False(db.Database.HasPendingModelChanges());
         var sql = db.GetService<IMigrator>().GenerateScript();
         Assert.Contains("\"RequiredStatuses\" text[] NOT NULL", sql);
@@ -178,6 +184,8 @@ public sealed class PersistenceModelTests
         Assert.Contains("\"QuestlineKey\" varchar NOT NULL", sql);
         Assert.Contains("CREATE UNIQUE INDEX \"IX_SeasonalQuests_QuestlineKey_CanonicalKey\"", sql);
         Assert.Contains("'seasonalQuestline', FALSE", sql);
+        Assert.Contains("CREATE TABLE \"ItemBrowserStats\"", sql);
+        Assert.Contains("CREATE INDEX \"IX_ItemBrowserStats_BrowserCategory_ItemId\"", sql);
     }
 
     [Fact]
