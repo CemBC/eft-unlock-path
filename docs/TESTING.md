@@ -245,6 +245,10 @@ options, source identities, additional gates, errors, and reads after an upstrea
 outage. A command interceptor verifies a fixed five read commands for populated
 unlock options (readiness, item, offers, global gates, dialogue gates/traders),
 with no prerequisite-table query. No test relies on live upstream HTTP.
+Curated-preview coverage verifies resolved stable IDs, configured order,
+acquisition exclusion, fallback filling, duplicate prevention, Ammo Box mapping,
+dynamic Armor Plate ordering, typed-search isolation, four-command bounded reads,
+no snapshot access, and game-mode isolation.
 
 The Item Browser coverage in the same class verifies comparison-category
 no-pagination behavior (including Backpacks), search, compact explicit filters,

@@ -221,6 +221,9 @@ body { background: #e7ede9; }
 .browser-detail dt { color: #8fa198; font-size: .68rem; }
 .browser-detail dd { margin: .12rem 0 0; font-weight: 800; }
 .browser-detail-close { position: absolute; top: .5rem; right: .5rem; width: 1.8rem; height: 1.8rem; padding: 0; border: 1px solid #5b6c62; border-radius: 50%; color: #e7ede9; background: #24332b; cursor: pointer; }
+.browser-detail-action { display: flex; width: fit-content; max-width: 100%; align-self: start; justify-self: start; align-items: flex-start; }
+.browser-detail-action .browser-acquisition-button { width: fit-content; max-width: 100%; align-self: flex-start; }
+.browser-detail-action .no-acquisition { align-self: flex-start; }
 .browser-effects { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; grid-column: 1 / -1; }
 .browser-effect-group { min-width: 0; padding: .7rem; border: 1px solid #415249; border-radius: .55rem; background: #0e1913b8; }
 .browser-detail > .browser-effect-group { grid-column: 1 / -1; }

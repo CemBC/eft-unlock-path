@@ -100,7 +100,7 @@ public static class ItemEndpoints
             var result = await queries.SearchPageResultAsync(mode, search, category, tarkovId, pageNumber, count, ct);
             return result.DataReady ? Results.Ok(result.Response) : NotReady();
         }).WithName("SearchItems").WithSummary("Browse or search items in one game mode")
-            .WithDescription("An empty search browses alphabetically. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
+            .WithDescription("Default empty Ammo, Ammo Box, Armor, and Armor Plate previews are acquisition-eligible and curated or stat-ranked; other empty searches browse alphabetically. Typed search is unchanged. Optional category uses the primary structured item type. Results are bounded and stably ordered.")
             .Produces<ItemSearchResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
 
         Document(app.MapGet("/api/items/{itemId}/unlock-options", async (string itemId, string? gameMode, HttpRequest request, ItemQueryService queries, CancellationToken ct) =>

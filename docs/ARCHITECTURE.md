@@ -13,6 +13,14 @@ pagination. Bounded structured effect facts are decoded from the existing
 Acquisition availability is computed in one batched union over the existing
 method tables, and `Open node graph` returns to the existing acquisition flow.
 
+The main search's default 20-item previews for Ammo, Ammo Box, and Armor use an
+immutable code configuration of resolved Tarkov IDs. Armor Plate remains dynamic.
+The selected mode's sale/barter/preset/craft/reward relations form one SQL
+eligibility subquery; priority, fallback, and plate-stat ordering happen in the
+same bounded page command. Typed search and all non-target category previews keep
+their previous behavior. No curated table, migration, per-item query, snapshot
+read, or frontend reordering is involved.
+
 Quest semantic presentation is implemented in `QuestPresentation` alongside
 the generalized graph query. It resolves item references in batches, adds typed
 objective/requirement metadata, and never participates in prerequisite traversal.

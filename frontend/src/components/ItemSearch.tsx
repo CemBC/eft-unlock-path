@@ -82,7 +82,7 @@ export function ItemSearch({ gameMode = 'regular', onSelect }: ItemSearchProps) 
       <label htmlFor="item-search" className="sr-only">Item name</label><span className="search-icon" aria-hidden="true">⌕</span>
       <input id="item-search" type="search" autoComplete="off" value={query} onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true) }} onKeyDown={handleSearchKeyDown} placeholder="Browse or search items…" aria-describedby="search-hint" aria-invalid={error?.code === 'invalid_search'} aria-controls="item-search-results" aria-expanded={open} />
     </div>
-    <p id="search-hint" className="sr-only">Browse alphabetically or search by item name. Use category filters to narrow results.</p>
+    <p id="search-hint" className="sr-only">Browse suggested items or search by item name. Use category filters to narrow results.</p>
     {open && loading && <p role="status">Loading items…</p>}
     {open && error && <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={() => setRetry((value) => value + 1)}>Retry search</button></div>}
     {open && !loading && !error && items !== null && <SearchResults items={items} onSelect={select} onDismiss={() => setOpen(false)} />}

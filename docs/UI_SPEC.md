@@ -16,6 +16,9 @@ effects by numeric sign without guessing gameplay value. Row/card activation
 shows details; it does not navigate. `Open node graph` is shown only when the
 existing acquisition model reports at least one method and returns to the normal
 acquisition workspace with that item selected and the current game mode intact.
+For card categories, the selected detail panel is rendered immediately after the
+search/sort/filter controls and before the card grid. Its graph action is compact,
+content-sized, and aligned to the start of the detail content.
 
 ## Core screen
 
@@ -117,6 +120,14 @@ All actions open modal dialogs with a close button, Escape and backdrop dismissa
 focus containment, and focus restoration to the trigger.
 
 ## Item search
+
+Opening the empty main search keeps the existing All/category chip behavior.
+Ammo, Ammo Box, and Armor use centralized stable-ID priorities, while Armor Plate
+uses armor class/durability ordering. These four default previews contain at most
+20 items and exclude items without a selected-mode acquisition method/path.
+Missing or ineligible configured entries are skipped and filled deterministically;
+typed search retains the existing flexible token-aware ranking. Other categories
+and All retain their existing empty-query ordering.
 
 Search result should show:
 

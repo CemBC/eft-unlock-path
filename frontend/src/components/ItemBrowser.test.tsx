@@ -152,11 +152,21 @@ describe('Item Browser', () => {
     vi.mocked(getItemBrowser).mockImplementation(async (request) => request.category === 'weapons'
       ? response('weapons', [rifle, noData], 'cards', request.page ?? 1, 2)
       : response('all', [rifle, noData], 'cards', request.page ?? 1, 2))
-    render(<ItemBrowser gameMode="pve" onClose={vi.fn()} onOpenAcquisition={vi.fn()} />)
+    const { container } = render(<ItemBrowser gameMode="pve" onClose={vi.fn()} onOpenAcquisition={vi.fn()} />)
     await settle()
     expect(screen.getByText('No acquisition data')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: /Rifle Alpha/ })); await settle()
-    expect(screen.getByRole('region', { name: 'Rifle Alpha details' }).textContent).toContain('A rifle.')
+    const detail = screen.getByRole('region', { name: 'Rifle Alpha details' })
+    expect(detail.textContent).toContain('A rifle.')
+    const controls = container.querySelector('.browser-controls')!
+    const grid = container.querySelector('.browser-card-grid')!
+    expect(controls.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+    expect(detail.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
+    const detailAction = detail.querySelector('.browser-detail-action')!
+    expect(detailAction.querySelector('.browser-acquisition-button')).not.toBeNull()
+    expect(detailAction.getAttribute('style')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Rifle Beta/ })); await settle()
+    expect(screen.getByRole('region', { name: 'Rifle Beta details' }).querySelector('.browser-acquisition-button')).toBeNull()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search this category' }), { target: { value: 'Rifle' } })
     await act(async () => { await vi.advanceTimersByTimeAsync(251) }); await settle()
     expect(getItemBrowser).toHaveBeenLastCalledWith(expect.objectContaining({ gameMode: 'pve', category: 'all', search: 'Rifle', page: 1 }), expect.any(AbortSignal))

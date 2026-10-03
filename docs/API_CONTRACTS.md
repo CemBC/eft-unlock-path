@@ -132,7 +132,12 @@ Response:
 ```
 
 `search` is optional, trimmed, and must contain at most 100 characters and 12
-distinct normalized tokens. An empty search browses alphabetically. Search
+distinct normalized tokens. The default 20-item, first-page empty preview is
+backend-curated for `ammo`, `ammoBox`, and `armor`; configured stable Tarkov IDs
+are filtered through the selected mode's existing acquisition relations, followed
+by deterministic eligible fallback items. `armorPlate` is dynamic and orders
+eligible plates by armor class descending, durability descending, then name.
+Other empty searches, including All, browse alphabetically. Search
 normalizes case, repeated whitespace and punctuation separators, then ranks
 exact names, contained phrases, all name tokens (including separated tokens),
 and partial token matches by matched-token count. Name prefix, lowercase name,
@@ -143,8 +148,9 @@ available selected-mode categories for picker chips. `page` defaults to 1 and
 must be 1-100. `pageSize` defaults to 20 and must be 1-50; legacy `limit` is an
 alias and cannot be supplied together with `pageSize`. Browse pages retain
 PostgreSQL C-collated name/ID order. Invalid input returns 400 Problem Details.
-No matches return 200 with `items: []`. Items
-with zero acquisition methods remain browseable.
+No matches return 200 with `items: []`. Items with zero acquisition methods
+remain browseable through typed search and ordinary categories, but never occupy
+a targeted curated empty-preview slot.
 
 Repeated `search`, `category`, `limit`, `page`, `pageSize`, `gameMode`, or `tarkovId` parameters are invalid. Repeated `offerId` parameters
 on unlock-path are also invalid. Optional offer selection behavior is unchanged:
