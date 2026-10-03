@@ -50,7 +50,7 @@ function acquisitionItem(item: ItemBrowserEntry): ItemSearchEntry {
 
 function AcquisitionAction({ item, onOpen }: { item: ItemBrowserEntry; onOpen: (item: ItemSearchEntry) => void }) {
   return item.hasAcquisitionData
-    ? <button type="button" className="browser-acquisition-button" onClick={(event) => { event.stopPropagation(); onOpen(acquisitionItem(item)) }}>Open node graph</button>
+    ? <button type="button" className="browser-acquisition-button" onClick={(event) => { event.stopPropagation(); onOpen(acquisitionItem(item)) }}>Open node graph <span aria-hidden="true">→</span></button>
     : <span className="no-acquisition">No acquisition data</span>
 }
 
@@ -93,7 +93,7 @@ function DetailPanel({ item, onOpen, onClose }: { item: ItemBrowserEntry; onOpen
       ].filter(Boolean).join(' · ')}</small></li>)}</ul></section>
     })}</div>}
     {s.effects.length === 0 && s.stimEffects.length > 0 && <div className="browser-effect-group other"><h4>Other effects</h4><ul className="browser-effect-list">{s.stimEffects.map((effect, index) => <li key={`${effect}-${index}`}>{effect}</li>)}</ul></div>}
-    <AcquisitionAction item={item} onOpen={onOpen} />
+    <div className="browser-detail-action"><AcquisitionAction item={item} onOpen={onOpen} /></div>
   </section>
 }
 
@@ -226,7 +226,7 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition }: ItemBrowse
     {loading && !response && <p className="loading-state" role="status">Loading items…</p>}
     {response && !error && <>{response.items.length === 0 ? <p className="browser-empty" role="status">No items match these filters.</p> : comparison
       ? <ComparisonTable response={response} expanded={expanded} onExpand={(id) => setExpanded((current) => current === id ? null : id)} sort={sort} direction={direction} onSort={changeSort} onOpen={onOpenAcquisition} />
-      : <><div className="browser-card-grid">{response.items.map((item) => <article key={item.id} className={`browser-card${expanded === item.id ? ' selected' : ''}`} onClick={() => setExpanded((current) => current === item.id ? null : item.id)}><button type="button" className="browser-card-main" aria-expanded={expanded === item.id}>{item.iconUrl ? <img src={item.iconUrl} alt="" /> : <span className="browser-image-placeholder">?</span>}<span className="browser-card-copy"><strong>{item.name}</strong><small>{item.shortName ?? categoryText(item.category)}</small><CardStats item={item} /></span></button><AcquisitionAction item={item} onOpen={onOpenAcquisition} /></article>)}</div>{selected && <DetailPanel item={selected} onOpen={onOpenAcquisition} onClose={() => setExpanded(null)} />}</>}
+      : <>{selected && <DetailPanel item={selected} onOpen={onOpenAcquisition} onClose={() => setExpanded(null)} />}<div className="browser-card-grid">{response.items.map((item) => <article key={item.id} className={`browser-card${expanded === item.id ? ' selected' : ''}`} onClick={() => setExpanded((current) => current === item.id ? null : item.id)}><button type="button" className="browser-card-main" aria-expanded={expanded === item.id}>{item.iconUrl ? <img src={item.iconUrl} alt="" /> : <span className="browser-image-placeholder">?</span>}<span className="browser-card-copy"><strong>{item.name}</strong><small>{item.shortName ?? categoryText(item.category)}</small><CardStats item={item} /></span></button><AcquisitionAction item={item} onOpen={onOpenAcquisition} /></article>)}</div></>}
       <footer className="browser-results-footer"><span>{response.totalItems.toLocaleString()} item{response.totalItems === 1 ? '' : 's'}</span>{response.presentation === 'cards' && response.totalPages > 1 && <nav aria-label="Item Browser pages"><button type="button" disabled={page <= 1} onClick={() => { setPage((value) => value - 1); setExpanded(null) }}>Previous</button><span>Page {response.page} of {response.totalPages}</span><button type="button" disabled={page >= response.totalPages} onClick={() => { setPage((value) => value + 1); setExpanded(null) }}>Next</button></nav>}</footer>
     </>}
   </section>

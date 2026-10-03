@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using EftUnlock.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -77,18 +78,21 @@ public sealed class ItemQueryService(UnlockDbContext db)
                 .ThenBy(x => x.Id).Skip(offset).Take(limit).Select(x => x.Id).ToArray();
             query = query.Where(x => rankedIds.Contains(x.Id));
         }
+        var useCuratedPreview = term.Length == 0 && page == 1 && limit == DefaultLimit &&
+            string.IsNullOrWhiteSpace(tarkovId) && CuratedSearchPreview.IsTargetCategory(category);
         SearchPageItem[] pageItems;
         Dictionary<long, SearchMethodCount> methodCounts;
         // The page and the consolidated acquisition counts must observe the same
         // committed import if a sync replaces rows between the two commands.
         await using (var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct))
         {
-            pageItems = await query
-                .OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
-                .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
-                .Skip(rankedIds is null ? offset : 0).Take(limit)
-                .Select(x => new SearchPageItem(x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category))
-                .ToArrayAsync(ct);
+            pageItems = useCuratedPreview
+                ? await CuratedPreviewAsync(mode, category!, limit, ct)
+                : await query.OrderBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
+                    .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id)
+                    .Skip(rankedIds is null ? offset : 0).Take(limit)
+                    .Select(x => new SearchPageItem(x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category))
+                    .ToArrayAsync(ct);
             var pageIds = pageItems.Select(x => x.Id).ToArray();
             if (pageIds.Length == 0)
             {
@@ -141,6 +145,62 @@ public sealed class ItemQueryService(UnlockDbContext db)
     private sealed record SearchCandidate(long Id, string Name);
     private sealed record SearchPageItem(long Id, string TarkovId, string Name, string? ShortName, string? IconUrl, string? Category);
     private sealed record SearchMethodCount(long ItemId, int Total, int QuestPath, int DirectQuestGated);
+
+    private async Task<SearchPageItem[]> CuratedPreviewAsync(string mode, string category, int limit, CancellationToken ct)
+    {
+        var candidates = db.Items.AsNoTracking()
+            .Where(item => item.GameMode == mode && item.Category == category &&
+                (db.TraderOffers.Any(offer => offer.GameMode == mode && offer.OfferedItemId == item.Id) ||
+                 (from preset in db.ItemPresets
+                     join offer in db.TraderOffers.Where(x => x.GameMode == mode)
+                         on preset.PresetItemId equals offer.OfferedItemId
+                     where preset.BaseItemId == item.Id && preset.BaseItemId != preset.PresetItemId
+                     select preset).Any() ||
+                 db.Crafts.Any(craft => craft.GameMode == mode && craft.OutputItemId == item.Id) ||
+                 db.TaskItemRewards.Any(reward => reward.GameMode == mode && reward.ItemId == item.Id)));
+
+        IOrderedQueryable<Item> ordered;
+        if (category == "armorPlate")
+        {
+            ordered = candidates
+                .OrderBy(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.ArmorClass).FirstOrDefault() == null)
+                .ThenByDescending(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.ArmorClass).FirstOrDefault())
+                .ThenBy(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.Durability).FirstOrDefault() == null)
+                .ThenByDescending(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.Durability).FirstOrDefault())
+                .ThenBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
+                .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id);
+        }
+        else
+        {
+            ordered = OrderByCuratedPriority(candidates, CuratedSearchPreview.PriorityFor(category));
+            if (category == "armor")
+                ordered = ordered
+                    .ThenBy(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.ArmorClass).FirstOrDefault() == null)
+                    .ThenByDescending(x => db.ItemBrowserStats.Where(s => s.ItemId == x.Id).Select(s => s.ArmorClass).FirstOrDefault())
+                    .ThenBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
+                    .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id);
+            else
+                ordered = ordered.ThenBy(x => EF.Functions.Collate(x.Name.ToLower(), "C"))
+                    .ThenBy(x => EF.Functions.Collate(x.Name, "C")).ThenBy(x => x.Id);
+        }
+
+        return await ordered.Take(Math.Min(limit, DefaultLimit))
+            .Select(x => new SearchPageItem(x.Id, x.TarkovId, x.Name, x.ShortName, x.IconUrl, x.Category))
+            .ToArrayAsync(ct);
+    }
+
+    private static IOrderedQueryable<Item> OrderByCuratedPriority(
+        IQueryable<Item> candidates, IReadOnlyList<CuratedSearchItem> priority)
+    {
+        var parameter = Expression.Parameter(typeof(Item), "item");
+        var tarkovId = Expression.Property(parameter, nameof(Item.TarkovId));
+        Expression rank = Expression.Constant(priority.Count);
+        for (var index = priority.Count - 1; index >= 0; index--)
+            rank = Expression.Condition(Expression.Equal(tarkovId, Expression.Constant(priority[index].TarkovId)),
+                Expression.Constant(index), rank);
+        var selector = Expression.Lambda<Func<Item, int>>(rank, parameter);
+        return candidates.OrderBy(selector);
+    }
 
     private static string NormalizeSearch(string value) =>
         Regex.Replace(value.ToLowerInvariant(), @"[\p{P}\p{S}\s]+", " ").Trim();

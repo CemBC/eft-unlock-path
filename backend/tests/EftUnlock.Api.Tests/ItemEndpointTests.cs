@@ -164,6 +164,137 @@ public sealed class ItemEndpointTests
         Assert.Equal(0, outage.Calls);
     }
 
+    [Fact]
+    public void CuratedSearchConfigurationUsesResolvedStableIds()
+    {
+        Assert.Equal(18, CuratedSearchPreview.Ammo.Count);
+        Assert.Equal(18, CuratedSearchPreview.Ammo.Select(x => x.TarkovId).Distinct().Count());
+        Assert.Equal(new[]
+        {
+            "5.45x39mm 7N40", "5.45x39mm BP gs", "5.56x45mm M855A1", "5.56x45mm M855",
+            "7.62x39mm BP gzh", "7.62x39mm PS gzh", ".300 Blackout AP", ".300 Blackout BCP FMJ",
+            ".300 Blackout CBJ", "7.62x51mm M61", "7.62x51mm M80", "7.62x51mm M80A1",
+            "7.62x54mm R LPS gzh", "7.62x54mm R PS gzh", "12/70 Flechette", "12/70 Piranha",
+            "9x19mm AP 6.3", "9x19mm PBP gzh"
+        }, CuratedSearchPreview.Ammo.Select(x => x.RequestedName));
+        Assert.Equal("12/70 flechette", CuratedSearchPreview.Ammo[14].CanonicalName);
+        Assert.Equal("5d6e6911a4b9361bd5780d52", CuratedSearchPreview.Ammo[14].TarkovId);
+        Assert.Equal(14, CuratedSearchPreview.Armor.Count);
+        Assert.Equal(14, CuratedSearchPreview.Armor.Select(x => x.TarkovId).Distinct().Count());
+        Assert.Equal("6B43 Zabralo-Sh body armor (EMR)", CuratedSearchPreview.Armor[0].CanonicalName);
+        Assert.Equal("HighCom Trooper TFO body armor (Coyote)", CuratedSearchPreview.Armor[^1].CanonicalName);
+        Assert.Equal(14, CuratedSearchPreview.AmmoBoxes.Select(x => x.TarkovId).Distinct().Count());
+    }
+
+    [LocalPostgresFact]
+    public async Task EmptyCategoryPreviewsAreCuratedEligibleModeIsolatedAndBounded()
+    {
+        await using var database = await QueryDatabase.Create();
+        await using (var db = database.Context())
+        {
+            static Item NewItem(string id, string name, string category, string mode = "regular") => new()
+            {
+                TarkovId = id, Name = name, Category = category, GameMode = mode, UpdatedAt = DateTimeOffset.UtcNow
+            };
+            var ammo7N40 = NewItem(CuratedSearchPreview.Ammo[0].TarkovId, CuratedSearchPreview.Ammo[0].CanonicalName, "ammo");
+            var ammoBp = NewItem(CuratedSearchPreview.Ammo[1].TarkovId, CuratedSearchPreview.Ammo[1].CanonicalName, "ammo");
+            var ammoM855A1 = NewItem(CuratedSearchPreview.Ammo[2].TarkovId, CuratedSearchPreview.Ammo[2].CanonicalName, "ammo");
+            var ammoFallbacks = Enumerable.Range(0, 25).Select(index =>
+                NewItem($"ammo-fallback-{index:D2}", $"Fallback Ammo {index:D2}", "ammo")).ToArray();
+            var boxConfigured = NewItem(CuratedSearchPreview.AmmoBoxes[7].TarkovId,
+                CuratedSearchPreview.AmmoBoxes[7].CanonicalName, "ammoBox");
+            var boxUnavailable = NewItem(CuratedSearchPreview.AmmoBoxes[0].TarkovId,
+                CuratedSearchPreview.AmmoBoxes[0].CanonicalName, "ammoBox");
+            var boxFallbacks = Enumerable.Range(0, 20).Select(index =>
+                NewItem($"box-fallback-{index:D2}", $"Fallback Box {index:D2}", "ammoBox")).ToArray();
+            var armorZabralo = NewItem(CuratedSearchPreview.Armor[0].TarkovId, CuratedSearchPreview.Armor[0].CanonicalName, "armor");
+            var armorUnavailable = NewItem(CuratedSearchPreview.Armor[1].TarkovId, CuratedSearchPreview.Armor[1].CanonicalName, "armor");
+            var armorThor = NewItem(CuratedSearchPreview.Armor[3].TarkovId, CuratedSearchPreview.Armor[3].CanonicalName, "armor");
+            var armorFallbackSix = NewItem("armor-fallback-6", "Fallback class 6", "armor");
+            var armorFallbackFour = NewItem("armor-fallback-4", "Fallback class 4", "armor");
+            var plateUnavailable = NewItem("plate-unavailable", "Unavailable class 7", "armorPlate");
+            var plateSixDurable = NewItem("plate-six-durable", "Class 6 durable", "armorPlate");
+            var plateSix = NewItem("plate-six", "Class 6 standard", "armorPlate");
+            var plateFive = NewItem("plate-five", "Class 5", "armorPlate");
+            var pve7N40 = NewItem(ammo7N40.TarkovId, ammo7N40.Name, "ammo", "pve");
+            var pveBp = NewItem(ammoBp.TarkovId, ammoBp.Name, "ammo", "pve");
+            var pveFallback = NewItem("pve-ammo-fallback", "PvE fallback", "ammo", "pve");
+            var currency = NewItem("preview-currency", "Preview currency", "barter");
+            var trader = new Trader { TarkovId = "preview-trader", Name = "Preview trader" };
+            var task = new QuestTask { TarkovId = "preview-task", Name = "Preview task", Trader = trader };
+            db.AddRange(ammo7N40, ammoBp, ammoM855A1, boxConfigured, boxUnavailable, armorZabralo,
+                armorUnavailable, armorThor, armorFallbackSix, armorFallbackFour, plateUnavailable,
+                plateSixDurable, plateSix, plateFive, pve7N40, pveBp, pveFallback, currency, trader, task);
+            db.AddRange(ammoFallbacks); db.AddRange(boxFallbacks);
+            await db.SaveChangesAsync();
+            db.ItemBrowserStats.AddRange(
+                new() { Item = armorZabralo, BrowserCategory = "wearable-armor", ArmorClass = 6 },
+                new() { Item = armorUnavailable, BrowserCategory = "wearable-armor", ArmorClass = 6 },
+                new() { Item = armorThor, BrowserCategory = "wearable-armor", ArmorClass = 6 },
+                new() { Item = armorFallbackSix, BrowserCategory = "wearable-armor", ArmorClass = 6 },
+                new() { Item = armorFallbackFour, BrowserCategory = "wearable-armor", ArmorClass = 4 },
+                new() { Item = plateUnavailable, BrowserCategory = "armor-plates", ArmorClass = 7, Durability = 100 },
+                new() { Item = plateSixDurable, BrowserCategory = "armor-plates", ArmorClass = 6, Durability = 60 },
+                new() { Item = plateSix, BrowserCategory = "armor-plates", ArmorClass = 6, Durability = 40 },
+                new() { Item = plateFive, BrowserCategory = "armor-plates", ArmorClass = 5, Durability = 80 });
+            var offered = new List<Item> { ammo7N40, ammoM855A1, boxConfigured, armorZabralo, armorThor,
+                armorFallbackSix, armorFallbackFour, plateSixDurable, plateFive, pveBp, pveFallback };
+            offered.AddRange(ammoFallbacks); offered.AddRange(boxFallbacks);
+            db.TraderOffers.AddRange(offered.Select((item, index) => new TraderOffer
+            {
+                GameMode = item.GameMode, SourceType = OfferSourceType.MoneySale, OfferedItem = item,
+                Trader = trader, CurrencyItem = currency, MinTraderLevel = index + 1
+            }));
+            db.TaskItemRewards.Add(new TaskItemReward
+            {
+                GameMode = "regular", Task = task, Item = plateSix, RewardState = TaskItemRewardState.Finish, Quantity = 1
+            });
+            await db.SaveChangesAsync();
+        }
+
+        using var outage = new OutageHandler();
+        var commands = new QueryCommands();
+        await using var app = database.App(outage, commands);
+        using var http = app.CreateClient();
+
+        var ammo = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=ammo"))!;
+        Assert.Equal(20, ammo.Items.Count);
+        Assert.Equal(new[] { CuratedSearchPreview.Ammo[0].TarkovId, CuratedSearchPreview.Ammo[2].TarkovId },
+            ammo.Items.Take(2).Select(x => x.TarkovId));
+        Assert.DoesNotContain(ammo.Items, x => x.TarkovId == CuratedSearchPreview.Ammo[1].TarkovId);
+        Assert.All(ammo.Items, x => Assert.True(x.AcquisitionMethodCount > 0 || x.QuestPathCount > 0));
+        Assert.Equal(ammo.Items.Count, ammo.Items.Select(x => x.Id).Distinct().Count());
+        Assert.Equal(4, commands.Sql.Count);
+        Assert.DoesNotContain(commands.Sql, sql => sql.Contains("SourceSnapshots", StringComparison.Ordinal));
+
+        commands.Sql.Clear();
+        var boxes = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=ammoBox"))!;
+        Assert.Equal(CuratedSearchPreview.AmmoBoxes[7].TarkovId, boxes.Items[0].TarkovId);
+        Assert.DoesNotContain(boxes.Items, x => x.TarkovId == CuratedSearchPreview.AmmoBoxes[0].TarkovId);
+        Assert.Equal(20, boxes.Items.Count);
+        Assert.Equal(4, commands.Sql.Count);
+
+        var armor = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=armor"))!;
+        Assert.Equal(new[] { CuratedSearchPreview.Armor[0].TarkovId, CuratedSearchPreview.Armor[3].TarkovId,
+            "armor-fallback-6", "armor-fallback-4" }, armor.Items.Select(x => x.TarkovId));
+        Assert.DoesNotContain(armor.Items, x => x.TarkovId == CuratedSearchPreview.Armor[1].TarkovId);
+
+        var plates = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=armorPlate"))!;
+        Assert.Equal(new[] { "plate-six-durable", "plate-six", "plate-five" }, plates.Items.Select(x => x.TarkovId));
+        Assert.Equal(1, plates.Items.Single(x => x.TarkovId == "plate-six").QuestPathCount);
+        Assert.DoesNotContain(plates.Items, x => x.TarkovId == "plate-unavailable");
+
+        var pve = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=&category=ammo&gameMode=pve"))!;
+        Assert.Equal(CuratedSearchPreview.Ammo[1].TarkovId, pve.Items[0].TarkovId);
+        Assert.DoesNotContain(pve.Items, x => x.TarkovId == CuratedSearchPreview.Ammo[0].TarkovId);
+        Assert.All(pve.Items, x => Assert.True(x.AcquisitionMethodCount > 0 || x.QuestPathCount > 0));
+
+        var typed = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Fallback&category=ammo"))!;
+        Assert.Equal("ammo-fallback-00", typed.Items[0].TarkovId);
+        Assert.DoesNotContain(typed.Items, x => x.TarkovId == CuratedSearchPreview.Ammo[0].TarkovId);
+        Assert.Equal(0, outage.Calls);
+    }
+
     [LocalPostgresFact]
     public async Task SearchMatchesNamesOrdersBoundsAndCountsPersistedOptions()
     {
