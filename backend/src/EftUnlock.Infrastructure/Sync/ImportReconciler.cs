@@ -27,9 +27,7 @@ internal static class ImportReconciler
             row.Name = x.Name; row.ShortName = x.ShortName; row.IconUrl = x.IconUrl; row.Category = x.Category;
         }
         await db.SaveChangesAsync(ct);
-        Reconcile(db, await db.ItemBrowserStats.Where(x => x.Item.GameMode == mode).ToListAsync(ct),
-            data.ItemBrowserStats.Select(x => BrowserStats(x, items[x.ItemId].Id)), x => x.ItemId);
-        await db.SaveChangesAsync(ct);
+        await ReplaceBrowserStatsAsync(db, data.ItemBrowserStats, items, mode, ct);
         Reconcile(db, await db.ItemPresets.Where(x => x.PresetItem.GameMode == mode).ToListAsync(ct),
             data.ItemPresets.Select(x => new ItemPreset
             {
@@ -199,6 +197,23 @@ internal static class ImportReconciler
         Capacity = x.Capacity,
         GridDimensions = x.GridDimensions
     };
+
+    private static async Task ReplaceBrowserStatsAsync(UnlockDbContext db,
+        IReadOnlyList<ImportItemBrowserStats> incoming, IReadOnlyDictionary<string, Item> items, string mode,
+        CancellationToken ct)
+    {
+        // Browser stats have no child identity and are rebuilt from one authoritative
+        // item envelope. Keep the replacement atomic in the caller's transaction,
+        // but bound EF's command/tracker size for the wide 5k+ row projection.
+        await db.ItemBrowserStats.Where(x => x.Item.GameMode == mode).ExecuteDeleteAsync(ct);
+        foreach (var batch in incoming.Chunk(100))
+        {
+            var rows = batch.Select(x => BrowserStats(x, items[x.ItemId].Id)).ToArray();
+            db.ItemBrowserStats.AddRange(rows);
+            await db.SaveChangesAsync(ct);
+            foreach (var row in rows) db.Entry(row).State = EntityState.Detached;
+        }
+    }
 
     private static void Reconcile<T, TKey>(UnlockDbContext db, List<T> old, IEnumerable<T> incoming, Func<T, TKey> key) where T : class where TKey : notnull
     {
