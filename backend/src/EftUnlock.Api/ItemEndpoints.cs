@@ -13,6 +13,7 @@ public static class ItemEndpoints
             string? minDamage, string? maxDamage, string? minPenetration, string? maxPenetration,
             string? minArmorDamage, string? maxArmorDamage, string? minVelocity, string? maxVelocity,
             string? minArmorClass, string? maxArmorClass, string? minWeight, string? maxWeight,
+            string? itemType, string? blocksHeadset, string? minCapacity, string? maxCapacity,
             HttpRequest request, ItemBrowserQueryService browser, CancellationToken ct) =>
         {
             if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
@@ -35,17 +36,20 @@ public static class ItemEndpoints
                 !TryOptionalDecimal(request, "minArmorDamage", out var parsedMinArmorDamage) || !TryOptionalDecimal(request, "maxArmorDamage", out var parsedMaxArmorDamage) ||
                 !TryOptionalDecimal(request, "minVelocity", out var parsedMinVelocity) || !TryOptionalDecimal(request, "maxVelocity", out var parsedMaxVelocity) ||
                 !TryOptionalDecimal(request, "minWeight", out var parsedMinWeight) || !TryOptionalDecimal(request, "maxWeight", out var parsedMaxWeight) ||
+                !TryOptionalDecimal(request, "minCapacity", out var parsedMinCapacity) || !TryOptionalDecimal(request, "maxCapacity", out var parsedMaxCapacity) ||
                 !TryOptionalInt(request, "minArmorClass", out var parsedMinArmorClass) || !TryOptionalInt(request, "maxArmorClass", out var parsedMaxArmorClass))
                 return ApiErrors.Problem(400, "invalid_filter", "Numeric item browser filters must contain one valid number");
             var caliberFilter = SingleOptional(request, "caliber", 80);
             var materialFilter = SingleOptional(request, "material", 80);
-            if (caliberFilter.Invalid || materialFilter.Invalid)
-                return ApiErrors.Problem(400, "invalid_filter", "Text item browser filters must contain at most 80 characters");
+            var itemTypeFilter = SingleOptional(request, "itemType", 80);
+            if (caliberFilter.Invalid || materialFilter.Invalid || itemTypeFilter.Invalid ||
+                !TryOptionalBool(request, "blocksHeadset", out var parsedBlocksHeadset))
+                return ApiErrors.Problem(400, "invalid_filter", "Item browser text filters and blocksHeadset must be valid");
             if (!await browser.IsReadyAsync(mode, ct)) return NotReady();
             var result = await browser.BrowseAsync(mode, new(category, search, sort, direction == "desc", pageNumber, pageSizeNumber,
                 caliberFilter.Value, materialFilter.Value, parsedMinDamage, parsedMaxDamage, parsedMinPenetration, parsedMaxPenetration,
                 parsedMinArmorDamage, parsedMaxArmorDamage, parsedMinVelocity, parsedMaxVelocity, parsedMinArmorClass, parsedMaxArmorClass,
-                parsedMinWeight, parsedMaxWeight), ct);
+                parsedMinWeight, parsedMaxWeight, itemTypeFilter.Value, parsedBlocksHeadset, parsedMinCapacity, parsedMaxCapacity), ct);
             return Results.Ok(result);
         }).WithName("BrowseItems").WithSummary("Browse and compare persisted item statistics")
             .WithDescription("Comparison categories return all matches; card categories use server-side pagination. Acquisition availability is projected in one batch and all data is mode-isolated.")
@@ -186,6 +190,15 @@ public static class ItemEndpoints
         var values = request.Query[name];
         if (values.Count == 0) return true;
         if (values.Count != 1 || !decimal.TryParse(values[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)) return false;
+        result = parsed;
+        return true;
+    }
+    private static bool TryOptionalBool(HttpRequest request, string name, out bool? result)
+    {
+        result = null;
+        var values = request.Query[name];
+        if (values.Count == 0) return true;
+        if (values.Count != 1 || !bool.TryParse(values[0], out var parsed)) return false;
         result = parsed;
         return true;
     }

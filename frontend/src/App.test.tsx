@@ -40,8 +40,8 @@ describe('generalized acquisition flow', () => {
   it('opens the Item Browser and returns to the existing acquisition flow with the chosen item', async () => {
     const browser: ItemBrowserResponse = {
       category: 'all', presentation: 'cards', page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
-      filters: { calibers: [], materials: [], armorClasses: [] },
-      items: [{ ...itemA, category: 'ammo', description: 'Browser item', hasAcquisitionData: true, stats: { coverage: [], cures: [], stimEffects: [] } }],
+      filters: { calibers: [], materials: [], armorClasses: [], itemTypes: [] },
+      items: [{ ...itemA, category: 'ammo', description: 'Browser item', hasAcquisitionData: true, stats: { coverage: [], cures: [], stimEffects: [], effects: [] } }],
     }
     vi.mocked(getItemBrowser).mockResolvedValue(browser)
     vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: selectedItem, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })

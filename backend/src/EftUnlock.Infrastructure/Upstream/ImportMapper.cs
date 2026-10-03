@@ -459,7 +459,15 @@ public static class ImportMapper
                 types.Contains("barter") ? "barter-items" : "other";
             var itemType = browserCategory == "wearable-armor"
                 ? properties?.PropertiesType == "ItemPropertiesChestRig" ? "Armored Rig" : "Body Armor"
-                : null;
+                : browserCategory == "medical" ? properties?.PropertiesType switch
+                {
+                    "ItemPropertiesMedicalItem" => "Medical Item",
+                    "ItemPropertiesPainkiller" => "Painkiller",
+                    "ItemPropertiesMedKit" => "Medkit",
+                    "ItemPropertiesStim" => "Stim",
+                    "ItemPropertiesSurgicalKit" => "Surgical Kit",
+                    _ => null
+                } : null;
             var dimensions = properties?.Grids is { Length: > 0 }
                 ? string.Join(" + ", properties.Grids.Select(x => $"{x.Width}×{x.Height}")) : null;
             return new(id, browserCategory, itemType, description, item.Weight, item.Width, item.Height, item.BasePrice,
@@ -492,15 +500,11 @@ public static class ImportMapper
                 var value = Number(effect, "value");
                 var duration = Number(effect, "duration");
                 var delay = Number(effect, "delay");
+                var chance = Number(effect, "chance");
                 var percent = effect.TryGetProperty("percent", out var percentElement) &&
                     percentElement.ValueKind == JsonValueKind.True;
-                return string.Join(" · ", new[]
-                {
-                    skill is null ? type : $"{type}: {skill}",
-                    value is null ? null : $"{value.Value.ToString(CultureInfo.InvariantCulture)}{(percent ? "%" : "")}",
-                    duration is null ? null : $"{duration.Value.ToString(CultureInfo.InvariantCulture)}s",
-                    delay is null or 0 ? null : $"after {delay.Value.ToString(CultureInfo.InvariantCulture)}s"
-                }.Where(x => x is not null));
+                return ItemBrowserEffectCodec.Encode(new(skill is null ? type : $"{type}: {skill}", value, percent,
+                    duration, delay, chance));
             }).ToArray();
         }
     }

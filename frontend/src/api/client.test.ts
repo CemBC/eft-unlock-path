@@ -323,14 +323,15 @@ describe('typed API client', () => {
   it('validates Item Browser responses and sends explicit server pagination and filters', async () => {
     const body = {
       category: 'ammo', presentation: 'comparison', page: 1, pageSize: 1, totalItems: 1, totalPages: 1,
-      filters: { calibers: ['CaliberA'], materials: [], armorClasses: [] },
+      filters: { calibers: ['CaliberA'], materials: [], armorClasses: [], itemTypes: [] },
       items: [{ id: '90', tarkovId: 'ammo-90', name: 'Ammo', shortName: 'A', iconUrl: null, category: 'ammo',
         description: null, hasAcquisitionData: true, acquisitionMethodCount: 1, questPathCount: 0,
-        stats: { caliber: 'CaliberA', damage: 50, coverage: [], cures: [], stimEffects: [] } }],
+        stats: { caliber: 'CaliberA', damage: 50, coverage: [], cures: [], stimEffects: [], effects: [] } }],
     }
     const fetchMock = vi.fn().mockResolvedValue(ok(body))
     vi.stubGlobal('fetch', fetchMock)
-    await expect(getItemBrowser({ gameMode: 'pve', category: 'ammo', sort: 'damage', direction: 'desc', page: 2, pageSize: 20, minDamage: 10 })).resolves.toEqual(body)
+    await expect(getItemBrowser({ gameMode: 'pve', category: 'ammo', sort: 'damage', direction: 'desc', page: 2,
+      pageSize: 20, minDamage: 10, itemType: 'Stim', blocksHeadset: false, minCapacity: 12, maxCapacity: 40 })).resolves.toEqual(body)
     const url = fetchMock.mock.calls[0]![0].toString()
     expect(url).toContain('/api/items/browser?')
     expect(url).toContain('gameMode=pve')
@@ -340,6 +341,10 @@ describe('typed API client', () => {
     expect(url).toContain('page=2')
     expect(url).toContain('pageSize=20')
     expect(url).toContain('minDamage=10')
+    expect(url).toContain('itemType=Stim')
+    expect(url).toContain('blocksHeadset=false')
+    expect(url).toContain('minCapacity=12')
+    expect(url).toContain('maxCapacity=40')
   })
 
   it('loads typed acquisition methods and round-trips the exact opaque method ID', async () => {
