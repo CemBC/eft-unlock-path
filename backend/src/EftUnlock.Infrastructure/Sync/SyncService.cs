@@ -63,7 +63,7 @@ public sealed class SyncService(UnlockDbContext db, TarkovJsonClient client, IOp
                 Hash = SyncCandidate.CanonicalHash(x.Payload), FetchedAt = x.FetchedAt,
                 Locale = new Uri(x.Endpoint).AbsolutePath.EndsWith("_en", StringComparison.Ordinal) ? "en" : null }).ToArray();
             // Version prefix ensures a future mapping-policy change can force re-import.
-            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 7, GameMode = mode, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
+            run.SourceHash = SyncCandidate.CanonicalHash(JsonSerializer.Serialize(new { Version = 8, GameMode = mode, Sources = snapshots.OrderBy(x => x.Endpoint, StringComparer.Ordinal).Select(x => new { x.Endpoint, x.Hash }) }));
             foreach (var group in result.Data!.TraderOffers.Where(x => x.MoneyKey is not null).GroupBy(x => x.MoneyKey).Where(x => x.Count() > 1))
                 logger.LogWarning("Retaining ambiguous money-sale group {Key} with {Count} rows for ownership-set replacement", group.Key, group.Count());
             // Persist only diagnostic codes/counts; arbitrary upstream values and exception messages may contain secrets.

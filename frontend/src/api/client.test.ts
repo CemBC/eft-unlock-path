@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getPublicFeatures, getSeasonalQuestline, getSeasonalQuestlineEditor, getSeasonalQuestlineSetting, getUnlockOptions, getUnlockPath, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, resetSeasonalQuestlineEdges, resetSeasonalQuestlineLayout, resetSeasonalQuestlineTrader, saveSeasonalQuestlineEdges, saveSeasonalQuestlineLayout, saveSeasonalQuestlineTrader, searchItems, setSeasonalQuestlineSetting, triggerAdminSync } from './client'
+import { getAcquisitionMethods, getAcquisitionPath, getAdminCsrf, getAdminSession, getAdminStatus, getItemBrowser, getPublicFeatures, getSeasonalQuestline, getSeasonalQuestlineEditor, getSeasonalQuestlineSetting, getUnlockOptions, getUnlockPath, importSeasonalWiki, loginAdmin, logoutAdmin, previewSeasonalWiki, resetSeasonalQuestlineEdges, resetSeasonalQuestlineLayout, resetSeasonalQuestlineTrader, saveSeasonalQuestlineEdges, saveSeasonalQuestlineLayout, saveSeasonalQuestlineTrader, searchItems, setSeasonalQuestlineSetting, triggerAdminSync } from './client'
 import { errorMessage } from './errorMessage'
 import { ApiClientError } from './client'
 import type { SeasonalQuestlineEdge } from './types'
@@ -318,6 +318,28 @@ describe('typed API client', () => {
   it('reports malformed success JSON as a typed response error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not json', { status: 200 })))
     await expect(searchItems('case')).rejects.toMatchObject({ code: 'invalid_response', status: 200 })
+  })
+
+  it('validates Item Browser responses and sends explicit server pagination and filters', async () => {
+    const body = {
+      category: 'ammo', presentation: 'comparison', page: 1, pageSize: 1, totalItems: 1, totalPages: 1,
+      filters: { calibers: ['CaliberA'], materials: [], armorClasses: [] },
+      items: [{ id: '90', tarkovId: 'ammo-90', name: 'Ammo', shortName: 'A', iconUrl: null, category: 'ammo',
+        description: null, hasAcquisitionData: true, acquisitionMethodCount: 1, questPathCount: 0,
+        stats: { caliber: 'CaliberA', damage: 50, coverage: [], cures: [], stimEffects: [] } }],
+    }
+    const fetchMock = vi.fn().mockResolvedValue(ok(body))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(getItemBrowser({ gameMode: 'pve', category: 'ammo', sort: 'damage', direction: 'desc', page: 2, pageSize: 20, minDamage: 10 })).resolves.toEqual(body)
+    const url = fetchMock.mock.calls[0]![0].toString()
+    expect(url).toContain('/api/items/browser?')
+    expect(url).toContain('gameMode=pve')
+    expect(url).toContain('category=ammo')
+    expect(url).toContain('sort=damage')
+    expect(url).toContain('direction=desc')
+    expect(url).toContain('page=2')
+    expect(url).toContain('pageSize=20')
+    expect(url).toContain('minDamage=10')
   })
 
   it('loads typed acquisition methods and round-trips the exact opaque method ID', async () => {

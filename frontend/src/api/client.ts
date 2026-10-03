@@ -1,4 +1,4 @@
-import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSeasonalQuestlineEdge, AdminSeasonalQuestlineEditor, AdminSeasonalQuestlineQuest, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, PublicFeatureState, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineEdge, SeasonalQuestlineFeatureState, SeasonalQuestlinePosition, SeasonalQuestlineQuest, SeasonalQuestlineResponse, SeasonalQuestlineReward, SeasonalQuestlineTrader, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
+import type { AcquisitionGraphNode, AcquisitionMethod, AcquisitionMethodsResponse, AcquisitionPathResponse, AdditionalRequirements, AdminLoginResponse, AdminModeSyncStatus, AdminSeasonalQuestlineEdge, AdminSeasonalQuestlineEditor, AdminSeasonalQuestlineQuest, AdminSessionResponse, AdminStatusResponse, AdminSyncResponse, AdminSyncRun, GameMode, ItemBrowserEntry, ItemBrowserRequest, ItemBrowserResponse, ItemBrowserStats, ItemSearchEntry, ItemSummary, ItemSearchResponse, ProblemDetails, PublicFeatureState, QuestGraphNode, QuestItemGrantSummary, SeasonalQuestlineEdge, SeasonalQuestlineFeatureState, SeasonalQuestlinePosition, SeasonalQuestlineQuest, SeasonalQuestlineResponse, SeasonalQuestlineReward, SeasonalQuestlineTrader, SeasonalWikiEdgePreview, SeasonalWikiImportResponse, SeasonalWikiPreviewResponse, SeasonalWikiQuestPreview, SeasonalWikiUnresolvedLink, TaskObjectiveSummary, TraderSummary, UnlockOption, UnlockOptionsResponse, UnlockPathResponse, UnlockTaskSummary } from './types'
 
 export class ApiClientError extends Error {
   readonly status: number
@@ -33,6 +33,30 @@ const isGraphNode = (value: unknown): value is QuestGraphNode => isRecord(value)
   && arrayOf(value.traderRequirements, (requirement): requirement is QuestGraphNode['traderRequirements'][number] => isRecord(requirement) && nullable(requirement.sourceRequirementId, isString) && isString(requirement.type) && isString(requirement.compareMethod) && isNumber(requirement.value) && isTrader(requirement.trader))
   && nullable(value.wikiUrl, isString) && isBoolean(value.isUnlockTask) && isAdditionalRequirements(value.additionalRequirements) && isBoolean(value.hasTraderRequirements)
 const isItemSearchResponse = (value: unknown): value is ItemSearchResponse => isRecord(value) && arrayOf(value.items, isItemSearchEntry) && (!('categories' in value) || arrayOf(value.categories, isString))
+const optionalProperty = (value: Record<string, unknown>, name: string, check: (candidate: unknown) => boolean) => !(name in value) || check(value[name])
+const isItemBrowserStats = (value: unknown): value is ItemBrowserStats => {
+  if (!isRecord(value) || !arrayOf(value.coverage, isString) || !arrayOf(value.cures, isString) || !arrayOf(value.stimEffects, isString)) return false
+  const numeric = ['weight', 'width', 'height', 'basePrice', 'damage', 'penetrationPower', 'armorDamage', 'initialSpeed', 'fragmentationChance',
+    'accuracyModifier', 'recoilModifier', 'armorClass', 'durability', 'bluntThroughput', 'speedPenalty', 'turnPenalty', 'ergoPenalty',
+    'ricochetX', 'ricochetY', 'ricochetZ', 'ambientVolume', 'distanceModifier', 'ergonomics', 'recoilVertical', 'recoilHorizontal',
+    'fireRate', 'uses', 'useTime', 'painkillerDuration', 'energyImpact', 'hydrationImpact', 'hitpoints', 'maxHealPerUse',
+    'hpCostLightBleeding', 'hpCostHeavyBleeding', 'minLimbHealth', 'maxLimbHealth', 'energy', 'hydration', 'units', 'capacity']
+  return numeric.every((name) => optionalProperty(value, name, isNumber))
+    && ['itemType', 'caliber', 'material', 'gridDimensions'].every((name) => optionalProperty(value, name, isString))
+    && optionalProperty(value, 'blocksHeadset', isBoolean)
+}
+const isItemBrowserEntry = (value: unknown): value is ItemBrowserEntry => {
+  if (!isRecord(value) || !isItemSummary(value)) return false
+  const candidate = value as unknown as Record<string, unknown>
+  return isString(candidate.category) && nullable(candidate.description, isString) && isBoolean(candidate.hasAcquisitionData)
+    && isNumber(candidate.acquisitionMethodCount) && isNumber(candidate.questPathCount) && isItemBrowserStats(candidate.stats)
+}
+const browserCategories = new Set(['all', 'ammo', 'armor-plates', 'wearable-armor', 'helmets', 'headphones', 'weapons', 'weapon-mods', 'medical', 'food-drink', 'keys', 'backpacks', 'containers', 'barter-items', 'other'])
+const isItemBrowserResponse = (value: unknown): value is ItemBrowserResponse => isRecord(value) && isString(value.category)
+  && browserCategories.has(value.category) && (value.presentation === 'comparison' || value.presentation === 'cards')
+  && arrayOf(value.items, isItemBrowserEntry) && isNumber(value.page) && isNumber(value.pageSize) && isNumber(value.totalItems)
+  && isNumber(value.totalPages) && isRecord(value.filters) && arrayOf(value.filters.calibers, isString)
+  && arrayOf(value.filters.materials, isString) && arrayOf(value.filters.armorClasses, isNumber)
 const isUnlockOptionsResponse = (value: unknown): value is UnlockOptionsResponse => isRecord(value) && isItemSummary(value.item) && arrayOf(value.unlockOptions, isUnlockOption)
 const isUnlockPathResponse = (value: unknown): value is UnlockPathResponse => isRecord(value) && isItemSummary(value.item) && isRecord(value.offer) && isString(value.offer.id) && (value.offer.sourceType === 'MoneySale' || value.offer.sourceType === 'Barter') && nullable(value.offer.externalOfferId, isString) && isTrader(value.offer.trader) && isNumber(value.offer.loyaltyLevel) && nullable(value.offer.buyLimit, isNumber) && nullable(value.offer.currencyItem, isItemSummary) && isUnlockTask(value.unlockTask)
   && isRecord(value.graph) && arrayOf(value.graph.nodes, isGraphNode)
@@ -140,6 +164,14 @@ export const searchItems = (search: string, signal?: AbortSignal, category?: str
   if (gameMode) query.set('gameMode', gameMode)
   if (tarkovId) query.set('tarkovId', tarkovId)
   return get(`/api/items?${query}`, isItemSearchResponse, signal)
+}
+export const getItemBrowser = (request: ItemBrowserRequest, signal?: AbortSignal): Promise<ItemBrowserResponse> => {
+  const query = new URLSearchParams({ gameMode: request.gameMode, category: request.category })
+  for (const [name, value] of Object.entries(request)) {
+    if (name === 'gameMode' || name === 'category' || value === undefined || value === '') continue
+    query.set(name, String(value))
+  }
+  return get(`/api/items/browser?${query}`, isItemBrowserResponse, signal)
 }
 export const resolveItem = async (tarkovId: string, gameMode: GameMode, signal?: AbortSignal): Promise<ItemSearchEntry | null> =>
   (await searchItems('', signal, null, gameMode, tarkovId)).items.find((item) => item.tarkovId === tarkovId) ?? null

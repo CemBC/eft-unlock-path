@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace EftUnlock.Infrastructure.Upstream;
@@ -12,6 +13,7 @@ public static class ImportMapper
         private string mode = GameModes.Regular;
         private readonly List<ImportDiagnostic> diagnostics = [];
         private readonly List<ImportItem> items = [];
+        private readonly List<ImportItemBrowserStats> itemBrowserStats = [];
         private readonly List<ImportItemPreset> itemPresets = [];
         private readonly List<ImportTrader> traders = [];
         private readonly List<ImportTask> tasks = [];
@@ -76,6 +78,9 @@ public static class ImportMapper
                     itemEnglish, $"items/{id}/name"), item.ShortName is null ? null :
                     Localize(item.ShortName, "$.data.items.*.shortName", source.Items.Envelope.Translations,
                         itemEnglish, $"items/{id}/shortName"), item.IconLink, category));
+                var description = item.Description is null ? null : Localize(item.Description,
+                    "$.data.items.*.description", source.Items.Envelope.Translations, itemEnglish, $"items/{id}/description");
+                itemBrowserStats.Add(MapBrowserStats(id, item, description));
                 if (item.Properties?.PropertiesType == "ItemPropertiesPreset")
                 {
                     var path = $"items/{id}/properties";
@@ -431,8 +436,72 @@ public static class ImportMapper
         private void Error(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Error, code, path, message));
         private void Warn(string code, string path, string message) => diagnostics.Add(new(DiagnosticSeverity.Warning, code, path, message));
         private ImportResult Result() => new(diagnostics.Any(x => x.Severity == DiagnosticSeverity.Error) ? null :
-            new ImportData(mode, items.ToArray(), itemPresets.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
+            new ImportData(mode, items.ToArray(), itemBrowserStats.ToArray(), itemPresets.ToArray(), traders.ToArray(), tasks.ToArray(), prerequisites.ToArray(),
                 traderRequirements.ToArray(), variables.ToArray(), dialogues.ToArray(), dialogueTraders.ToArray(), offers.ToArray(),
                 hideoutStations.ToArray(), crafts.ToArray(), rewards.ToArray(), objectives.ToArray()), diagnostics.ToArray());
+
+        private static ImportItemBrowserStats MapBrowserStats(string id, ItemSource item, string? description)
+        {
+            var properties = item.Properties;
+            var types = item.Types.ToHashSet(StringComparer.Ordinal);
+            var browserCategory = properties?.PropertiesType == "ItemPropertiesAmmo" ? "ammo" :
+                types.Contains("armorPlate") ? "armor-plates" :
+                types.Contains("armor") ? "wearable-armor" :
+                types.Contains("helmet") ? "helmets" :
+                types.Contains("headphones") ? "headphones" :
+                types.Contains("gun") ? "weapons" :
+                types.Contains("mods") ? "weapon-mods" :
+                types.Contains("meds") ? "medical" :
+                properties?.PropertiesType == "ItemPropertiesFoodDrink" ? "food-drink" :
+                types.Contains("keys") ? "keys" :
+                types.Contains("backpack") ? "backpacks" :
+                properties?.PropertiesType == "ItemPropertiesContainer" ? "containers" :
+                types.Contains("barter") ? "barter-items" : "other";
+            var itemType = browserCategory == "wearable-armor"
+                ? properties?.PropertiesType == "ItemPropertiesChestRig" ? "Armored Rig" : "Body Armor"
+                : null;
+            var dimensions = properties?.Grids is { Length: > 0 }
+                ? string.Join(" + ", properties.Grids.Select(x => $"{x.Width}×{x.Height}")) : null;
+            return new(id, browserCategory, itemType, description, item.Weight, item.Width, item.Height, item.BasePrice,
+                properties?.Caliber, properties?.Damage, properties?.PenetrationPower, properties?.ArmorDamage,
+                properties?.InitialSpeed, properties?.FragmentationChance, properties?.AccuracyModifier ?? item.AccuracyModifier,
+                properties?.RecoilModifier ?? item.RecoilModifier, properties?.Class, properties?.Durability,
+                properties?.Material, properties?.BluntThroughput, properties?.SpeedPenalty, properties?.TurnPenalty,
+                properties?.ErgoPenalty, properties?.RicochetX, properties?.RicochetY, properties?.RicochetZ,
+                properties?.BlocksHeadset, properties?.Zones ?? [], properties?.AmbientVolume,
+                properties?.DistanceModifier, properties?.Ergonomics ?? item.ErgonomicsModifier,
+                properties?.RecoilVertical, properties?.RecoilHorizontal, properties?.FireRate, properties?.Uses,
+                properties?.UseTime, properties?.Cures ?? [], properties?.PainkillerDuration, properties?.EnergyImpact,
+                properties?.HydrationImpact, properties?.Hitpoints, properties?.MaxHealPerUse,
+                properties?.HpCostLightBleeding, properties?.HpCostHeavyBleeding, properties?.MinLimbHealth,
+                properties?.MaxLimbHealth, BuildStimEffects(properties?.StimEffects), properties?.Energy, properties?.Hydration,
+                properties?.Units, properties?.Capacity, dimensions);
+        }
+
+        private static string[] BuildStimEffects(JsonElement[]? effects)
+        {
+            if (effects is null) return [];
+            return effects.Where(x => x.ValueKind == JsonValueKind.Object).Select(effect =>
+            {
+                static string? Text(JsonElement source, string name) => source.TryGetProperty(name, out var value) &&
+                    value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+                static decimal? Number(JsonElement source, string name) => source.TryGetProperty(name, out var value) &&
+                    value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var number) ? number : null;
+                var type = Text(effect, "type") ?? "Effect";
+                var skill = Text(effect, "skill");
+                var value = Number(effect, "value");
+                var duration = Number(effect, "duration");
+                var delay = Number(effect, "delay");
+                var percent = effect.TryGetProperty("percent", out var percentElement) &&
+                    percentElement.ValueKind == JsonValueKind.True;
+                return string.Join(" · ", new[]
+                {
+                    skill is null ? type : $"{type}: {skill}",
+                    value is null ? null : $"{value.Value.ToString(CultureInfo.InvariantCulture)}{(percent ? "%" : "")}",
+                    duration is null ? null : $"{duration.Value.ToString(CultureInfo.InvariantCulture)}s",
+                    delay is null or 0 ? null : $"after {delay.Value.ToString(CultureInfo.InvariantCulture)}s"
+                }.Where(x => x is not null));
+            }).ToArray();
+        }
     }
 }

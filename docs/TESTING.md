@@ -246,6 +246,15 @@ outage. A command interceptor verifies a fixed five read commands for populated
 unlock options (readiness, item, offers, global gates, dialogue gates/traders),
 with no prerequisite-table query. No test relies on live upstream HTTP.
 
+The Item Browser coverage in the same class verifies comparison-category
+no-pagination behavior, search, explicit filters, numeric ordering, card
+pagination, acquisition availability, and game-mode isolation. The mapping
+fixture tests ammo, plate, wearable armor, helmet, headphone, weapon, medical,
+stim, backpack, and container projections without live upstream access.
+Frontend browser tests cover table and card rendering, sorting/filtering,
+expansion, pagination, acquisition actions, and the browser-to-existing-graph
+transition.
+
 ## Phase 6 graph tests
 
 `PrerequisiteGraphBuilderTests` covers roots, chains, the diamond DAG, unequal

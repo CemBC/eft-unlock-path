@@ -197,6 +197,179 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.ToTable("Items");
                 });
 
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemBrowserStats", b =>
+                {
+                    b.Property<long>("ItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("AccuracyModifier")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("AmbientVolume")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("ArmorClass")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("ArmorDamage")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("BasePrice")
+                        .HasColumnType("numeric");
+
+                    b.Property<bool?>("BlocksHeadset")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("BluntThroughput")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("BrowserCategory")
+                        .IsRequired()
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("Caliber")
+                        .HasColumnType("varchar");
+
+                    b.Property<decimal?>("Capacity")
+                        .HasColumnType("numeric");
+
+                    b.PrimitiveCollection<string[]>("Coverage")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("Cures")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<decimal?>("Damage")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("DistanceModifier")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Durability")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Energy")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("EnergyImpact")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("ErgoPenalty")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Ergonomics")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FireRate")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("FragmentationChance")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("GridDimensions")
+                        .HasColumnType("text");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Hitpoints")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("HpCostHeavyBleeding")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("HpCostLightBleeding")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Hydration")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("HydrationImpact")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("InitialSpeed")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("ItemType")
+                        .HasColumnType("varchar");
+
+                    b.Property<string>("Material")
+                        .HasColumnType("varchar");
+
+                    b.Property<decimal?>("MaxHealPerUse")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("MaxLimbHealth")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("MinLimbHealth")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PainkillerDuration")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("PenetrationPower")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RecoilHorizontal")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RecoilModifier")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RecoilVertical")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RicochetX")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RicochetY")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("RicochetZ")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("SpeedPenalty")
+                        .HasColumnType("numeric");
+
+                    b.PrimitiveCollection<string[]>("StimEffects")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<decimal?>("TurnPenalty")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Units")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("UseTime")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Uses")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal?>("Weight")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ItemId");
+
+                    b.HasIndex("ArmorClass");
+
+                    b.HasIndex("Caliber");
+
+                    b.HasIndex("BrowserCategory", "ItemId");
+
+                    b.ToTable("ItemBrowserStats");
+                });
+
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemPreset", b =>
                 {
                     b.Property<long>("PresetItemId")
@@ -1002,6 +1175,17 @@ namespace EftUnlock.Infrastructure.Persistence.Migrations
                     b.Navigation("Craft");
 
                     b.Navigation("RequiredItem");
+                });
+
+            modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemBrowserStats", b =>
+                {
+                    b.HasOne("EftUnlock.Infrastructure.Persistence.Item", "Item")
+                        .WithOne()
+                        .HasForeignKey("EftUnlock.Infrastructure.Persistence.ItemBrowserStats", "ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Item");
                 });
 
             modelBuilder.Entity("EftUnlock.Infrastructure.Persistence.ItemPreset", b =>

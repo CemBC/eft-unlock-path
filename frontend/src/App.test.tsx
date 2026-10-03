@@ -1,12 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import type { AcquisitionMethod, AcquisitionPathResponse, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
-import { getAcquisitionMethods, getAcquisitionPath, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem, searchItems } from './api/client'
+import type { AcquisitionMethod, AcquisitionPathResponse, ItemBrowserResponse, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
+import { getAcquisitionMethods, getAcquisitionPath, getItemBrowser, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem, searchItems } from './api/client'
 
 vi.mock('./api/client', async (loadOriginal) => {
   const actual = await loadOriginal<typeof import('./api/client')>()
-  return { ...actual, searchItems: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn(), getModeAvailability: vi.fn(), getPublicFeatures: vi.fn(), getSeasonalQuestline: vi.fn(), resolveItem: vi.fn() }
+  return { ...actual, searchItems: vi.fn(), getItemBrowser: vi.fn(), getAcquisitionMethods: vi.fn(), getAcquisitionPath: vi.fn(), getModeAvailability: vi.fn(), getPublicFeatures: vi.fn(), getSeasonalQuestline: vi.fn(), resolveItem: vi.fn() }
 })
 vi.mock('./components/AcquisitionGraph', () => ({ AcquisitionGraph: ({ result }: { result: AcquisitionPathResponse }) => <div data-testid="acquisition-graph" data-method-id={result.acquisitionMethod.id}>Graph rendered</div> }))
 vi.mock('./components/SeasonalQuestlineGraph', () => ({ SeasonalQuestlineGraph: ({ result }: { result: SeasonalQuestlineResponse }) => <div data-testid="seasonal-graph">{result.quests.length} seasonal quests</div> }))
@@ -37,6 +37,23 @@ const search = async (term: string) => { fireEvent.change(screen.getByRole('sear
 const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 16; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
+  it('opens the Item Browser and returns to the existing acquisition flow with the chosen item', async () => {
+    const browser: ItemBrowserResponse = {
+      category: 'all', presentation: 'cards', page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
+      filters: { calibers: [], materials: [], armorClasses: [] },
+      items: [{ ...itemA, category: 'ammo', description: 'Browser item', hasAcquisitionData: true, stats: { coverage: [], cures: [], stimEffects: [] } }],
+    }
+    vi.mocked(getItemBrowser).mockResolvedValue(browser)
+    vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: selectedItem, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
+    render(<App />)
+    await settle(screen.getByRole('button', { name: 'Browse all items' }))
+    expect(screen.getByRole('heading', { name: 'Items' })).toBeDefined()
+    await settle(screen.getByRole('button', { name: 'Open node graph' }))
+    expect(getAcquisitionMethods).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal), 'regular')
+    expect(screen.queryByRole('heading', { name: 'Items' })).toBeNull()
+    expect(screen.getByText('No supported acquisition path was found for this item.')).toBeDefined()
+  })
+
   it('hides the Seasonal Questline entry when the persisted public feature state is false', async () => {
     render(<App />)
     await act(async () => { await Promise.resolve() })

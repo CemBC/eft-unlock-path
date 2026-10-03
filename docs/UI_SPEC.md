@@ -1,5 +1,18 @@
 # UI / UX Specification
 
+## Item Browser
+
+A compact four-cell grid button sits immediately to the left of the existing
+category/search surface and is labelled `Browse all items`. It opens a dedicated
+Items view without replacing or sharing query state with the main item search.
+
+Ammo, Armor Plates, Wearable Armor, Helmets, and Headphones use contained,
+horizontally scrollable comparison tables with sticky headers and no pagination.
+All other categories use responsive server-paginated cards. Row/card activation
+shows details; it does not navigate. `Open node graph` is shown only when the
+existing acquisition model reports at least one method and returns to the normal
+acquisition workspace with that item selected and the current game mode intact.
+
 ## Core screen
 
 The MVP may be one main application screen:

@@ -1,5 +1,25 @@
 # Public API Contracts
 
+## Item Browser
+
+`GET /api/items/browser` reads normalized mode-owned item statistics.
+
+Required query parameter `category` accepts `all`, `ammo`, `armor-plates`,
+`wearable-armor`, `helmets`, `headphones`, `weapons`, `weapon-mods`, `medical`,
+`food-drink`, `keys`, `backpacks`, `containers`, `barter-items`, or `other`.
+`gameMode` is optional and follows the existing default/validation semantics.
+
+Common optional parameters are `search`, `sort`, and `direction`. Card categories
+also accept `page` and `pageSize` (default 20, maximum 50). Comparison categories
+ignore pagination and return all matches with `presentation: comparison`.
+Explicit filters include caliber, material, damage, penetration, armor damage,
+velocity, armor class, and weight ranges.
+
+The response contains `items`, `page`, `pageSize`, `totalItems`, `totalPages`,
+available filter values, category-relevant stats, and batched
+`hasAcquisitionData`/method/path counts. `hasAcquisitionData` is true when the
+existing generalized acquisition model has at least one method for the item.
+
 ## Game mode parameter
 
 All item, compatibility unlock, generalized acquisition, and acquisition-path

@@ -835,6 +835,18 @@ Use the same current-configuration + previous-image + `--no-traffic` approach fo
 
 The API does **not** apply EF Core migrations at startup. Migrations are separate from image deployment and must not be automatically reversed during application rollback. Before any future destructive or non-backward-compatible migration, review generated SQL, verify a restorable backup, define an explicit compatibility window, and prefer expand/contract changes. A database restore needs its own approval, recovery-point decision, and downtime plan.
 
+For the Item Browser rollout, `20261003124059_ItemBrowserStats` is an additive
+expand migration: it creates only `ItemBrowserStats`, its foreign key, and three
+indexes. Apply and verify that migration before deploying the backend image.
+After the backend is serving, run one authorized synchronization for each of
+`regular`, `pvp-season`, and `pve`; mapping fingerprint version 8 forces the
+new relational rows to be populated even if source hashes are unchanged. Until
+a mode has browser rows, `/api/items/browser` deliberately returns the existing
+not-initialized response for that mode while ordinary item/acquisition endpoints
+remain available. Deploy the frontend entry only after all three browser modes
+respond successfully. Do not use the browser rollout to alter Cloud Run capacity,
+Cloud SQL sizing/networking, IAM, or Scheduler configuration.
+
 ## Incident checklist
 
 | Signal | First checks |

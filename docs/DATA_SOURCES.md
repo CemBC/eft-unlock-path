@@ -1,5 +1,16 @@
 # Tarkov Data Sources
 
+## Item Browser normalization (2026-10-03)
+
+The live `/regular/items` payload and the committed three-mode schema audit were
+inspected before schema work. Browser statistics come only from the TarkovDev
+item envelope and English locale dictionary, never the Wiki. Synchronization
+normalizes the explicit v1 field set into `ItemBrowserStats`; raw snapshots remain
+diagnostic evidence and are not parsed by public browser requests. Sync mapping
+fingerprint version 8 forces one successful reconciliation per mode so existing
+installations populate the new table even when upstream source hashes are
+otherwise unchanged. See `ITEM_BROWSER_AUDIT.md` for exact paths and counts.
+
 ## GP coin barter quantity audit (2026-09-24)
 
 The structured GP coin item is `items.data.items[5d235b4d86f7742e017bc88a]`, referenced by `barters.data[].requiredItems[].item`. Current raw `/regular/barters` has `count: 69.79` for barter `6aacf0ba321213603307dac55` and `count: 155.1` for `6aacf0b8321213603307d96e8`; `/pve/barters` has `count: 2.65` for `6aacf0f1635db1d6a2023d5f6`. `/pvp-season/barters` also has `count: 155.1` for `6aacf1a796e11a5e0c0eb7246`. Integer examples include regular `25` and seasonal `99`. The reported `93.57` was absent from all three current barter snapshots, so it is a regression example, not a verified current upstream row.

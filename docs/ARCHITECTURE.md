@@ -1,5 +1,15 @@
 # Architecture
 
+## Item Browser read model
+
+Category-specific item statistics are projected from the already-fetched
+TarkovDev item envelope into the one-to-one `ItemBrowserStats` table during
+synchronization. Public browse and comparison queries use only relational rows;
+they never parse `SourceSnapshots`. Card categories paginate in SQL, while the
+five bounded comparison categories return their complete projected set.
+Acquisition availability is computed in one batched union over the existing
+method tables, and `Open node graph` returns to the existing acquisition flow.
+
 Quest semantic presentation is implemented in `QuestPresentation` alongside
 the generalized graph query. It resolves item references in batches, adds typed
 objective/requirement metadata, and never participates in prerequisite traversal.

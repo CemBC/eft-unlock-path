@@ -1,5 +1,16 @@
 # Database Design
 
+## Item browser statistics
+
+`ItemBrowserStats` is an optional one-to-one dependent of `Items` keyed by
+`ItemId` with cascade delete. It stores the explicit nullable fields required by
+the Item Browser, plus `text[]` coverage/cure/stim summaries. Indexes cover
+`(BrowserCategory, ItemId)`, `Caliber`, and `ArmorClass`. The migration is
+additive: it creates the table, foreign key, and indexes without altering or
+deleting existing item, offer, task, acquisition, or seasonal rows.
+
+See `ITEM_BROWSER_AUDIT.md` for source paths and normalization decisions.
+
 ## Principle
 
 Use a normalized relational model for operational data.

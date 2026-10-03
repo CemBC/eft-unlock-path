@@ -8,6 +8,49 @@ public static class ItemEndpoints
 {
     public static void MapItemEndpoints(this WebApplication app)
     {
+        Document(app.MapGet("/api/items/browser", async (string? gameMode, string? category, string? search,
+            string? sort, string? direction, string? page, string? pageSize, string? caliber, string? material,
+            string? minDamage, string? maxDamage, string? minPenetration, string? maxPenetration,
+            string? minArmorDamage, string? maxArmorDamage, string? minVelocity, string? maxVelocity,
+            string? minArmorClass, string? maxArmorClass, string? minWeight, string? maxWeight,
+            HttpRequest request, ItemBrowserQueryService browser, CancellationToken ct) =>
+        {
+            if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
+            if (request.Query["category"].Count > 1 || string.IsNullOrWhiteSpace(category) ||
+                !ItemBrowserQueryService.Categories.Contains(category))
+                return ApiErrors.Problem(400, "invalid_category", "Supply a supported item browser category");
+            if (request.Query["search"].Count > 1 || (search?.Length ?? 0) > ItemBrowserQueryService.MaximumSearchLength)
+                return ApiErrors.Problem(400, "invalid_search", "Search must contain no more than 100 characters");
+            if (string.IsNullOrEmpty(sort)) sort = "name";
+            if (request.Query["sort"].Count > 1 || !ItemBrowserQueryService.Sorts.Contains(sort))
+                return ApiErrors.Problem(400, "invalid_sort", "Supply a supported item browser sort");
+            if (string.IsNullOrEmpty(direction)) direction = "asc";
+            if (request.Query["direction"].Count > 1 || direction is not ("asc" or "desc"))
+                return ApiErrors.Problem(400, "invalid_sort_direction", "Sort direction must be asc or desc");
+            if (!TryInt(request, "page", 1, ItemBrowserQueryService.MaximumPage, 1, out var pageNumber) ||
+                !TryInt(request, "pageSize", 1, ItemBrowserQueryService.MaximumPageSize, ItemBrowserQueryService.DefaultPageSize, out var pageSizeNumber))
+                return ApiErrors.Problem(400, "invalid_pagination", "Page and pageSize are outside the supported range");
+            if (!TryOptionalDecimal(request, "minDamage", out var parsedMinDamage) || !TryOptionalDecimal(request, "maxDamage", out var parsedMaxDamage) ||
+                !TryOptionalDecimal(request, "minPenetration", out var parsedMinPenetration) || !TryOptionalDecimal(request, "maxPenetration", out var parsedMaxPenetration) ||
+                !TryOptionalDecimal(request, "minArmorDamage", out var parsedMinArmorDamage) || !TryOptionalDecimal(request, "maxArmorDamage", out var parsedMaxArmorDamage) ||
+                !TryOptionalDecimal(request, "minVelocity", out var parsedMinVelocity) || !TryOptionalDecimal(request, "maxVelocity", out var parsedMaxVelocity) ||
+                !TryOptionalDecimal(request, "minWeight", out var parsedMinWeight) || !TryOptionalDecimal(request, "maxWeight", out var parsedMaxWeight) ||
+                !TryOptionalInt(request, "minArmorClass", out var parsedMinArmorClass) || !TryOptionalInt(request, "maxArmorClass", out var parsedMaxArmorClass))
+                return ApiErrors.Problem(400, "invalid_filter", "Numeric item browser filters must contain one valid number");
+            var caliberFilter = SingleOptional(request, "caliber", 80);
+            var materialFilter = SingleOptional(request, "material", 80);
+            if (caliberFilter.Invalid || materialFilter.Invalid)
+                return ApiErrors.Problem(400, "invalid_filter", "Text item browser filters must contain at most 80 characters");
+            if (!await browser.IsReadyAsync(mode, ct)) return NotReady();
+            var result = await browser.BrowseAsync(mode, new(category, search, sort, direction == "desc", pageNumber, pageSizeNumber,
+                caliberFilter.Value, materialFilter.Value, parsedMinDamage, parsedMaxDamage, parsedMinPenetration, parsedMaxPenetration,
+                parsedMinArmorDamage, parsedMaxArmorDamage, parsedMinVelocity, parsedMaxVelocity, parsedMinArmorClass, parsedMaxArmorClass,
+                parsedMinWeight, parsedMaxWeight), ct);
+            return Results.Ok(result);
+        }).WithName("BrowseItems").WithSummary("Browse and compare persisted item statistics")
+            .WithDescription("Comparison categories return all matches; card categories use server-side pagination. Acquisition availability is projected in one batch and all data is mode-isolated.")
+            .Produces<ItemBrowserResponse>().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy), false);
+
         Document(app.MapGet("/api/items/{itemId}/unlock-path", async (string itemId, string? offerId, string? gameMode, HttpRequest request, ItemQueryService items, GraphQueryService graphs, CancellationToken ct) =>
         {
             if (!TryGameMode(gameMode, request, out var mode)) return InvalidGameMode();
@@ -120,6 +163,38 @@ public static class ItemEndpoints
             if (value.StartsWith(prefix + ":", StringComparison.Ordinal)) return TryId(value[(prefix.Length + 1)..], out _);
         return (value.StartsWith("barter:", StringComparison.Ordinal) && value.Length > 7) ||
             (value.StartsWith("craft:", StringComparison.Ordinal) && value.Length > 6);
+    }
+    private static bool TryInt(HttpRequest request, string name, int minimum, int maximum, int defaultValue, out int result)
+    {
+        result = defaultValue;
+        var values = request.Query[name];
+        return values.Count <= 1 && (values.Count == 0 ||
+            (int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out result) && result >= minimum && result <= maximum));
+    }
+    private static bool TryOptionalInt(HttpRequest request, string name, out int? result)
+    {
+        result = null;
+        var values = request.Query[name];
+        if (values.Count == 0) return true;
+        if (values.Count != 1 || !int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)) return false;
+        result = parsed;
+        return true;
+    }
+    private static bool TryOptionalDecimal(HttpRequest request, string name, out decimal? result)
+    {
+        result = null;
+        var values = request.Query[name];
+        if (values.Count == 0) return true;
+        if (values.Count != 1 || !decimal.TryParse(values[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)) return false;
+        result = parsed;
+        return true;
+    }
+    private static (string? Value, bool Invalid) SingleOptional(HttpRequest request, string name, int maximumLength)
+    {
+        var values = request.Query[name];
+        if (values.Count == 0) return (null, false);
+        var value = values.ToString().Trim();
+        return values.Count != 1 || value.Length == 0 || value.Length > maximumLength ? (null, true) : (value, false);
     }
     private static IResult InvalidItem() => ApiErrors.Problem(400, "invalid_item_id", "Invalid item ID");
     private static IResult InvalidGameMode() => ApiErrors.Problem(400, "invalid_game_mode", "Game mode must be regular, pvp-season, or pve");
