@@ -253,6 +253,9 @@ body { background: #e7ede9; }
 .seasonal-reward-list li { display: flex; align-items: center; gap: .55rem; }
 .seasonal-reward-list img { width: 2.5rem; height: 2.5rem; flex: 0 0 2.5rem; object-fit: contain; }
 .seasonal-objective-text { font-weight: 800; }
+.seasonal-semantic-text { min-width: 0; white-space: normal; overflow-wrap: normal; word-break: normal; }
+.seasonal-objective-text > .seasonal-semantic-text { flex: 1 1 auto; }
+.seasonal-semantic-text [data-semantic] { display: inline; white-space: normal; overflow-wrap: normal; word-break: normal; }
 .choice-badge { display: inline-block; width: fit-content; margin-top: .25rem; padding: .12rem .4rem; border: 1px solid #b88746; border-radius: 999px; color: #e0b36a !important; background: #3b2f1f; font-size: .68rem; font-weight: 850; letter-spacing: .06em; }
 .seasonal-details { margin-top: 3.25rem; }
 .seasonal-relations { margin: .8rem 0 1rem; }

@@ -11,6 +11,13 @@ describe('objective sidebar layout rules', () => {
     expect(styles).toMatch(/\.allowed-weapon-list\s*\{[^}]*display:\s*grid[^}]*width:\s*100%[^}]*max-width:\s*100%/)
     expect(styles).not.toMatch(/\.allowed-weapon-list\s*\{[^}]*overflow-x:\s*(auto|scroll)/)
   })
+
+  it('keeps seasonal semantic entities inline with word-level wrapping', () => {
+    expect(styles).toMatch(/\.seasonal-semantic-text\s*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*normal[^}]*word-break:\s*normal/)
+    expect(styles).toMatch(/\.seasonal-objective-text > \.seasonal-semantic-text\s*\{[^}]*flex:\s*1 1 auto/)
+    expect(styles).toMatch(/\.seasonal-semantic-text \[data-semantic\]\s*\{[^}]*display:\s*inline[^}]*overflow-wrap:\s*normal[^}]*word-break:\s*normal/)
+    expect(styles).not.toMatch(/\.seasonal-semantic-text[^}]*word-break:\s*break-all/)
+  })
 })
 
 describe('acquisition method scroller layout rules', () => {
