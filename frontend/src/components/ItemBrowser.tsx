@@ -109,20 +109,11 @@ function RangeFilter({ label, minimum, maximum, onMinimum, onMaximum }: { label:
   return <fieldset className="browser-range"><legend>{label}</legend><input aria-label={`${label} minimum`} type="number" placeholder="Min" value={minimum ?? ''} onChange={change(onMinimum)} /><span>–</span><input aria-label={`${label} maximum`} type="number" placeholder="Max" value={maximum ?? ''} onChange={change(onMaximum)} /></fieldset>
 }
 
-function CaliberFilter({ calibers, selected, onChange }: { calibers: string[]; selected: string[]; onChange: (values: string[]) => void }) {
-  const summary = selected.length === 0 ? 'All' : selected.length === 1 ? formatCaliberLabel(selected[0]!) : `${selected.length} calibers`
-  return <div className="browser-caliber-filter" role="group" aria-labelledby="ammo-caliber-label">
-    <span id="ammo-caliber-label" className="browser-caliber-label">Caliber</span>
-    <details>
-      <summary aria-labelledby="ammo-caliber-label ammo-caliber-value"><span id="ammo-caliber-value">{summary}</span></summary>
-      <div className="browser-caliber-menu">
-        {calibers.length === 0 ? <span className="browser-caliber-empty">No caliber data</span> : <>
-          <label className="browser-caliber-option"><input type="checkbox" checked={selected.length === 0} onChange={() => onChange([])} /><span>All</span></label>
-          {calibers.map((caliber) => <label className="browser-caliber-option" key={caliber}><input type="checkbox" value={caliber} checked={selected.includes(caliber)} onChange={() => onChange(selected.includes(caliber) ? selected.filter((value) => value !== caliber) : [...selected, caliber])} /><span>{formatCaliberLabel(caliber)}</span></label>)}
-        </>}
-      </div>
-    </details>
-  </div>
+function CaliberFilter({ calibers, selected, onChange }: { calibers: string[]; selected: string; onChange: (value: string) => void }) {
+  return <label className="browser-caliber-filter">Caliber<select value={selected} onChange={(event) => onChange(event.target.value)}>
+    <option value="">All</option>
+    {calibers.map((caliber) => <option value={caliber} key={caliber}>{formatCaliberLabel(caliber)}</option>)}
+  </select></label>
 }
 
 function ComparisonTable({ response, expanded, onExpand, sort, direction, onSort, onOpen }: { response: ItemBrowserResponse; expanded: string | null; onExpand: (id: string) => void; sort: string; direction: 'asc' | 'desc'; onSort: (field: string) => void; onOpen: (item: ItemSearchEntry) => void }) {
@@ -194,7 +185,7 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition, cardDetailId
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
-  const [selectedCalibers, setSelectedCalibers] = useState<string[]>([])
+  const [selectedCaliber, setSelectedCaliber] = useState('')
   const [response, setResponse] = useState<ItemBrowserResponse | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -225,7 +216,7 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition, cardDetailId
     setFilters((current) => ({ ...current, [name]: value === '' || value === undefined ? undefined : value })); setPage(1); setExpanded(null); onCardDetailChange?.(null)
   }
   const changeCategory = (next: ItemBrowserCategory) => {
-    setCategory(next); setQuery(''); setSearch(''); setSort('name'); setDirection('asc'); setPage(1); setFilters(emptyFilters); setSelectedCalibers([]); setExpanded(null); onCardDetailChange?.(null)
+    setCategory(next); setQuery(''); setSearch(''); setSort('name'); setDirection('asc'); setPage(1); setFilters(emptyFilters); setSelectedCaliber(''); setExpanded(null); onCardDetailChange?.(null)
   }
   const changeSort = (next: string) => {
     if (sort === next) setDirection((current) => current === 'asc' ? 'desc' : 'asc')
@@ -233,11 +224,10 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition, cardDetailId
     setPage(1)
   }
   const visibleResponse = useMemo(() => {
-    if (!response || response.category !== 'ammo' || selectedCalibers.length === 0) return response
-    const selected = new Set(selectedCalibers)
-    const items = response.items.filter((item) => item.stats.caliber !== undefined && selected.has(item.stats.caliber))
+    if (!response || response.category !== 'ammo' || selectedCaliber === '') return response
+    const items = response.items.filter((item) => item.stats.caliber === selectedCaliber)
     return { ...response, items, totalItems: items.length }
-  }, [response, selectedCalibers])
+  }, [response, selectedCaliber])
   const selected = useMemo(() => visibleResponse?.items.find((item) => item.id === expanded) ?? null, [visibleResponse, expanded])
   const comparison = comparisonCategories.has(category)
 
@@ -246,7 +236,7 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition, cardDetailId
     <nav className="browser-categories" aria-label="Item Browser categories">{categories.map(([value, label]) => <button type="button" key={value} aria-pressed={category === value} className={category === value ? 'active' : ''} onClick={() => changeCategory(value)}>{label}</button>)}</nav>
     <div className="browser-section-heading"><div><h2>{labels[category]}</h2><p>{comparison ? 'Compare item statistics. All matching items are shown.' : 'Browse items. Select a card for details.'}</p></div>{!comparison && <label className="browser-sort">Sort by<select value={`${sort}:${direction}`} onChange={(event) => { const [nextSort, nextDirection] = event.target.value.split(':'); setSort(nextSort); setDirection(nextDirection as 'asc' | 'desc'); setPage(1); setExpanded(null); onCardDetailChange?.(null) }}>{cardSortOptions(category).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}</div>
     <div className="browser-controls"><label className="browser-search"><span className="sr-only">Search this category</span><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setExpanded(null); onCardDetailChange?.(null) }} placeholder={`Search ${labels[category].toLowerCase()}…`} /></label>
-      {category === 'ammo' && <><CaliberFilter calibers={response?.filters.calibers ?? []} selected={selectedCalibers} onChange={(values) => { setSelectedCalibers(values); setExpanded(null) }} /><RangeFilter label="Penetration" minimum={filters.minPenetration} maximum={filters.maxPenetration} onMinimum={(value) => updateFilter('minPenetration', value)} onMaximum={(value) => updateFilter('maxPenetration', value)} /><RangeFilter label="Damage" minimum={filters.minDamage} maximum={filters.maxDamage} onMinimum={(value) => updateFilter('minDamage', value)} onMaximum={(value) => updateFilter('maxDamage', value)} /><RangeFilter label="Armor Damage" minimum={filters.minArmorDamage} maximum={filters.maxArmorDamage} onMinimum={(value) => updateFilter('minArmorDamage', value)} onMaximum={(value) => updateFilter('maxArmorDamage', value)} /></>}
+      {category === 'ammo' && <><CaliberFilter calibers={response?.filters.calibers ?? []} selected={selectedCaliber} onChange={(value) => { setSelectedCaliber(value); setExpanded(null) }} /><RangeFilter label="Penetration" minimum={filters.minPenetration} maximum={filters.maxPenetration} onMinimum={(value) => updateFilter('minPenetration', value)} onMaximum={(value) => updateFilter('maxPenetration', value)} /><RangeFilter label="Damage" minimum={filters.minDamage} maximum={filters.maxDamage} onMinimum={(value) => updateFilter('minDamage', value)} onMaximum={(value) => updateFilter('maxDamage', value)} /><RangeFilter label="Armor Damage" minimum={filters.minArmorDamage} maximum={filters.maxArmorDamage} onMinimum={(value) => updateFilter('minArmorDamage', value)} onMaximum={(value) => updateFilter('maxArmorDamage', value)} /></>}
       {category === 'armor-plates' && <RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} />}
       {category === 'wearable-armor' && <><label>Type<select value={filters.itemType ?? ''} onChange={(event) => updateFilter('itemType', event.target.value)}><option value="">All</option>{response?.filters.itemTypes.map((value) => <option key={value}>{value}</option>)}</select></label><RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} /></>}
       {category === 'helmets' && <RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} />}
