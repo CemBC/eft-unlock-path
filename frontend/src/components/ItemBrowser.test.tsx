@@ -14,6 +14,10 @@ const ammo: ItemBrowserEntry = {
   hasAcquisitionData: true, acquisitionMethodCount: 2, questPathCount: 1,
   stats: { caliber: 'CaliberA', damage: 50, penetrationPower: 40, armorDamage: 60, initialSpeed: 800, fragmentationChance: .2, coverage: [], cures: [], stimEffects: [], effects: [] },
 }
+const ammoB: ItemBrowserEntry = {
+  ...ammo, id: '8', tarkovId: 'ammo-b', name: 'B round', shortName: 'B',
+  stats: { ...ammo.stats, caliber: 'CaliberB' },
+}
 const rifle: ItemBrowserEntry = {
   id: '2', tarkovId: 'rifle-a', name: 'Rifle Alpha', shortName: 'Alpha', iconUrl: null, category: 'weapons', description: 'A rifle.',
   hasAcquisitionData: true, acquisitionMethodCount: 1, questPathCount: 0,
@@ -58,15 +62,37 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers() })
 const settle = async () => { await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() }) }
 
 describe('Item Browser', () => {
-  it('renders the simplified ammo table, filters numeric stats, sorts velocity, and has no pagination', async () => {
+  it('filters Ammo by multiple calibers alongside search and numeric filters without changing the API contract', async () => {
     const open = vi.fn()
-    vi.mocked(getItemBrowser).mockResolvedValue(response('ammo', [ammo], 'comparison'))
+    vi.mocked(getItemBrowser).mockResolvedValue(response('ammo', [ammo, ammoB], 'comparison'))
     render(<ItemBrowser gameMode="regular" onClose={vi.fn()} onOpenAcquisition={open} />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: 'Ammo' })); await settle()
     expect(screen.getByRole('columnheader', { name: /Penetration/ })).toBeDefined()
     expect(screen.queryByRole('columnheader', { name: 'Caliber' })).toBeNull()
-    expect(screen.queryByRole('combobox', { name: 'Caliber' })).toBeNull()
+    expect(screen.getByRole('group', { name: 'Caliber' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('AP round')).toBeDefined()
+    expect(screen.getByText('B round')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    expect(screen.getByText('AP round')).toBeDefined()
+    expect(screen.queryByText('B round')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'CaliberB' }))
+    expect(screen.getByText('AP round')).toBeDefined()
+    expect(screen.getByText('B round')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    expect(screen.queryByText('AP round')).toBeNull()
+    expect(screen.getByText('B round')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(screen.getByText('AP round')).toBeDefined()
+    expect(screen.getByText('B round')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search this category' }), { target: { value: 'AP' } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(251) }); await settle()
+    expect(getItemBrowser).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'ammo', search: 'AP' }), expect.any(AbortSignal))
+    expect(vi.mocked(getItemBrowser).mock.calls.at(-1)?.[0].caliber).toBeUndefined()
+    expect(screen.getByText('AP round')).toBeDefined()
+    expect(screen.queryByText('B round')).toBeNull()
     expect(screen.queryByRole('spinbutton', { name: 'Velocity minimum' })).toBeNull()
     expect(screen.getByRole('columnheader', { name: /Velocity/ })).toBeDefined()
     expect(screen.queryByRole('navigation', { name: 'Item Browser pages' })).toBeNull()
@@ -86,7 +112,7 @@ describe('Item Browser', () => {
     vi.mocked(getItemBrowser).mockImplementation(async (request) => response(request.category, [armor], 'comparison'))
     render(<ItemBrowser gameMode="regular" onClose={vi.fn()} onOpenAcquisition={vi.fn()} />)
     await settle()
-    for (const [category, remaining] of [['Armor Plates', 'Armor Class minimum'], ['Wearable Armor', 'Type'], ['Helmets', 'Blocks Headset']] as const) {
+    for (const [category, remaining] of [['Armor Plates', 'Armor Class minimum'], ['Wearable Armor', 'Type'], ['Helmets', 'Armor Class minimum']] as const) {
       fireEvent.click(screen.getByRole('button', { name: category })); await settle()
       expect(screen.queryByRole('combobox', { name: 'Material' })).toBeNull()
       expect(screen.queryByRole('spinbutton', { name: 'Weight minimum' })).toBeNull()
@@ -94,6 +120,8 @@ describe('Item Browser', () => {
       expect(screen.getByRole('columnheader', { name: /Material/ })).toBeDefined()
       expect(screen.getByRole('columnheader', { name: /Weight/ })).toBeDefined()
     }
+    expect(screen.queryByLabelText('Blocks Headset')).toBeNull()
+    expect(vi.mocked(getItemBrowser).mock.calls.at(-1)?.[0].blocksHeadset).toBeUndefined()
     fireEvent.click(screen.getByRole('button', { name: 'Weight' })); await settle()
     expect(getItemBrowser).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'helmets', sort: 'weight' }), expect.any(AbortSignal))
   })

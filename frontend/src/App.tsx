@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import { ApiClientError, getAcquisitionMethods, getAcquisitionPath, getModeAvailability, getPublicFeatures, getSeasonalQuestline, resolveItem } from './api/client'
 import { errorMessage } from './api/errorMessage'
 import type { AcquisitionMethod, AcquisitionPathResponse, GameMode, ItemSearchEntry, SeasonalQuestlineResponse } from './api/types'
@@ -15,12 +15,19 @@ import kordBreachArt from './assets/kord_breach.png'
 
 const requestError = (title: string) => new ApiClientError({ type: 'about:blank', title, status: 0, code: 'request_failed' })
 const modeOptions = [['regular', 'PvP'], ['pvp-season', 'Seasonal PvP'], ['pve', 'PvE']] as const
+type PublicView = 'items' | 'browser' | 'seasonal'
+type PublicHistoryState = { eftUnlockPath?: { view: 'items' | 'browser'; detailItemId?: string } }
+const normalizedPath = () => window.location.pathname.replace(/\/+$/, '') || '/'
+const browserHistoryState = (detailItemId?: string): PublicHistoryState => ({ eftUnlockPath: { view: 'browser', ...(detailItemId ? { detailItemId } : {}) } })
 function RequestError({ error, action, actionLabel }: { error: ApiClientError; action: () => void; actionLabel: string }) {
   return <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={action}>{actionLabel}</button></div>
 }
 
 function PublicApp() {
-  const [publicView, setPublicView] = useState<'items' | 'browser' | 'seasonal'>('items')
+  const initialBrowserRoute = normalizedPath() === '/items'
+  const initialHistoryState = window.history.state as PublicHistoryState | null
+  const [publicView, setPublicView] = useState<PublicView>(initialBrowserRoute ? 'browser' : 'items')
+  const [browserDetailId, setBrowserDetailId] = useState<string | null>(initialBrowserRoute ? initialHistoryState?.eftUnlockPath?.detailItemId ?? null : null)
   const [seasonalQuestlineEnabled, setSeasonalQuestlineEnabled] = useState(false)
   const [seasonalQuestline, setSeasonalQuestline] = useState<SeasonalQuestlineResponse | null>(null)
   const [seasonalLoading, setSeasonalLoading] = useState(false)
@@ -44,9 +51,49 @@ function PublicApp() {
   const [dataInfoOpen, setDataInfoOpen] = useState(false)
   const [valueVariabilityOpen, setValueVariabilityOpen] = useState(false)
   const [reportIssueOpen, setReportIssueOpen] = useState(false)
+  const [searchSession, setSearchSession] = useState(0)
   const closeDataInfo = useCallback(() => setDataInfoOpen(false), [])
   const closeValueVariability = useCallback(() => setValueVariabilityOpen(false), [])
   const closeReportIssue = useCallback(() => setReportIssueOpen(false), [])
+
+  const showHome = useCallback(() => {
+    if (normalizedPath() !== '/') window.history.pushState({ eftUnlockPath: { view: 'items' } } satisfies PublicHistoryState, '', '/')
+    setBrowserDetailId(null)
+    setPublicView('items')
+  }, [])
+  const showBrowser = useCallback(() => {
+    if (normalizedPath() !== '/items') window.history.pushState(browserHistoryState(), '', '/items')
+    setBrowserDetailId(null)
+    setPublicView('browser')
+  }, [])
+  const changeBrowserDetail = useCallback((itemId: string | null) => {
+    const currentState = window.history.state as PublicHistoryState | null
+    if (itemId) {
+      if (currentState?.eftUnlockPath?.view === 'browser' && currentState.eftUnlockPath.detailItemId) window.history.replaceState(browserHistoryState(itemId), '', '/items')
+      else window.history.pushState(browserHistoryState(itemId), '', '/items')
+      setBrowserDetailId(itemId)
+      return
+    }
+    if (!browserDetailId) return
+    setBrowserDetailId(null)
+    if (currentState?.eftUnlockPath?.view === 'browser' && currentState.eftUnlockPath.detailItemId) window.history.back()
+    else window.history.replaceState(browserHistoryState(), '', '/items')
+  }, [browserDetailId])
+
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      if (normalizedPath() === '/items') {
+        const state = event.state as PublicHistoryState | null
+        setBrowserDetailId(state?.eftUnlockPath?.detailItemId ?? null)
+        setPublicView('browser')
+      } else {
+        setBrowserDetailId(null)
+        setPublicView('items')
+      }
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -122,7 +169,8 @@ function PublicApp() {
   }, [gameMode, pendingModeItem])
 
   function selectItem(next: ItemSearchEntry) {
-    setPublicView('items')
+    if (publicView === 'browser' || normalizedPath() === '/items') showHome()
+    else setPublicView('items')
     if (item?.id === next.id) return
     setUnavailableItemName(null); setItem(next); setMethods([]); setMethodsLoaded(false); setMethodsLoading(true); setMethodsError(null)
     setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null)
@@ -142,13 +190,20 @@ function PublicApp() {
     setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null); setMethodsRetry((value) => value + 1)
   }
   const selectedMethod = methods.find((method) => method.id === selectedMethodId)
+  const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    showHome()
+    setItem(null); setPendingModeItem(null); setUnavailableItemName(null); setMethods([]); setMethodsLoaded(false); setMethodsLoading(false); setMethodsError(null)
+    setSelectedMethodId(null); setPath(null); setGraphLoading(false); setGraphError(null); setSearchSession((value) => value + 1)
+  }
 
   return <main className="app-shell">
-    <header className="top-bar"><div className="brand-cluster"><div className="brand"><span className="brand-mark">EFT</span><span>Unlock Path</span></div><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button><button type="button" className="data-info-button report-issue-button" onClick={() => setReportIssueOpen(true)} aria-label="Report an issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 0 1 6 0v1a4 4 0 0 1 2 3v4a5 5 0 0 1-10 0v-4a4 4 0 0 1 2-3V8Z"/><path d="M3 10h4m10 0h4M3 17h4m10 0h4M9 4 7 2m8 2 2-2M9 13h6"/></svg></button></div></div><div className="browse-search-cluster"><button type="button" className={`item-browser-entry${publicView === 'browser' ? ' active' : ''}`} aria-label="Browse all items" aria-pressed={publicView === 'browser'} onClick={() => setPublicView('browser')}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Item Browser</span></button><ItemSearch key={gameMode} gameMode={gameMode} onSelect={selectItem} /></div><div className="mode-seasonal-controls"><div className="mode-control" role="group" aria-label="Game mode">{modeOptions.map(([value, label]) => { const available = modeAvailability[value]; return <button key={value} type="button" aria-pressed={gameMode === value} className={gameMode === value ? 'active-mode' : ''} disabled={available !== true} title={available === null ? `${label} availability is being checked` : available ? undefined : `${label} data is unavailable`} onClick={() => selectGameMode(value)}>{label}{available === false ? ' unavailable' : ''}</button> })}</div>
+    <header className="top-bar"><div className="brand-cluster"><a className="brand" href="/" onClick={handleBrandClick}><span className="brand-mark">EFT</span><span>Unlock Path</span></a><div className="header-info-actions"><button type="button" className="data-info-button" onClick={() => setDataInfoOpen(true)} aria-label="About the data">?</button><button type="button" className="data-info-button data-context-button" onClick={() => setValueVariabilityOpen(true)} aria-label="About context-sensitive values"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/></svg></button><button type="button" className="data-info-button report-issue-button" onClick={() => setReportIssueOpen(true)} aria-label="Report an issue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 0 1 6 0v1a4 4 0 0 1 2 3v4a5 5 0 0 1-10 0v-4a4 4 0 0 1 2-3V8Z"/><path d="M3 10h4m10 0h4M3 17h4m10 0h4M9 4 7 2m8 2 2-2M9 13h6"/></svg></button></div></div><div className="browse-search-cluster"><button type="button" className={`item-browser-entry${publicView === 'browser' ? ' active' : ''}`} aria-label="Browse all items" aria-pressed={publicView === 'browser'} onClick={showBrowser}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Item Browser</span></button><ItemSearch key={`${gameMode}:${searchSession}`} gameMode={gameMode} onSelect={selectItem} /></div><div className="mode-seasonal-controls"><div className="mode-control" role="group" aria-label="Game mode">{modeOptions.map(([value, label]) => { const available = modeAvailability[value]; return <button key={value} type="button" aria-pressed={gameMode === value} className={gameMode === value ? 'active-mode' : ''} disabled={available !== true} title={available === null ? `${label} availability is being checked` : available ? undefined : `${label} data is unavailable`} onClick={() => selectGameMode(value)}>{label}{available === false ? ' unavailable' : ''}</button> })}</div>
       {seasonalQuestlineEnabled && <button type="button" className={`kord-breach-button${publicView === 'seasonal' ? ' active' : ''}`} aria-label="Open Kord Breach seasonal questline" aria-pressed={publicView === 'seasonal'} onClick={() => setPublicView('seasonal')} style={{ '--kord-breach-art': `url(${kordBreachArt})` } as CSSProperties} />}
     </div></header>
     <section className="canvas-shell" aria-label={publicView === 'seasonal' ? 'Seasonal Questline workspace' : publicView === 'browser' ? 'Item Browser workspace' : 'Acquisition path workspace'} aria-busy={publicView === 'seasonal' ? seasonalLoading : publicView === 'items' ? methodsLoading || graphLoading || pendingModeItem !== null : false}>
-      {publicView === 'browser' ? <ItemBrowser gameMode={gameMode} onClose={() => setPublicView('items')} onOpenAcquisition={selectItem} /> : publicView === 'seasonal' ? <>
+      {publicView === 'browser' ? <ItemBrowser gameMode={gameMode} onClose={showHome} onOpenAcquisition={selectItem} cardDetailId={browserDetailId} onCardDetailChange={changeBrowserDetail} /> : publicView === 'seasonal' ? <>
         {seasonalLoading && !seasonalQuestline && <div className="graph-loading" role="status"><span className="loading-orbit" aria-hidden="true" />Loading Seasonal Questline…</div>}
         {seasonalError && <div className="centered-state"><div className="inline-state error-state" role="alert"><p>Seasonal questline is temporarily unavailable.</p><button type="button" className="secondary-button" onClick={() => setSeasonalRetry((value) => value + 1)}>Retry Seasonal Questline</button></div></div>}
         {seasonalQuestline && !seasonalError && <SeasonalQuestlineGraph result={seasonalQuestline} />}
