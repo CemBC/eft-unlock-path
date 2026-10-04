@@ -50,7 +50,9 @@ public sealed class ItemBrowserQueryService(UnlockDbContext db)
                 (x.Item.ShortName != null && x.Item.ShortName.ToLower().Contains(normalized)));
         }
 
-        string[] calibers = [];
+        var calibers = request.Category == "ammo"
+            ? await baseQuery.Where(x => x.Caliber != null).Select(x => x.Caliber!).Distinct().OrderBy(x => x).ToArrayAsync(ct)
+            : [];
         string[] materials = [];
         int[] armorClasses = [];
         var itemTypes = request.Category == "wearable-armor"

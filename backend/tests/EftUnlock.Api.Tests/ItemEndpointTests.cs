@@ -111,8 +111,8 @@ public sealed class ItemEndpointTests
         Assert.Equal(1, comparison.TotalPages);
         Assert.True(comparison.Items.Single(x => x.Id == acquiredItemId.ToString()).HasAcquisitionData);
         Assert.False(comparison.Items.Single(x => x.Name == "Ammo 01").HasAcquisitionData);
-        Assert.Empty(comparison.Filters.Calibers);
-        Assert.Equal(4, commands.Sql.Count); // readiness, count, rows, batched acquisition counts
+        Assert.Equal(new[] { "CaliberA", "CaliberB" }, comparison.Filters.Calibers);
+        Assert.Equal(5, commands.Sql.Count); // readiness, caliber options, count, rows, batched acquisition counts
         Assert.DoesNotContain(commands.Sql, sql => sql.Contains("SourceSnapshots", StringComparison.Ordinal));
         Console.WriteLine($"ITEM_BROWSER_COMPARISON rows={comparison.Items.Count} commands={commands.Sql.Count} elapsed_ms={stopwatch.Elapsed.TotalMilliseconds:F3}");
 
@@ -121,8 +121,10 @@ public sealed class ItemEndpointTests
         Assert.Equal(24m, numericSort.Items[0].Stats.Damage);
         var searched = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&search=Ammo%2007"))!;
         Assert.Equal("Ammo 07", Assert.Single(searched.Items).Name);
+        Assert.Equal(new[] { "CaliberB" }, searched.Filters.Calibers);
         var filtered = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&caliber=CaliberA&minDamage=10&maxDamage=14"))!;
         Assert.Equal(new decimal?[] { 10m, 12m, 14m }, filtered.Items.Select(x => x.Stats.Damage));
+        Assert.Equal(new[] { "CaliberA", "CaliberB" }, filtered.Filters.Calibers);
 
         var cards = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=weapons&page=2&pageSize=20"))!;
         Assert.Equal("cards", cards.Presentation);
@@ -159,6 +161,7 @@ public sealed class ItemEndpointTests
 
         var pve = (await http.GetFromJsonAsync<ItemBrowserResponse>("/api/items/browser?category=ammo&gameMode=pve"))!;
         Assert.Equal("PvE Ammo", Assert.Single(pve.Items).Name);
+        Assert.Equal(new[] { "PveCaliber" }, pve.Filters.Calibers);
         Assert.DoesNotContain(pve.Items, x => x.Name.StartsWith("Ammo", StringComparison.Ordinal));
         await Problem(http, "/api/items/browser?category=not-real", HttpStatusCode.BadRequest);
         Assert.Equal(0, outage.Calls);
