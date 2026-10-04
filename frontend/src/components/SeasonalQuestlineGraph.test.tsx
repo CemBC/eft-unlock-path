@@ -28,7 +28,12 @@ const result: SeasonalQuestlineResponse = {
   questlineId: 'wiki-manual:fandom-page:45602', name: 'Kord Breach', source: 'WikiManual',
   quests: [
     { id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour', position: null },
-    { id: 'final', name: 'Final Stretch', trader: { id: 'fence', name: 'Fence', imageUrl: 'https://assets.example/fence.webp' }, objectives: ['Plant a WI-FI Camera in the Ural truck near the hydroelectric power station on Shoreline'], requirements: ['Complete Tour', 'Bring supplies without delay'], rewards: [{ text: 'Experience', item: null }, { text: '1× THICC Weapon case', item: { id: '1', tarkovId: 'case', name: 'THICC Weapon case', shortName: null, iconUrl: 'https://assets.example/case.webp' } }], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch', position: null },
+    { id: 'final', name: 'Final Stretch', trader: { id: 'fence', name: 'Fence', imageUrl: 'https://assets.example/fence.webp' }, objectives: [
+      "Read the data recovered from Fence's laptop",
+      'Eliminate 15 Black Division operatives in The Lab',
+      'Destroy the transmitter on the power line tower on Customs',
+      'Locate the hidden relay station on Woods',
+    ], requirements: ['Complete Tour', 'Bring supplies without delay'], rewards: [{ text: 'Experience', item: null }, { text: '1× THICC Weapon case', item: { id: '1', tarkovId: 'case', name: 'THICC Weapon case', shortName: null, iconUrl: 'https://assets.example/case.webp' } }], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Final_Stretch', position: null },
     { id: 'consequences', name: 'Consequences of Our Decisions', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Consequences_of_Our_Decisions', position: null },
     { id: 'desperate', name: 'Desperate Assault', trader: { id: 'mechanic', name: 'Mechanic', imageUrl: null }, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Desperate_Assault', position: null },
     { id: 'stay', name: 'Stay Clear of Blast Zone', trader: null, objectives: [], requirements: [], rewards: [], sourceUrl: 'https://example.com/stay', position: null },
@@ -59,24 +64,33 @@ describe('SeasonalQuestlineGraph', () => {
     const detailsPanel = screen.getByRole('complementary', { name: 'Quest details' })
     const details = within(detailsPanel)
     expect(details.getByRole('heading', { name: 'Final Stretch' })).toBeDefined()
-    expect(details.getByText('Fence')).toBeDefined()
-    const objective = detailsPanel.querySelector('.seasonal-objective-text')!
-    expect(objective.textContent).toBe('Plant a WI-FI Camera in the Ural truck near the hydroelectric power station on Shoreline')
-    expect(objective.querySelector('.location-value')?.textContent).toBe('Shoreline')
-    expect(objective.querySelectorAll('[data-semantic]')).toHaveLength(1)
+    const traderSummary = detailsPanel.querySelector('.quest-trader')!
+    expect(traderSummary.textContent).toBe('Fence')
+    const objectives = [...detailsPanel.querySelectorAll('.seasonal-objective-text')]
+    expect(objectives.map((objective) => objective.textContent)).toEqual([
+      "Read the data recovered from Fence's laptop",
+      'Eliminate 15 Black Division operatives in The Lab',
+      'Destroy the transmitter on the power line tower on Customs',
+      'Locate the hidden relay station on Woods',
+    ])
+    for (const value of ['Fence', 'The Lab', 'Customs', 'Woods']) {
+      const semantic = objectives.flatMap((objective) => [...objective.querySelectorAll<HTMLElement>('[data-semantic]')]).find((element) => element.textContent === value)
+      expect(semantic?.parentElement?.classList.contains('seasonal-semantic-text')).toBe(true)
+    }
+    expect(objectives.flatMap((objective) => [...objective.querySelectorAll('[data-semantic]')])).toHaveLength(4)
     expect(detailsPanel.querySelector('strong[data-semantic="quest"]')?.textContent).toBe('Tour')
     const plainRequirement = details.getByText('Bring supplies without delay')
     expect(plainRequirement.querySelector('[data-semantic]')).toBeNull()
     expect(details.getByText('Experience')).toBeDefined()
     expect(details.getByText('THICC Weapon case').closest('strong')?.dataset.semantic).toBe('item')
     expect(details.getByText('THICC Weapon case').closest('li')?.querySelector('img')?.getAttribute('src')).toContain('case.webp')
-    expect(details.getByText('Fence').parentElement?.querySelector('img')?.getAttribute('src')).toContain('fence.webp')
+    expect(traderSummary.querySelector('img')?.getAttribute('src')).toContain('fence.webp')
     expect(details.queryByRole('heading', { name: 'Previous' })).toBeNull()
     expect(details.queryByRole('heading', { name: 'Next' })).toBeNull()
     expect(details.getByRole('listitem', { name: 'Comes from Tour' })).toBeDefined()
     expect(details.getByRole('listitem', { name: 'Leads to Consequences of Our Decisions' })).toBeDefined()
     expect(details.getByText('Consequences of Our Decisions').parentElement?.textContent).toContain('CHOICE')
-    expect([...detailsPanel.querySelectorAll('.section-count')].map((badge) => badge.textContent)).toEqual(['1', '2', '2'])
+    expect([...detailsPanel.querySelectorAll('.section-count')].map((badge) => badge.textContent)).toEqual(['4', '2', '2'])
     expect(detailsPanel.classList.contains('seasonal-details')).toBe(true)
     expect(detailsPanel.classList.contains('acquisition-details')).toBe(true)
     expect(details.getByRole('link', { name: /Open quest wiki/ }).getAttribute('href')).toContain('/wiki/Final_Stretch')

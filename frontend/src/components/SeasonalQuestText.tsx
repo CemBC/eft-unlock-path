@@ -56,5 +56,5 @@ export function SeasonalQuestText({ text, result }: { text: string; result: Seas
       : <strong data-semantic={matched.kind} key={`${cursor}:${matched.lower}`}>{value}</strong>)
     cursor += matched.text.length
   }
-  return <>{values}</>
+  return <span className="seasonal-semantic-text">{values}</span>
 }
