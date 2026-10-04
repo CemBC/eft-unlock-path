@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getItemBrowser } from '../api/client'
 import type { ItemBrowserEntry, ItemBrowserResponse } from '../api/types'
+import { formatCaliberLabel } from './caliberLabel'
 import { ItemBrowser } from './ItemBrowser'
 
 vi.mock('../api/client', async (loadOriginal) => {
@@ -12,11 +13,11 @@ vi.mock('../api/client', async (loadOriginal) => {
 const ammo: ItemBrowserEntry = {
   id: '1', tarkovId: 'ammo-ap', name: 'AP round', shortName: 'AP', iconUrl: null, category: 'ammo', description: 'A test round.',
   hasAcquisitionData: true, acquisitionMethodCount: 2, questPathCount: 1,
-  stats: { caliber: 'CaliberA', damage: 50, penetrationPower: 40, armorDamage: 60, initialSpeed: 800, fragmentationChance: .2, coverage: [], cures: [], stimEffects: [], effects: [] },
+  stats: { caliber: 'Caliber762x39', damage: 50, penetrationPower: 40, armorDamage: 60, initialSpeed: 800, fragmentationChance: .2, coverage: [], cures: [], stimEffects: [], effects: [] },
 }
 const ammoB: ItemBrowserEntry = {
   ...ammo, id: '8', tarkovId: 'ammo-b', name: 'B round', shortName: 'B',
-  stats: { ...ammo.stats, caliber: 'CaliberB' },
+  stats: { ...ammo.stats, caliber: 'Caliber545x39' },
 }
 const rifle: ItemBrowserEntry = {
   id: '2', tarkovId: 'rifle-a', name: 'Rifle Alpha', shortName: 'Alpha', iconUrl: null, category: 'weapons', description: 'A rifle.',
@@ -54,7 +55,7 @@ const medical: ItemBrowserEntry = {
 }
 const response = (category: ItemBrowserResponse['category'], items: ItemBrowserEntry[], presentation: ItemBrowserResponse['presentation'], page = 1, totalPages = 1): ItemBrowserResponse => ({
   category, presentation, items, page, pageSize: presentation === 'cards' ? 20 : items.length, totalItems: presentation === 'cards' ? 22 : items.length,
-  totalPages, filters: { calibers: ['CaliberA', 'CaliberB'], materials: ['Aramid'], armorClasses: [5], itemTypes: ['Body Armor'] },
+  totalPages, filters: { calibers: ['Caliber762x39', 'Caliber545x39'], materials: ['Aramid'], armorClasses: [5], itemTypes: ['Body Armor'] },
 })
 
 beforeEach(() => vi.useFakeTimers())
@@ -62,31 +63,48 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers() })
 const settle = async () => { await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() }) }
 
 describe('Item Browser', () => {
+  it('formats persisted caliber values as readable labels', () => {
+    expect(formatCaliberLabel('Caliber762x39')).toBe('7.62x39')
+    expect(formatCaliberLabel('Caliber545x39')).toBe('5.45x39')
+    expect(formatCaliberLabel('Caliber556x45NATO')).toBe('5.56x45 NATO')
+    expect(formatCaliberLabel('Caliber1143x23ACP')).toBe('11.43x23 ACP')
+    expect(formatCaliberLabel('Caliber366TKM')).toBe('.366 TKM')
+  })
+
   it('filters Ammo by multiple calibers alongside search and numeric filters without changing the API contract', async () => {
     const open = vi.fn()
     vi.mocked(getItemBrowser).mockResolvedValue(response('ammo', [ammo, ammoB], 'comparison'))
-    render(<ItemBrowser gameMode="regular" onClose={vi.fn()} onOpenAcquisition={open} />)
+    const { container } = render(<ItemBrowser gameMode="regular" onClose={vi.fn()} onOpenAcquisition={open} />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: 'Ammo' })); await settle()
     expect(screen.getByRole('columnheader', { name: /Penetration/ })).toBeDefined()
     expect(screen.queryByRole('columnheader', { name: 'Caliber' })).toBeNull()
     expect(screen.getByRole('group', { name: 'Caliber' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.browser-caliber-filter details')).not.toBeNull()
+    expect(container.querySelector('#ammo-caliber-value')?.textContent).toBe('All')
+    expect((screen.getByRole('checkbox', { name: 'All' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('7.62x39')).toBeDefined()
+    expect(screen.getByText('5.45x39')).toBeDefined()
+    expect(screen.queryByText('Caliber762x39')).toBeNull()
     expect(screen.getByText('AP round')).toBeDefined()
     expect(screen.getByText('B round')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '7.62x39' }))
+    expect(container.querySelector('#ammo-caliber-value')?.textContent).toBe('7.62x39')
     expect(screen.getByText('AP round')).toBeDefined()
     expect(screen.queryByText('B round')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'CaliberB' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '5.45x39' }))
+    expect(container.querySelector('#ammo-caliber-value')?.textContent).toBe('2 calibers')
     expect(screen.getByText('AP round')).toBeDefined()
     expect(screen.getByText('B round')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: '7.62x39' }))
     expect(screen.queryByText('AP round')).toBeNull()
     expect(screen.getByText('B round')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'All' }))
+    expect(container.querySelector('#ammo-caliber-value')?.textContent).toBe('All')
     expect(screen.getByText('AP round')).toBeDefined()
     expect(screen.getByText('B round')).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: 'CaliberA' }))
+    expect((screen.getByRole('checkbox', { name: 'All' }) as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: '7.62x39' }))
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search this category' }), { target: { value: 'AP' } })
     await act(async () => { await vi.advanceTimersByTimeAsync(251) }); await settle()
     expect(getItemBrowser).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'ammo', search: 'AP' }), expect.any(AbortSignal))
