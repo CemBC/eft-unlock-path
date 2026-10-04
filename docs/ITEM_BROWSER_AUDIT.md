@@ -73,8 +73,9 @@ the application's acquisition semantics are mode-owned.
 Comparison tables (no pagination):
 
 - Ammo: name, damage, penetration, armor damage, velocity, fragmentation,
-  acquisition. Visible filters are the three damage/penetration ranges; caliber
-  and velocity ranges are not exposed.
+  acquisition. Visible filters are caliber plus the three damage/penetration
+  ranges; velocity ranges are not exposed. Caliber options come from the
+  mode/category/search-scoped normalized browser-stat query.
 - Armor Plates: name, armor class, durability, material, weight, blunt
   throughput, acquisition.
 - Wearable Armor: name, type, base armor class, durability, material, weight,

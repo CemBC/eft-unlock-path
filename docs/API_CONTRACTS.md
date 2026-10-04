@@ -13,10 +13,12 @@ Common optional parameters are `search`, `sort`, and `direction`. Card categorie
 also accept `page` and `pageSize` (default 20, maximum 50). Comparison categories
 (`ammo`, `armor-plates`, `wearable-armor`, `helmets`, `headphones`, and
 `backpacks`) ignore pagination and return all matches with
-`presentation: comparison`. Current UI filters are Ammo damage/penetration/armor
-damage ranges, armor-class ranges, Wearable Armor type, Helmet headset blocking,
-and Backpack capacity range. Legacy typed filter parameters remain accepted for
-API compatibility but are not exposed by the simplified UI.
+`presentation: comparison`. Current UI filters are Ammo caliber plus
+damage/penetration/armor-damage ranges, armor-class ranges, Wearable Armor type,
+and Backpack capacity range. Ammo caliber options are distinct, alphabetized,
+and scoped to the selected game mode, category, and search text. Legacy typed
+filter parameters remain accepted for API compatibility but are not exposed by
+the simplified UI.
 
 Food/Drink card sorting supports signed `energy` and `hydration`; Medical supports
 HP resource, maximum heal per use, uses, and use time. These sorts run in SQL
