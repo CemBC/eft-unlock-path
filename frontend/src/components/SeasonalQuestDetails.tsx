@@ -1,4 +1,5 @@
 import type { SeasonalQuestlineQuest, SeasonalQuestlineResponse } from '../api/types'
+import { SeasonalQuestText } from './SeasonalQuestText'
 
 function safeSourceUrl(value: string): string | null {
   try {
@@ -7,17 +8,19 @@ function safeSourceUrl(value: string): string | null {
   } catch { return null }
 }
 
-function DetailList({ title, values }: { title: string; values: string[] }) {
+function DetailList({ kind, result, title, values }: { kind: 'objectives' | 'requirements'; result: SeasonalQuestlineResponse; title: string; values: string[] }) {
   if (!values.length) return null
-  return <section><h4>{title} <span className="section-count">{values.length}</span></h4><ul className="requirement-list">
-    {values.map((value, index) => <li key={`${index}:${value}`}>{value}</li>)}
+  return <section><h4>{title} <span className="section-count">{values.length}</span></h4><ul className={kind === 'objectives' ? 'objective-list' : 'requirement-list'}>
+    {values.map((value, index) => kind === 'objectives'
+      ? <li className="objective-card" key={`${index}:${value}`}><div className="objective-primary seasonal-objective-text"><SeasonalQuestText text={value} result={result} /></div></li>
+      : <li key={`${index}:${value}`}><SeasonalQuestText text={value} result={result} /></li>)}
   </ul></section>
 }
 
-function RewardList({ values }: { values: SeasonalQuestlineQuest['rewards'] }) {
+function RewardList({ result, values }: { result: SeasonalQuestlineResponse; values: SeasonalQuestlineQuest['rewards'] }) {
   if (!values.length) return null
   return <section><h4>Rewards <span className="section-count">{values.length}</span></h4><ul className="requirement-list seasonal-reward-list">
-    {values.map((reward, index) => <li key={`${index}:${reward.text}`}>{reward.item?.iconUrl && <img src={reward.item.iconUrl} alt="" loading="lazy" />}<span>{reward.text}</span></li>)}
+    {values.map((reward, index) => <li key={`${index}:${reward.text}`}>{reward.item?.iconUrl && <img src={reward.item.iconUrl} alt="" loading="lazy" />}<span><SeasonalQuestText text={reward.text} result={result} /></span></li>)}
   </ul></section>
 }
 
@@ -43,9 +46,9 @@ export function SeasonalQuestDetails({ quest, result, onClose }: {
           <span className="seasonal-relation-arrow" aria-hidden="true">→</span><strong>{byId.get(edge.toQuestId)?.name ?? edge.toQuestId}</strong>{edge.type === 'choice' && <span className="choice-badge">CHOICE</span>}
         </li>)}
       </ul></section>}
-      <DetailList title="Objectives" values={quest.objectives} />
-      <DetailList title="Requirements" values={quest.requirements} />
-      <RewardList values={quest.rewards} />
+      <DetailList kind="objectives" result={result} title="Objectives" values={quest.objectives} />
+      <DetailList kind="requirements" result={result} title="Requirements" values={quest.requirements} />
+      <RewardList result={result} values={quest.rewards} />
       {sourceUrl && <p className="wiki-action"><a href={sourceUrl} target="_blank" rel="noopener noreferrer">Open quest wiki <span aria-hidden="true">↗</span></a><span className="wiki-disclaimer" role="note">Wiki or this source may be outdated</span></p>}
     </>}
   </aside>
