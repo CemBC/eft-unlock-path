@@ -11,8 +11,8 @@ vi.mock('./api/client', async (loadOriginal) => {
 vi.mock('./components/AcquisitionGraph', () => ({ AcquisitionGraph: ({ result }: { result: AcquisitionPathResponse }) => <div data-testid="acquisition-graph" data-method-id={result.acquisitionMethod.id}>Graph rendered</div> }))
 vi.mock('./components/SeasonalQuestlineGraph', () => ({ SeasonalQuestlineGraph: ({ result }: { result: SeasonalQuestlineResponse }) => <div data-testid="seasonal-graph">{result.quests.length} seasonal quests</div> }))
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks() })
-beforeEach(() => { vi.useFakeTimers(); vi.mocked(getModeAvailability).mockResolvedValue(true); vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: false }) })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.clearAllMocks() })
+beforeEach(() => { window.history.replaceState(null, '', '/'); vi.useFakeTimers(); vi.mocked(getModeAvailability).mockResolvedValue(true); vi.mocked(getPublicFeatures).mockResolvedValue({ seasonalQuestline: false }) })
 
 const itemA: ItemSearchEntry = { id: '101', tarkovId: 'item-a', name: '.300 Blackout AP', shortName: 'AP', iconUrl: null, acquisitionMethodCount: 2, questPathCount: 1, questGatedUnlockCount: 0 }
 const itemB: ItemSearchEntry = { id: '202', tarkovId: 'item-b', name: 'Trader-only item', shortName: null, iconUrl: null, acquisitionMethodCount: 1, questPathCount: 0, questGatedUnlockCount: 0 }
@@ -27,6 +27,11 @@ const graph = (method: AcquisitionMethod): AcquisitionPathResponse => ({
   nodes: [{ nodeType: 'Item', id: `item:${itemA.id}`, dependencyDepth: method.hasQuestPath ? 2 : 1, item: { id: itemA.id, tarkovId: itemA.tarkovId, name: itemA.name, shortName: itemA.shortName, iconUrl: null } }], edges: [],
   metadata: { hasQuestPath: method.hasQuestPath, hasAdditionalGates: false, isPartial: false, skippedCycleEdgeCount: 0 },
 })
+const browserResponse: ItemBrowserResponse = {
+  category: 'all', presentation: 'cards', page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
+  filters: { calibers: [], materials: [], armorClasses: [], itemTypes: [] },
+  items: [{ ...itemA, category: 'ammo', description: 'Browser item', hasAcquisitionData: true, stats: { coverage: [], cures: [], stimEffects: [], effects: [] } }],
+}
 const seasonal: SeasonalQuestlineResponse = {
   questlineId: 'wiki-manual:fandom-page:45602', name: 'Kord Breach', source: 'WikiManual',
   quests: [{ id: 'tour', name: 'Tour', trader: null, objectives: ['Complete Tour'], requirements: [], rewards: [], sourceUrl: 'https://escapefromtarkov.fandom.com/wiki/Tour', position: null }],
@@ -38,12 +43,7 @@ const settle = async (element: HTMLElement) => { await act(async () => { fireEve
 
 describe('generalized acquisition flow', () => {
   it('opens the Item Browser and returns to the existing acquisition flow with the chosen item', async () => {
-    const browser: ItemBrowserResponse = {
-      category: 'all', presentation: 'cards', page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
-      filters: { calibers: [], materials: [], armorClasses: [], itemTypes: [] },
-      items: [{ ...itemA, category: 'ammo', description: 'Browser item', hasAcquisitionData: true, stats: { coverage: [], cures: [], stimEffects: [], effects: [] } }],
-    }
-    vi.mocked(getItemBrowser).mockResolvedValue(browser)
+    vi.mocked(getItemBrowser).mockResolvedValue(browserResponse)
     vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: selectedItem, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
     render(<App />)
     await settle(screen.getByRole('button', { name: 'Browse all items' }))
@@ -52,6 +52,47 @@ describe('generalized acquisition flow', () => {
     expect(getAcquisitionMethods).toHaveBeenCalledWith(itemA.id, expect.any(AbortSignal), 'regular')
     expect(screen.queryByRole('heading', { name: 'Items' })).toBeNull()
     expect(screen.getByText('No supported acquisition path was found for this item.')).toBeDefined()
+    fireEvent.click(screen.getByRole('link', { name: 'EFT Unlock Path' }))
+    expect(screen.getByText('Select an item above to map its acquisition paths.')).toBeDefined()
+    expect((screen.getByRole('searchbox', { name: 'Item name' }) as HTMLInputElement).value).toBe('')
+  })
+
+  it('uses native SPA history for Item Browser, card details, and the clickable brand', async () => {
+    vi.mocked(getItemBrowser).mockResolvedValue(browserResponse)
+    const pushState = vi.spyOn(window.history, 'pushState')
+    render(<App />)
+
+    await settle(screen.getByRole('button', { name: 'Browse all items' }))
+    expect(window.location.pathname).toBe('/items')
+    expect(pushState).toHaveBeenCalledWith(expect.objectContaining({ eftUnlockPath: { view: 'browser' } }), '', '/items')
+
+    await settle(screen.getByRole('button', { name: /\.300 Blackout AP/ }))
+    expect(screen.getByRole('region', { name: '.300 Blackout AP details' })).toBeDefined()
+    expect(window.history.state).toEqual(expect.objectContaining({ eftUnlockPath: { view: 'browser', detailItemId: itemA.id } }))
+
+    window.history.replaceState({ eftUnlockPath: { view: 'browser' } }, '', '/items')
+    fireEvent(window, new PopStateEvent('popstate', { state: window.history.state }))
+    expect(screen.queryByRole('region', { name: '.300 Blackout AP details' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Items' })).toBeDefined()
+
+    window.history.replaceState(null, '', '/')
+    fireEvent(window, new PopStateEvent('popstate', { state: null }))
+    expect(screen.queryByRole('heading', { name: 'Items' })).toBeNull()
+
+    await settle(screen.getByRole('button', { name: 'Browse all items' }))
+    fireEvent.click(screen.getByRole('link', { name: 'EFT Unlock Path' }))
+    expect(window.location.pathname).toBe('/')
+    expect(screen.queryByRole('heading', { name: 'Items' })).toBeNull()
+  })
+
+  it('renders a direct /items entry without manufacturing a history entry', async () => {
+    window.history.replaceState(null, '', '/items')
+    vi.mocked(getItemBrowser).mockResolvedValue(browserResponse)
+    const pushState = vi.spyOn(window.history, 'pushState')
+    render(<App />)
+    await act(async () => { for (let index = 0; index < 8; index++) await Promise.resolve() })
+    expect(screen.getByRole('heading', { name: 'Items' })).toBeDefined()
+    expect(pushState).not.toHaveBeenCalled()
   })
 
   it('hides the Seasonal Questline entry when the persisted public feature state is false', async () => {

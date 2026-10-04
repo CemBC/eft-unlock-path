@@ -117,7 +117,9 @@ body { background: #e7ede9; }
 .app-shell { width: 100%; max-width: 100%; min-width: 0; min-height: 100vh; margin: 0; padding: 0; overflow-x: clip; background: #101512; }
 .top-bar { position: relative; z-index: 20; display: grid; width: 100%; max-width: 100%; min-width: 0; grid-template-columns: minmax(9rem, 1fr) minmax(20rem, 48rem) minmax(9rem, 1fr); align-items: center; gap: 1.5rem; min-height: 8.5rem; padding: 1.5rem clamp(1rem, 4vw, 4rem); color: #17211c; background: #edf3ef; box-shadow: 0 4px 20px #0002; }
 .brand-cluster { display: flex; min-width: 0; align-items: center; gap: .55rem; }
-.brand { display: flex; min-width: 0; align-items: center; gap: .65rem; font-weight: 800; letter-spacing: .02em; }
+.brand { display: flex; min-width: 0; align-items: center; gap: .65rem; color: inherit; font-weight: 800; letter-spacing: .02em; text-decoration: none; cursor: pointer; }
+.brand:hover { color: #40534a; }
+.brand:focus-visible { outline: 3px solid #76642d; outline-offset: 3px; border-radius: .55rem; }
 .brand-mark { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: .55rem; color: #101512; background: var(--accent); font-size: .8rem; }
 .header-info-actions { display: flex; flex: none; align-items: center; gap: .35rem; }
 .data-info-button { display: grid; width: 1.75rem; height: 1.75rem; flex: none; padding: 0; place-items: center; border: 1px solid #89958e; border-radius: 50%; color: #40534a; background: transparent; font-weight: 850; cursor: pointer; }
@@ -184,6 +186,11 @@ body { background: #e7ede9; }
 .browser-range { display: grid; min-width: 12.5rem; grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr); align-items: center; gap: .3rem; padding: 0; border: 0; }
 .browser-range legend { grid-column: 1 / -1; margin-bottom: .28rem; color: #aebbb3; font-size: .72rem; font-weight: 750; }
 .browser-range input { width: 100%; min-width: 0; }
+.browser-caliber-filter { display: grid; min-width: min(31rem, 75vw); gap: .28rem; padding: 0; border: 0; }
+.browser-caliber-filter legend { margin-bottom: .28rem; color: #aebbb3; font-size: .72rem; font-weight: 750; }
+.browser-caliber-filter > div { display: flex; gap: .3rem; overflow-x: auto; padding-bottom: .1rem; scrollbar-width: thin; }
+.browser-caliber-filter button { min-height: 2.45rem; flex: none; padding: .42rem .62rem; border: 1px solid #4b6054; border-radius: .45rem; color: #c9d6ce; background: #101913; font-size: .74rem; font-weight: 750; cursor: pointer; }
+.browser-caliber-filter button:hover, .browser-caliber-filter button.active { border-color: #d0b566; color: #18201b; background: #d3bf7a; }
 .browser-table-scroll { width: 100%; max-width: 100%; min-width: 0; max-height: min(70vh, 52rem); overflow: auto; overscroll-behavior: contain; border: 1px solid #3a4d42; border-radius: .65rem; background: #101a14; }
 .browser-table { width: 100%; min-width: 68rem; border-collapse: collapse; font-size: .8rem; }
 .browser-table thead { position: sticky; z-index: 3; top: 0; color: #e8eadc; background: #1b2a22; box-shadow: 0 1px #526457; }

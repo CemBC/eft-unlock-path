@@ -7,6 +7,8 @@ type ItemBrowserProps = {
   gameMode: GameMode
   onClose: () => void
   onOpenAcquisition: (item: ItemSearchEntry) => void
+  cardDetailId?: string | null
+  onCardDetailChange?: (itemId: string | null) => void
 }
 
 const categories: [ItemBrowserCategory, string][] = [
@@ -19,7 +21,7 @@ const categories: [ItemBrowserCategory, string][] = [
 const comparisonCategories = new Set<ItemBrowserCategory>(['ammo', 'armor-plates', 'wearable-armor', 'helmets', 'headphones', 'backpacks'])
 const labels = Object.fromEntries(categories) as Record<ItemBrowserCategory, string>
 
-type FilterState = Pick<ItemBrowserRequest, 'minDamage' | 'maxDamage' | 'minPenetration' | 'maxPenetration' | 'minArmorDamage' | 'maxArmorDamage' | 'minArmorClass' | 'maxArmorClass' | 'itemType' | 'blocksHeadset' | 'minCapacity' | 'maxCapacity'>
+type FilterState = Pick<ItemBrowserRequest, 'minDamage' | 'maxDamage' | 'minPenetration' | 'maxPenetration' | 'minArmorDamage' | 'maxArmorDamage' | 'minArmorClass' | 'maxArmorClass' | 'itemType' | 'minCapacity' | 'maxCapacity'>
 
 const emptyFilters: FilterState = {}
 const numberText = (value: number | undefined, suffix = '') => value === undefined ? '—' : `${value.toLocaleString()}${suffix}`
@@ -167,7 +169,7 @@ function CardStats({ item }: { item: ItemBrowserEntry }) {
   return <div className="browser-card-stats">{values.slice(0, 3).map((value) => <span key={value}>{value}</span>)}</div>
 }
 
-export function ItemBrowser({ gameMode, onClose, onOpenAcquisition }: ItemBrowserProps) {
+export function ItemBrowser({ gameMode, onClose, onOpenAcquisition, cardDetailId, onCardDetailChange }: ItemBrowserProps) {
   const [category, setCategory] = useState<ItemBrowserCategory>('all')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -175,6 +177,7 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition }: ItemBrowse
   const [direction, setDirection] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<FilterState>(emptyFilters)
+  const [selectedCalibers, setSelectedCalibers] = useState<string[]>([])
   const [response, setResponse] = useState<ItemBrowserResponse | null>(null)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -185,6 +188,10 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition }: ItemBrowse
     const timeout = window.setTimeout(() => { setSearch(query.trim()); setPage(1) }, 250)
     return () => window.clearTimeout(timeout)
   }, [query])
+
+  useEffect(() => {
+    if (cardDetailId !== undefined) setExpanded(cardDetailId)
+  }, [cardDetailId])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -198,36 +205,42 @@ export function ItemBrowser({ gameMode, onClose, onOpenAcquisition }: ItemBrowse
   }, [gameMode, category, search, sort, direction, page, filters, retry])
 
   const updateFilter = (name: keyof FilterState, value: string | number | boolean | undefined) => {
-    setFilters((current) => ({ ...current, [name]: value === '' || value === undefined ? undefined : value })); setPage(1); setExpanded(null)
+    setFilters((current) => ({ ...current, [name]: value === '' || value === undefined ? undefined : value })); setPage(1); setExpanded(null); onCardDetailChange?.(null)
   }
   const changeCategory = (next: ItemBrowserCategory) => {
-    setCategory(next); setQuery(''); setSearch(''); setSort('name'); setDirection('asc'); setPage(1); setFilters(emptyFilters); setExpanded(null)
+    setCategory(next); setQuery(''); setSearch(''); setSort('name'); setDirection('asc'); setPage(1); setFilters(emptyFilters); setSelectedCalibers([]); setExpanded(null); onCardDetailChange?.(null)
   }
   const changeSort = (next: string) => {
     if (sort === next) setDirection((current) => current === 'asc' ? 'desc' : 'asc')
     else { setSort(next); setDirection(next === 'name' ? 'asc' : 'desc') }
     setPage(1)
   }
-  const selected = useMemo(() => response?.items.find((item) => item.id === expanded) ?? null, [response, expanded])
+  const visibleResponse = useMemo(() => {
+    if (!response || response.category !== 'ammo' || selectedCalibers.length === 0) return response
+    const selected = new Set(selectedCalibers)
+    const items = response.items.filter((item) => item.stats.caliber !== undefined && selected.has(item.stats.caliber))
+    return { ...response, items, totalItems: items.length }
+  }, [response, selectedCalibers])
+  const selected = useMemo(() => visibleResponse?.items.find((item) => item.id === expanded) ?? null, [visibleResponse, expanded])
   const comparison = comparisonCategories.has(category)
 
   return <section className="item-browser" aria-busy={loading}>
     <header className="browser-heading"><div><button type="button" className="browser-back" onClick={onClose}>← Back to acquisition</button><h1>Items</h1><p>Browse and compare Escape from Tarkov items.</p></div></header>
     <nav className="browser-categories" aria-label="Item Browser categories">{categories.map(([value, label]) => <button type="button" key={value} aria-pressed={category === value} className={category === value ? 'active' : ''} onClick={() => changeCategory(value)}>{label}</button>)}</nav>
-    <div className="browser-section-heading"><div><h2>{labels[category]}</h2><p>{comparison ? 'Compare item statistics. All matching items are shown.' : 'Browse items. Select a card for details.'}</p></div>{!comparison && <label className="browser-sort">Sort by<select value={`${sort}:${direction}`} onChange={(event) => { const [nextSort, nextDirection] = event.target.value.split(':'); setSort(nextSort); setDirection(nextDirection as 'asc' | 'desc'); setPage(1); setExpanded(null) }}>{cardSortOptions(category).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}</div>
-    <div className="browser-controls"><label className="browser-search"><span className="sr-only">Search this category</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${labels[category].toLowerCase()}…`} /></label>
-      {category === 'ammo' && <><RangeFilter label="Penetration" minimum={filters.minPenetration} maximum={filters.maxPenetration} onMinimum={(value) => updateFilter('minPenetration', value)} onMaximum={(value) => updateFilter('maxPenetration', value)} /><RangeFilter label="Damage" minimum={filters.minDamage} maximum={filters.maxDamage} onMinimum={(value) => updateFilter('minDamage', value)} onMaximum={(value) => updateFilter('maxDamage', value)} /><RangeFilter label="Armor Damage" minimum={filters.minArmorDamage} maximum={filters.maxArmorDamage} onMinimum={(value) => updateFilter('minArmorDamage', value)} onMaximum={(value) => updateFilter('maxArmorDamage', value)} /></>}
+    <div className="browser-section-heading"><div><h2>{labels[category]}</h2><p>{comparison ? 'Compare item statistics. All matching items are shown.' : 'Browse items. Select a card for details.'}</p></div>{!comparison && <label className="browser-sort">Sort by<select value={`${sort}:${direction}`} onChange={(event) => { const [nextSort, nextDirection] = event.target.value.split(':'); setSort(nextSort); setDirection(nextDirection as 'asc' | 'desc'); setPage(1); setExpanded(null); onCardDetailChange?.(null) }}>{cardSortOptions(category).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}</div>
+    <div className="browser-controls"><label className="browser-search"><span className="sr-only">Search this category</span><input type="search" value={query} onChange={(event) => { setQuery(event.target.value); setExpanded(null); onCardDetailChange?.(null) }} placeholder={`Search ${labels[category].toLowerCase()}…`} /></label>
+      {category === 'ammo' && <><fieldset className="browser-caliber-filter"><legend>Caliber</legend><div>{response?.filters.calibers.length ? <><button type="button" aria-pressed={selectedCalibers.length === 0} className={selectedCalibers.length === 0 ? 'active' : ''} onClick={() => { setSelectedCalibers([]); setExpanded(null) }}>All</button>{response.filters.calibers.map((caliber) => { const active = selectedCalibers.includes(caliber); return <button type="button" key={caliber} aria-pressed={active} className={active ? 'active' : ''} onClick={() => { setSelectedCalibers((current) => current.includes(caliber) ? current.filter((value) => value !== caliber) : [...current, caliber]); setExpanded(null) }}>{caliber}</button> })}</> : <span>No caliber data</span>}</div></fieldset><RangeFilter label="Penetration" minimum={filters.minPenetration} maximum={filters.maxPenetration} onMinimum={(value) => updateFilter('minPenetration', value)} onMaximum={(value) => updateFilter('maxPenetration', value)} /><RangeFilter label="Damage" minimum={filters.minDamage} maximum={filters.maxDamage} onMinimum={(value) => updateFilter('minDamage', value)} onMaximum={(value) => updateFilter('maxDamage', value)} /><RangeFilter label="Armor Damage" minimum={filters.minArmorDamage} maximum={filters.maxArmorDamage} onMinimum={(value) => updateFilter('minArmorDamage', value)} onMaximum={(value) => updateFilter('maxArmorDamage', value)} /></>}
       {category === 'armor-plates' && <RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} />}
       {category === 'wearable-armor' && <><label>Type<select value={filters.itemType ?? ''} onChange={(event) => updateFilter('itemType', event.target.value)}><option value="">All</option>{response?.filters.itemTypes.map((value) => <option key={value}>{value}</option>)}</select></label><RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} /></>}
-      {category === 'helmets' && <><RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} /><label>Blocks Headset<select value={filters.blocksHeadset === undefined ? '' : String(filters.blocksHeadset)} onChange={(event) => updateFilter('blocksHeadset', event.target.value === '' ? undefined : event.target.value === 'true')}><option value="">All</option><option value="true">Yes</option><option value="false">No</option></select></label></>}
+      {category === 'helmets' && <RangeFilter label="Armor Class" minimum={filters.minArmorClass} maximum={filters.maxArmorClass} onMinimum={(value) => updateFilter('minArmorClass', value)} onMaximum={(value) => updateFilter('maxArmorClass', value)} />}
       {category === 'backpacks' && <RangeFilter label="Capacity" minimum={filters.minCapacity} maximum={filters.maxCapacity} onMinimum={(value) => updateFilter('minCapacity', value)} onMaximum={(value) => updateFilter('maxCapacity', value)} />}
     </div>
     {error && <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={() => setRetry((value) => value + 1)}>Retry Item Browser</button></div>}
     {loading && !response && <p className="loading-state" role="status">Loading items…</p>}
-    {response && !error && <>{response.items.length === 0 ? <p className="browser-empty" role="status">No items match these filters.</p> : comparison
-      ? <ComparisonTable response={response} expanded={expanded} onExpand={(id) => setExpanded((current) => current === id ? null : id)} sort={sort} direction={direction} onSort={changeSort} onOpen={onOpenAcquisition} />
-      : <>{selected && <DetailPanel item={selected} onOpen={onOpenAcquisition} onClose={() => setExpanded(null)} />}<div className="browser-card-grid">{response.items.map((item) => <article key={item.id} className={`browser-card${expanded === item.id ? ' selected' : ''}`} onClick={() => setExpanded((current) => current === item.id ? null : item.id)}><button type="button" className="browser-card-main" aria-expanded={expanded === item.id}>{item.iconUrl ? <img src={item.iconUrl} alt="" /> : <span className="browser-image-placeholder">?</span>}<span className="browser-card-copy"><strong>{item.name}</strong><small>{item.shortName ?? categoryText(item.category)}</small><CardStats item={item} /></span></button><AcquisitionAction item={item} onOpen={onOpenAcquisition} /></article>)}</div></>}
-      <footer className="browser-results-footer"><span>{response.totalItems.toLocaleString()} item{response.totalItems === 1 ? '' : 's'}</span>{response.presentation === 'cards' && response.totalPages > 1 && <nav aria-label="Item Browser pages"><button type="button" disabled={page <= 1} onClick={() => { setPage((value) => value - 1); setExpanded(null) }}>Previous</button><span>Page {response.page} of {response.totalPages}</span><button type="button" disabled={page >= response.totalPages} onClick={() => { setPage((value) => value + 1); setExpanded(null) }}>Next</button></nav>}</footer>
+    {visibleResponse && !error && <>{visibleResponse.items.length === 0 ? <p className="browser-empty" role="status">No items match these filters.</p> : comparison
+      ? <ComparisonTable response={visibleResponse} expanded={expanded} onExpand={(id) => setExpanded((current) => current === id ? null : id)} sort={sort} direction={direction} onSort={changeSort} onOpen={onOpenAcquisition} />
+      : <>{selected && <DetailPanel item={selected} onOpen={onOpenAcquisition} onClose={() => { setExpanded(null); onCardDetailChange?.(null) }} />}<div className="browser-card-grid">{visibleResponse.items.map((item) => <article key={item.id} className={`browser-card${expanded === item.id ? ' selected' : ''}`} onClick={() => { const next = expanded === item.id ? null : item.id; setExpanded(next); onCardDetailChange?.(next) }}><button type="button" className="browser-card-main" aria-expanded={expanded === item.id}>{item.iconUrl ? <img src={item.iconUrl} alt="" /> : <span className="browser-image-placeholder">?</span>}<span className="browser-card-copy"><strong>{item.name}</strong><small>{item.shortName ?? categoryText(item.category)}</small><CardStats item={item} /></span></button><AcquisitionAction item={item} onOpen={onOpenAcquisition} /></article>)}</div></>}
+      <footer className="browser-results-footer"><span>{visibleResponse.totalItems.toLocaleString()} item{visibleResponse.totalItems === 1 ? '' : 's'}</span>{visibleResponse.presentation === 'cards' && visibleResponse.totalPages > 1 && <nav aria-label="Item Browser pages"><button type="button" disabled={page <= 1} onClick={() => { setPage((value) => value - 1); setExpanded(null); onCardDetailChange?.(null) }}>Previous</button><span>Page {visibleResponse.page} of {visibleResponse.totalPages}</span><button type="button" disabled={page >= visibleResponse.totalPages} onClick={() => { setPage((value) => value + 1); setExpanded(null); onCardDetailChange?.(null) }}>Next</button></nav>}</footer>
     </>}
   </section>
 }
