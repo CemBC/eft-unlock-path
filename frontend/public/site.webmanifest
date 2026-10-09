@@ -1,0 +1,17 @@
+{
+  "name": "EFT Unlock Path",
+  "short_name": "EFT Unlock Path",
+  "description": "Find Escape from Tarkov item acquisition and quest prerequisite paths.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c100f",
+  "theme_color": "#0c100f",
+  "icons": [
+    {
+      "src": "/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
