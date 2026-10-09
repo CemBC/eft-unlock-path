@@ -42,6 +42,18 @@ const search = async (term: string) => { fireEvent.change(screen.getByRole('sear
 const settle = async (element: HTMLElement) => { await act(async () => { fireEvent.click(element); for (let i = 0; i < 16; i++) await Promise.resolve() }) }
 
 describe('generalized acquisition flow', () => {
+  it('renders unknown client routes as a noindex not-found page with a home link', async () => {
+    window.history.replaceState(null, '', '/not-a-real-route')
+    render(<App />)
+    await act(async () => { await Promise.resolve() })
+
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Return home' }).getAttribute('href')).toBe('/')
+    expect(document.title).toBe('Page not found — EFT Unlock Path')
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
+    expect(getModeAvailability).not.toHaveBeenCalled()
+  })
+
   it('opens the Item Browser and returns to the existing acquisition flow with the chosen item', async () => {
     vi.mocked(getItemBrowser).mockResolvedValue(browserResponse)
     vi.mocked(getAcquisitionMethods).mockResolvedValue({ item: selectedItem, summary: { acquisitionMethodCount: 0, questPathCount: 0 }, acquisitionMethods: [] })
