@@ -30,7 +30,7 @@ public static class AdminEndpoints
             var token = AdminAuthentication.IssueCsrfToken(app, context,
                 DateTimeOffset.UtcNow.Add(options.Value.SessionLifetime));
             return Results.Ok(new AdminCsrfResponse(token));
-        }).WithName("AdminCsrf").WithTags("Admin").WithSummary("Issue a CSRF token for admin login")
+        }).WithName("AdminCsrf").WithTags("Admin").ExcludeFromDescription().WithSummary("Issue a CSRF token for admin login")
             .RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy)
             .Produces<AdminCsrfResponse>().Produces<PublicApiProblem>(429, "application/problem+json");
 
@@ -58,7 +58,7 @@ public static class AdminEndpoints
             context.Response.Cookies.Append(AdminAuthentication.CookieName, session.Token,
                 AdminAuthentication.SessionCookie(app, session.ExpiresAt));
             return Results.Ok(new AdminLoginResponse(settings.Username, session.ExpiresAt));
-        }).WithName("AdminLogin").WithTags("Admin").WithSummary("Authenticate the configured single administrator")
+        }).WithName("AdminLogin").WithTags("Admin").ExcludeFromDescription().WithSummary("Authenticate the configured single administrator")
             .Accepts<AdminLoginRequest>("application/json").Produces<AdminLoginResponse>()
             .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json")
             .Produces<PublicApiProblem>(404, "application/problem+json").Produces<PublicApiProblem>(429, "application/problem+json");
@@ -70,7 +70,7 @@ public static class AdminEndpoints
             var expiresAt = DateTimeOffset.FromUnixTimeSeconds(long.Parse(principal.FindFirstValue(JwtRegisteredClaimNames.Exp)!));
             var csrfToken = AdminAuthentication.IssueCsrfToken(app, context, expiresAt);
             return Results.Ok(new AdminSessionResponse(username, expiresAt, csrfToken));
-        }).WithName("AdminMe").WithTags("Admin").WithSummary("Return the current administrator session")
+        }).WithName("AdminMe").WithTags("Admin").ExcludeFromDescription().WithSummary("Return the current administrator session")
             .RequireAuthorization(AdminAuthentication.Policy).Produces<AdminSessionResponse>()
             .Produces<PublicApiProblem>(401, "application/problem+json");
 
@@ -80,7 +80,7 @@ public static class AdminEndpoints
             context.Response.Cookies.Delete(AdminAuthentication.CookieName, AdminAuthentication.SessionCookie(app));
             AdminAuthentication.DeleteCsrfCookie(app, context);
             return Results.NoContent();
-        }).WithName("AdminLogout").WithTags("Admin").WithSummary("End the current administrator session")
+        }).WithName("AdminLogout").WithTags("Admin").ExcludeFromDescription().WithSummary("End the current administrator session")
             .RequireAuthorization(AdminAuthentication.Policy).Produces(204)
             .Produces<PublicApiProblem>(400, "application/problem+json").Produces<PublicApiProblem>(401, "application/problem+json");
 
@@ -101,7 +101,7 @@ public static class AdminEndpoints
                 modes.Add(new(mode, latestSuccess, latest?.Status, latest));
             }
             return Results.Ok(new AdminStatusResponse(timeProvider.GetUtcNow(), modes, recent));
-        }).WithName("AdminStatus").WithTags("Admin").WithSummary("Return recent synchronization status")
+        }).WithName("AdminStatus").WithTags("Admin").ExcludeFromDescription().WithSummary("Return recent synchronization status")
             .RequireAuthorization(AdminAuthentication.Policy).Produces<AdminStatusResponse>()
             .Produces<PublicApiProblem>(401, "application/problem+json").Produces<PublicApiProblem>(500, "application/problem+json");
     }

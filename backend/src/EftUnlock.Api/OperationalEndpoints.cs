@@ -62,7 +62,7 @@ public static class OperationalEndpoints
             if (outcome is null) return ApiErrors.Problem(409, "sync_already_running", "A synchronization is already running");
             if (outcome.Status == "Failed") return ApiErrors.Problem(503, "sync_failed", "Synchronization failed");
             return Results.Ok(new AdminSyncResponse(outcome.SyncRunId.ToString(CultureInfo.InvariantCulture), outcome.Status, parsedMode.ToSourceValue()));
-        }).WithName("TriggerSync").WithTags("Admin").WithSummary("Run one protected synchronization")
+        }).WithName("TriggerSync").WithTags("Admin").ExcludeFromDescription().WithSummary("Run one protected synchronization")
             .WithDescription("Requires an authenticated admin session with CSRF protection or the operational X-Admin-Token fallback. The token is configuration-only and is never logged or returned.")
             .RequireRateLimiting(PublicApiConfiguration.AdminRateLimitPolicy)
             .Produces<AdminSyncResponse>().Produces<PublicApiProblem>(401, "application/problem+json")

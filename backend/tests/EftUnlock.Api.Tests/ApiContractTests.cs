@@ -29,8 +29,8 @@ public sealed class ApiContractTests
         var document = JsonNode.Parse(json)!;
         Assert.StartsWith("3.", document["openapi"]!.GetValue<string>());
         var paths = document["paths"]!.AsObject();
-        Assert.Equal(new[] { "/api/admin/auth/csrf", "/api/admin/auth/login", "/api/admin/auth/logout", "/api/admin/auth/me", "/api/admin/seasonal-questline/editor", "/api/admin/seasonal-questline/editor/edges", "/api/admin/seasonal-questline/editor/edges/reset", "/api/admin/seasonal-questline/editor/layout", "/api/admin/seasonal-questline/editor/layout/reset", "/api/admin/seasonal-questline/editor/trader", "/api/admin/seasonal-questline/editor/trader/reset", "/api/admin/seasonal-wiki/import", "/api/admin/seasonal-wiki/preview", "/api/admin/settings/seasonal-questline", "/api/admin/status", "/api/admin/sync", "/api/features", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/api/items/browser", "/api/seasonal-questline", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
-        Assert.DoesNotContain("/api/admin/auth/register", paths.Select(x => x.Key));
+        Assert.Equal(new[] { "/api/features", "/api/items", "/api/items/{itemId}/acquisition-methods", "/api/items/{itemId}/acquisition-path", "/api/items/{itemId}/unlock-options", "/api/items/{itemId}/unlock-path", "/api/items/browser", "/api/seasonal-questline", "/health/live", "/health/ready" }, paths.Select(x => x.Key).Order());
+        Assert.DoesNotContain(paths.Select(x => x.Key), path => path.StartsWith("/api/admin", StringComparison.Ordinal) || path.StartsWith("/api/internal", StringComparison.Ordinal));
         foreach (var path in paths.Where(x => x.Key.StartsWith("/api/items", StringComparison.Ordinal)))
         {
             var operation = path.Value!["get"]!;
@@ -40,9 +40,6 @@ public sealed class ApiContractTests
                 foreach (var status in new[] { "400", "500", "503" })
                     Assert.NotNull(operation["responses"]![status]!["content"]!["application/problem+json"]!["schema"]);
         }
-        Assert.NotNull(paths["/api/admin/sync"]!["post"]!["responses"]!["401"]);
-        Assert.Contains(paths["/api/admin/sync"]!["post"]!["parameters"]!.AsArray(), x =>
-            x!["name"]!.GetValue<string>() == "X-Admin-Token" && x["in"]!.GetValue<string>() == "header");
         Assert.NotNull(paths["/health/ready"]!["get"]!["responses"]!["503"]);
         var search = paths["/api/items"]!["get"]!["parameters"]!.AsArray();
         Assert.False(search.Single(x => x!["name"]!.GetValue<string>() == "search")!["required"]?.GetValue<bool>() ?? false);
@@ -59,6 +56,9 @@ public sealed class ApiContractTests
         Assert.True(methodParameter["required"]!.GetValue<bool>());
         Assert.Contains("sale|finish|start", methodParameter["schema"]!["pattern"]!.GetValue<string>());
         var schemas = document["components"]!["schemas"]!.AsObject();
+        Assert.DoesNotContain(schemas.Select(x => x.Key), name => name.StartsWith("Admin", StringComparison.Ordinal) ||
+            name.StartsWith("SeasonalWiki", StringComparison.Ordinal) || name.StartsWith("SeasonalEditor", StringComparison.Ordinal) ||
+            name == "SeasonalQuestlineToggleRequest");
         Assert.DoesNotContain("TraderOffer", schemas.Select(x => x.Key));
         Assert.DoesNotContain("QuestTask", schemas.Select(x => x.Key));
         Assert.Equal(new[] { "MoneySale", "Barter" }, schemas["UnlockOption"]!["properties"]!["sourceType"]!["enum"]!.AsArray().Select(x => x!.GetValue<string>()));
@@ -93,6 +93,18 @@ public sealed class ApiContractTests
         Assert.Contains(schemas["UnlockOption"]!["properties"]!["currencyItem"]!["oneOf"]!.AsArray(), x => x?["type"]?.GetValue<string>() == "null");
         Assert.Equal(new[] { "code", "status", "title", "type" }, schemas["PublicApiProblem"]!["required"]!.AsArray().Select(x => x!.GetValue<string>()).Order());
         ValidateReferences(document, document);
+    }
+
+    [Fact]
+    public async Task OpenApiUsesTheConfiguredCanonicalHttpsServerOrigin()
+    {
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["PublicOpenApi:ServerUrl"] = "https://api.example.test/" })));
+        using var http = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new("http://localhost") });
+        var document = JsonNode.Parse(await http.GetStringAsync("/openapi/v1.json"))!;
+
+        Assert.Equal("https://api.example.test/", document["servers"]![0]!["url"]!.GetValue<string>());
     }
 
     [Theory]
