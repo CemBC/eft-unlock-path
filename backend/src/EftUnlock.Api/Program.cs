@@ -138,6 +138,18 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+var configuredOpenApiServer = app.Configuration["PublicOpenApi:ServerUrl"] is { Length: > 0 } serverUrl
+    ? new Uri(serverUrl.Trim().TrimEnd('/'), UriKind.Absolute)
+    : null;
+app.Use(async (context, next) =>
+{
+    if (configuredOpenApiServer is not null && context.Request.Path.StartsWithSegments("/openapi"))
+    {
+        context.Request.Scheme = configuredOpenApiServer.Scheme;
+        context.Request.Host = new HostString(configuredOpenApiServer.Authority);
+    }
+    await next();
+});
 app.MapOpenApi().RequireRateLimiting(PublicApiConfiguration.PublicRateLimitPolicy);
 app.MapAdminEndpoints();
 app.MapSeasonalWikiEndpoints();

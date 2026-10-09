@@ -17,6 +17,12 @@ public static class PublicApiConfiguration
 
     public static void AddPublicApi(this WebApplicationBuilder builder)
     {
+        var openApiServerUrl = builder.Configuration["PublicOpenApi:ServerUrl"]?.Trim().TrimEnd('/');
+        if (!string.IsNullOrEmpty(openApiServerUrl) &&
+            (!Uri.TryCreate(openApiServerUrl, UriKind.Absolute, out var openApiServer) ||
+             openApiServer.Scheme != Uri.UriSchemeHttps || openApiServer.UserInfo.Length != 0 ||
+             openApiServer.Query.Length != 0 || openApiServer.Fragment.Length != 0 || openApiServer.AbsolutePath != "/"))
+            throw new InvalidOperationException("PublicOpenApi:ServerUrl must be an HTTPS origin without credentials, path, query, or fragment.");
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
