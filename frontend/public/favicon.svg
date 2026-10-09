@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="EFT Unlock Path">
+  <rect width="64" height="64" rx="12" fill="#0c100f"/>
+  <path d="M11 13h25v8H20v6h14v8H20v8h17v8H11V13Z" fill="#f2efe4"/>
+  <path d="M17 55h30" stroke="#8e9852" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="17" cy="55" r="5" fill="#8e9852"/>
+  <circle cx="32" cy="55" r="5" fill="#a5a755"/>
+  <circle cx="47" cy="55" r="5" fill="#e5a73a"/>
+</svg>
