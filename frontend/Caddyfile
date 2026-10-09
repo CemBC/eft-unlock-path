@@ -21,7 +21,7 @@
         file_server
     }
 
-    @admin path /admin /admin/*
+    @admin path /admin /admin/
     handle @admin {
         root * /srv
         header Cache-Control "no-store"
@@ -30,10 +30,26 @@
         file_server
     }
 
-    handle {
+    @public path / /items /items/
+    handle @public {
         root * /srv
         header Cache-Control "no-cache"
         try_files {path} /index.html
+        file_server
+    }
+
+    handle {
+        root * /srv
+        header Cache-Control "no-cache"
+        try_files {path} =404
+        file_server
+    }
+
+    handle_errors 404 {
+        root * /srv
+        header Cache-Control "no-store"
+        header X-Robots-Tag "noindex, nofollow"
+        rewrite * /404.html
         file_server
     }
 }

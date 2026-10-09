@@ -23,6 +23,39 @@ function RequestError({ error, action, actionLabel }: { error: ApiClientError; a
   return <div className="inline-state error-state" role="alert"><p>{errorMessage(error)} <span className="error-code">({error.code})</span></p><button type="button" className="secondary-button" onClick={action}>{actionLabel}</button></div>
 }
 
+function NotFoundPage() {
+  useEffect(() => {
+    const previousTitle = document.title
+    const existingRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    const robots = existingRobots ?? document.createElement('meta')
+    const previousRobots = existingRobots?.content
+    if (!existingRobots) {
+      robots.name = 'robots'
+      document.head.append(robots)
+    }
+    document.title = 'Page not found — EFT Unlock Path'
+    robots.content = 'noindex, nofollow'
+    return () => {
+      document.title = previousTitle
+      if (existingRobots) existingRobots.content = previousRobots ?? ''
+      else robots.remove()
+    }
+  }, [])
+
+  return <main className="app-shell">
+    <header className="top-bar not-found-header"><a className="brand" href="/"><span className="brand-mark">EFT</span><span>Unlock Path</span></a></header>
+    <section className="centered-state not-found-state" aria-labelledby="not-found-title">
+      <div>
+        <p className="not-found-code">404</p>
+        <h1 id="not-found-title">Page not found</h1>
+        <p>The path you followed does not exist.</p>
+        <a className="secondary-button not-found-link" href="/">Return home</a>
+      </div>
+    </section>
+    <footer className="public-footer"><span>EFT Unlock Path</span></footer>
+  </main>
+}
+
 function PublicApp() {
   const initialBrowserRoute = normalizedPath() === '/items'
   const initialHistoryState = window.history.state as PublicHistoryState | null
@@ -236,5 +269,8 @@ function PublicApp() {
 }
 
 export default function App() {
-  return /^\/admin\/?$/.test(window.location.pathname) ? <AdminPage /> : <PublicApp />
+  const path = normalizedPath()
+  if (/^\/admin$/.test(path)) return <AdminPage />
+  if (path !== '/' && path !== '/items') return <NotFoundPage />
+  return <PublicApp />
 }
