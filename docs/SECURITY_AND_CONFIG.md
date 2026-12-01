@@ -42,6 +42,51 @@ error type without exception text, tokens, headers, or connection strings.
 No response cache is added: sync can replace mode-specific rows and snapshot-scoped
 sale/reward IDs, so safe invalidation needs more design than a short TTL alone.
 
+## Dependency and container supply chain
+
+Frontend dependencies are reproduced with `package-lock.json` and `npm ci`.
+Backend projects generate and commit `packages.lock.json`; CI and the backend
+container restore use `--locked-mode`. NuGet restore audits direct and transitive
+packages and treats high (`NU1903`) and critical (`NU1904`) advisories as errors.
+The dependency-security workflow also runs full and production-only npm audits,
+failing on high or critical findings.
+
+Production container bases use reviewed multi-architecture digest pins. When a
+base is updated, verify both `linux/amd64` (Cloud Run) and `linux/arm64` (local
+Apple Silicon), rebuild both application images, and scan the final runtime
+images rather than relying on a base-image scan alone. The frontend image copies
+only the generated `dist` directory into Caddy; Node, Vite, Vitest, and
+`node_modules` remain in the discarded build stage. Dependabot checks npm,
+NuGet, Docker, and GitHub Actions weekly. GitHub-hosted advisory, code-scanning,
+and secret-scanning features still require repository-owner configuration.
+
+### Open Caddy runtime findings
+
+The Phase 3 final-image scan on 2026-12-02 found two high-severity Go dependency
+advisories embedded in Caddy 2.11.9. They remain open; the owner's acceptance is
+limited to committing and pushing the Phase 3 changes to the private security
+branch for review. It is not approval to deploy, merge to `main`, or create a
+permanent security exception.
+
+- `CVE-2026-116587` affects `github.com/go-jose/go-jose/v3` 3.0.5. Crafted RSA
+  parameters in an attacker-controlled JWK can cause excessive CPU use. There
+  is no patched v3 release. The current Caddy configuration accepts no JWKs,
+  performs no application authentication, and does not terminate public TLS,
+  so the affected parser is not expected to be reachable from an HTTP request.
+- `CVE-2026-78661` affects `golang.org/x/net` 0.60.0 and is fixed in 0.62.0.
+  Crafted input to the Go HTML parser can cause quadratic work. The current
+  configuration serves immutable static files without Caddy's templates or
+  HTML-parsing handlers, so request content is not expected to reach the
+  affected parser.
+
+This assessment is configuration-specific, not proof that the vulnerable code
+is absent: both packages remain compiled into the Caddy binary, automated image
+scanners cannot establish runtime reachability, and a future Caddyfile/module
+change could invalidate the assessment. Keep both findings open, monitor Caddy
+and its dependencies for patched releases, rescan every replacement image, and
+require a separate explicit production risk decision before deployment while
+either high-severity finding remains.
+
 ## Secrets
 
 Never commit:
