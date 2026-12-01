@@ -15,3 +15,6 @@
 *.suo
 gha-creds-*.json
 .migration.tmp/
+
+# Owner-only notes and agent instructions belong outside the public tree.
+.local-docs/
