@@ -68,6 +68,12 @@ Depending on the category, you can:
 - filter by relevant values such as caliber, damage, penetration, armor class, item type, or backpack capacity;
 - open an item's details and continue to its acquisition graph when acquisition data is available.
 
+## Seasonal Questline
+
+When the Seasonal Questline feature is enabled in the current deployment, a separate questline shortcut appears in the app header. Open it to explore the seasonal quest chain as its own interactive graph.
+
+Select a quest to view its trader, related quests, objectives, requirements, and rewards. Relationships marked **CHOICE** indicate choice branches in the imported questline data. A source link is provided when available. This feature uses separately reviewed WikiManual data and may not be available in every deployment.
+
 ## Data and accuracy
 
 EFT Unlock Path primarily uses structured game data provided through [tarkov.dev](https://tarkov.dev/). The Escape from Tarkov Wiki can be linked as an additional reference for quests, and reviewed Wiki content may be used by the optional Seasonal Questline feature; it is not the application's primary production data source.
