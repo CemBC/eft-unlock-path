@@ -21,16 +21,16 @@ public sealed class SeasonalWikiCrawlerTests
     [Fact]
     public void ParserUsesSemanticInfoboxAndSectionMarkup()
     {
-        var html = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "seasonal-wiki", "uninvited-guests-part-1.html"));
-        var url = new Uri("https://escapefromtarkov.fandom.com/wiki/Uninvited_Guests_-_Part_1");
-        var parsed = new SeasonalWikiPageParser().Parse(new(url, url, 45602, "Uninvited Guests - Part 1", html));
+        var html = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "seasonal-wiki", "synthetic-quest-page.html"));
+        var url = new Uri("https://escapefromtarkov.fandom.com/wiki/Synthetic_Test_Quest");
+        var parsed = new SeasonalWikiPageParser().Parse(new(url, url, 45602, "Synthetic Test Quest", html));
 
         Assert.Equal("fandom-page:45602", parsed.CanonicalKey);
-        Assert.Equal("Prapor", parsed.Trader);
+        Assert.Equal("Test Trader", parsed.Trader);
         Assert.Single(parsed.Objectives);
         Assert.Equal(2, parsed.Rewards.Count);
         Assert.Equal(3, parsed.Relations.Count);
-        Assert.Contains(parsed.Relations, x => x.Direction == SeasonalWikiRelationDirection.PreviousToCurrent && x.TargetUrl.AbsolutePath == "/wiki/Tour");
+        Assert.Contains(parsed.Relations, x => x.Direction == SeasonalWikiRelationDirection.PreviousToCurrent && x.TargetUrl.AbsolutePath == "/wiki/Prior_Step");
     }
 
     [Fact]

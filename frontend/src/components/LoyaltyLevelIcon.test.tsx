@@ -5,10 +5,10 @@ import { LoyaltyLevelIcon } from './LoyaltyLevelIcon'
 afterEach(cleanup)
 
 describe('LoyaltyLevelIcon', () => {
-  it.each([1, 2, 3, 4])('uses the supplied loyalty-%i.png asset', (level) => {
+  it.each([1, 2, 3, 4])('uses the supplied loyalty-%i.svg asset', (level) => {
     render(<LoyaltyLevelIcon level={level} />)
     const icon = screen.getByRole('img', { name: `Loyalty level ${level}` })
-    expect(icon.getAttribute('src')).toContain(`loyalty-${level}.png`)
+    expect(icon.getAttribute('src')).toContain(`loyalty-${level}.svg`)
     expect(icon.textContent).toBe('')
   })
 

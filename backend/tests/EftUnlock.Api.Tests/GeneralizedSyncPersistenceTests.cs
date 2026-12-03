@@ -50,7 +50,7 @@ public sealed class GeneralizedSyncPersistenceTests
         Assert.False(await db.TaskPrerequisites.AnyAsync(x => x.Task.GameMode != x.RequiredTask.GameMode));
         Assert.False(await db.ItemPresets.AnyAsync(x => x.PresetItem.GameMode != x.BaseItem.GameMode));
 
-        var pveSearch = await new ItemQueryService(db).SearchAsync(GameMode.Pve, ".338 Lapua Magnum FMJ", null, null, 20, CancellationToken.None);
+        var pveSearch = await new ItemQueryService(db).SearchAsync(GameMode.Pve, "Synthetic translation 0062", null, null, 20, CancellationToken.None);
         Assert.Single(pveSearch.Items, x => x.TarkovId == "5fc275cf85fd526b824a571a");
         Assert.All(pveSearch.Items, x => Assert.Equal(GameModes.Pve,
             db.Items.AsNoTracking().Single(row => row.Id.ToString() == x.Id).GameMode));
@@ -58,8 +58,8 @@ public sealed class GeneralizedSyncPersistenceTests
         using var outage = new ItemEndpointTests.OutageHandler();
         await using var app = database.App(outage);
         using var http = app.CreateClient();
-        var regularApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=.338%20Lapua%20Magnum%20FMJ"))!;
-        var pveApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?gameMode=pve&search=.338%20Lapua%20Magnum%20FMJ"))!;
+        var regularApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Synthetic%20translation%200062"))!;
+        var pveApi = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?gameMode=pve&search=Synthetic%20translation%200062"))!;
         Assert.NotEqual(regularApi.Items.First(x => x.TarkovId == "5fc275cf85fd526b824a571a").Id,
             pveApi.Items.First(x => x.TarkovId == "5fc275cf85fd526b824a571a").Id);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/items?gameMode=unknown&search=x")).StatusCode);
@@ -103,10 +103,10 @@ public sealed class GeneralizedSyncPersistenceTests
             var nl545 = await db.Items.SingleAsync(x => x.TarkovId == "68c16b9ab6b75a8a480520a6");
             var nlMethods = (await new AcquisitionQueryService(db).GetAsync(nl545.Id, CancellationToken.None))!;
             var assembledSale = Assert.Single(nlMethods.AcquisitionMethods.OfType<TraderSaleAcquisition>());
-            Assert.Equal(("68d66850cc802b243f0627a9", "AssembledPreset", "Skier", 3, 182739m, false),
+            Assert.Equal(("68d66850cc802b243f0627a9", "AssembledPreset", "Synthetic translation 0047", 3, 182739m, false),
                 (assembledSale.ProducedItem.TarkovId, assembledSale.SelectedItemRelation, assembledSale.Trader.Name,
                     assembledSale.MinTraderLevel, assembledSale.Price, assembledSale.HasQuestPath));
-            var nlSearch = Assert.Single((await new ItemQueryService(db).SearchAsync("Custom Guns NL545 (DI)", null, 20,
+            var nlSearch = Assert.Single((await new ItemQueryService(db).SearchAsync("Synthetic translation 3361", null, 20,
                 CancellationToken.None)).Items, x => x.TarkovId == nl545.TarkovId);
             Assert.Equal((1, 0), (nlSearch.AcquisitionMethodCount, nlSearch.QuestPathCount));
             Assert.Equal(12, await db.SourceSnapshots.CountAsync());

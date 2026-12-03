@@ -180,7 +180,7 @@ public sealed class ApiContractTests
         var readiness = await http.GetFromJsonAsync<ReadinessResponse>("/health/ready");
         Assert.NotNull(readiness); Assert.True(readiness.DatabaseAvailable); Assert.True(readiness.DataReady); Assert.NotNull(readiness.LastSuccessfulSyncAt);
         Assert.Equal(0, outage.Calls);
-        var item = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Ammunition case"))!.Items[0];
+        var item = (await http.GetFromJsonAsync<ItemSearchResponse>("/api/items?search=Synthetic%20translation%200010"))!.Items[0];
         var url = $"/api/items/{item.Id}";
         var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url + "/unlock-options"))!;
         Assert.Equal(item.QuestGatedUnlockCount, options.UnlockOptions.Count);

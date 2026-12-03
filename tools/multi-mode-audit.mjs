@@ -14,7 +14,7 @@ const DATASETS = [
   { name: 'maps', localized: true },
 ]
 
-const outputRoot = path.resolve(process.argv[2] ?? 'fixtures/multi-mode-audit')
+const outputRoot = path.resolve(process.argv[2] ?? '.migration.tmp/multi-mode-audit')
 fs.mkdirSync(outputRoot, { recursive: true })
 
 const documents = new Map()
