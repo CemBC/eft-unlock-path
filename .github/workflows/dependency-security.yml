@@ -1,0 +1,72 @@
+name: Dependency security
+
+on:
+  pull_request:
+    paths:
+      - frontend/package.json
+      - frontend/package-lock.json
+      - backend/**/*.csproj
+      - backend/**/packages.lock.json
+      - backend/Directory.Build.props
+      - global.json
+      - .github/workflows/dependency-security.yml
+  push:
+    branches:
+      - main
+    paths:
+      - frontend/package.json
+      - frontend/package-lock.json
+      - backend/**/*.csproj
+      - backend/**/packages.lock.json
+      - backend/Directory.Build.props
+      - global.json
+      - .github/workflows/dependency-security.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24.21.0
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Fail on high or critical advisories
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Verify production dependency audit
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  backend:
+    name: Backend dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 10.0.404
+
+      - name: Restore locked dependencies and audit high/critical advisories
+        run: dotnet restore backend/EftUnlock.slnx --locked-mode
+
+      - name: Report direct and transitive advisories
+        run: dotnet package list --project backend/EftUnlock.slnx --vulnerable --include-transitive --format console --no-restore
