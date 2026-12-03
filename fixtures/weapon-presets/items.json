@@ -5,7 +5,7 @@
         "id": "5449016a4bdc2d6f028b456f",
         "name": "5449016a4bdc2d6f028b456f Name",
         "shortName": "5449016a4bdc2d6f028b456f ShortName",
-        "iconLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/1c7eb7857c74",
         "types": [
           "noFlea"
         ],
@@ -17,7 +17,7 @@
         "id": "587e02ff24597743df3deaeb",
         "name": "587e02ff24597743df3deaeb Name",
         "shortName": "587e02ff24597743df3deaeb ShortName",
-        "iconLink": "https://assets.tarkov.dev/587e02ff24597743df3deaeb-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/3724566c753f",
         "types": [
           "gun",
           "wearable"
@@ -109,7 +109,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "587e02ff24597743df3deaed",
@@ -124,7 +124,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "587e02ff24597743df3deaee",
@@ -141,7 +141,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "587e09d924597743df3deb26",
@@ -156,7 +156,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             },
             {
               "id": "593d4a0586f7745e5838a153",
@@ -172,7 +172,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             }
           ],
           "defaultPreset": "59dcdbb386f77417b03f350d",
@@ -200,7 +200,7 @@
         "id": "590de71386f774347051a052",
         "name": "590de71386f774347051a052 Name",
         "shortName": "590de71386f774347051a052 ShortName",
-        "iconLink": "https://assets.tarkov.dev/590de71386f774347051a052-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/befc5f712ee0",
         "types": [
           "barter"
         ],
@@ -212,7 +212,7 @@
         "id": "5d235b4d86f7742e017bc88a",
         "name": "5d235b4d86f7742e017bc88a Name",
         "shortName": "5d235b4d86f7742e017bc88a ShortName",
-        "iconLink": "https://assets.tarkov.dev/5d235b4d86f7742e017bc88a-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/ae59b9f0b35c",
         "types": [
           "barter",
           "noFlea"
@@ -225,7 +225,7 @@
         "id": "6410733d5dd49d77bd07847e",
         "name": "6410733d5dd49d77bd07847e Name",
         "shortName": "6410733d5dd49d77bd07847e ShortName",
-        "iconLink": "https://assets.tarkov.dev/6410733d5dd49d77bd07847e-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/7352a9e91408",
         "types": [
           "gun",
           "noFlea"
@@ -309,7 +309,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "6410733d5dd49d77bd078480",
@@ -323,7 +323,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "6410733d5dd49d77bd078481",
@@ -338,7 +338,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "6410733d5dd49d77bd078482",
@@ -352,7 +352,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             }
           ],
           "defaultPreset": "64c1525e3319a1cf380c4e09",
@@ -377,7 +377,7 @@
         "id": "64c1525e3319a1cf380c4e09",
         "name": "64c1525e3319a1cf380c4e09 Name",
         "shortName": "64c1525e3319a1cf380c4e09 ShortName",
-        "iconLink": "https://assets.tarkov.dev/64c1525e3319a1cf380c4e09-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/d236eff8d03c",
         "types": [
           "noFlea",
           "preset"
@@ -439,7 +439,7 @@
         "id": "68c16b9ab6b75a8a480520a6",
         "name": "68c16b9ab6b75a8a480520a6 Name",
         "shortName": "68c16b9ab6b75a8a480520a6 ShortName",
-        "iconLink": "https://assets.tarkov.dev/68c16b9ab6b75a8a480520a6-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/b3cc3937145c",
         "types": [
           "gun"
         ],
@@ -588,7 +588,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_PISTOL_GRIP"
+              "name": "Synthetic 135"
             },
             {
               "id": "68c16b9ab6b75a8a480520a9",
@@ -613,7 +613,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "68c16b9ab6b75a8a480520aa",
@@ -627,7 +627,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             },
             {
               "id": "68c16b9ab6b75a8a480520ab",
@@ -659,7 +659,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "68c16b9ab6b75a8a480520ac",
@@ -673,7 +673,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_CHARGE"
+              "name": "Synthetic 146"
             }
           ],
           "defaultPreset": "68d66850cc802b243f0627a9",
@@ -699,7 +699,7 @@
         "id": "68d66850cc802b243f0627a9",
         "name": "68d66850cc802b243f0627a9 Name",
         "shortName": "68d66850cc802b243f0627a9 ShortName",
-        "iconLink": "https://assets.tarkov.dev/68d66850cc802b243f0627a9-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/c9b1eee15615",
         "types": [
           "preset"
         ],
@@ -797,7 +797,7 @@
         "id": "707265736574000000000012",
         "name": "707265736574000000000012 Name",
         "shortName": "707265736574000000000012 ShortName",
-        "iconLink": "https://assets.tarkov.dev/707265736574000000000012-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/4e27afbef4c1",
         "types": [
           "preset"
         ],
@@ -883,7 +883,7 @@
         "id": "70726573657400000000006c",
         "name": "70726573657400000000006c Name",
         "shortName": "70726573657400000000006c ShortName",
-        "iconLink": "https://assets.tarkov.dev/70726573657400000000006c-icon.webp",
+        "iconLink": "https://example.invalid/synthetic/d17ba1383ccf",
         "types": [
           "preset"
         ],

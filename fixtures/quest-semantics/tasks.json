@@ -5,7 +5,7 @@
         "id": "5ac345dc86f774288030817f",
         "name": "5ac345dc86f774288030817f name",
         "trader": "5a7c2eca46aef81a7ca2145d",
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Playing_the_Market",
+        "wikiLink": "https://example.invalid/synthetic/1ed2261950b5",
         "minPlayerLevel": 0,
         "taskRequirements": [],
         "traderRequirements": [],
@@ -417,17 +417,17 @@
             "value": 5
           }
         ],
-        "normalizedName": "playing-the-market",
+        "normalizedName": "Synthetic 1056",
         "kappaRequired": false,
         "lightkeeperRequired": false,
-        "taskImageLink": "https://assets.tarkov.dev/5ac345dc86f774288030817f.webp",
+        "taskImageLink": "https://example.invalid/synthetic/09a725403f9e",
         "map": "55f2d3fd4bdc2d5f408b4567"
       },
       "5d25e4ca86f77409dd5cdf2c": {
         "id": "5d25e4ca86f77409dd5cdf2c",
         "name": "5d25e4ca86f77409dd5cdf2c name",
         "trader": "5c0647fdd443bc2504c2d371",
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Hunting_Trip",
+        "wikiLink": "https://example.invalid/synthetic/3a8d9d15b2e4",
         "minPlayerLevel": 0,
         "taskRequirements": [],
         "traderRequirements": [],
@@ -661,10 +661,10 @@
             "value": 1
           }
         ],
-        "normalizedName": "hunting-trip",
+        "normalizedName": "Synthetic 1059",
         "kappaRequired": false,
         "lightkeeperRequired": false,
-        "taskImageLink": "https://assets.tarkov.dev/5d25e4ca86f77409dd5cdf2c.webp",
+        "taskImageLink": "https://example.invalid/synthetic/7fc13f27e9ba",
         "map": "5704e3c2d2720bac5b8b4567"
       }
     }
@@ -677,9 +677,9 @@
     "$.data.tasks.*.objectives[*].zones[*].name",
     "$.data.tasks.*.objectives[*].targetNames[*]",
     "$.data.tasks.*.objectives[*]..bodyParts[*]",
-    "$.data.tasks.*.objectives[*]['healthEffect','playerHealthEffect','enemyHealthEffect'].effects[*]",
-    "$.data.tasks.*['startRewards','finishRewards','failureOutcome'][*].customization[*].name",
-    "$.data.tasks.*['startRewards','finishRewards','failureOutcome'][*].customization[*].customizationTypeName",
+    "Synthetic fixture description 439. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 440. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 441. This original test narrative validates parsing without redistributing game text.",
     "$.data.questItems.*.name",
     "$.data.questItems.*.shortName",
     "$.data.questItems.*.description",
@@ -700,8 +700,8 @@
     "$.data.story.*.tasks.*.objectives[*].zones[*].name",
     "$.data.story.*.tasks.*.objectives[*].targetNames[*]",
     "$.data.story.*.tasks.*.objectives[*]..bodyParts[*]",
-    "$.data.story.*.tasks.*.objectives[*]['healthEffect','playerHealthEffect','enemyHealthEffect'].effects[*]",
-    "$.data.story.*.tasks.*['startRewards','finishRewards','failureOutcome'][*].customization[*].name",
-    "$.data.story.*.tasks.*['startRewards','finishRewards','failureOutcome'][*].customization[*].customizationTypeName"
+    "Synthetic fixture description 442. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 443. This original test narrative validates parsing without redistributing game text.",
+    "Synthetic fixture description 444. This original test narrative validates parsing without redistributing game text."
   ]
 }

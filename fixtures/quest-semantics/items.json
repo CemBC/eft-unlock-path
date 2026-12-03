@@ -24,7 +24,7 @@
         "id": "5449016a4bdc2d6f028b456f",
         "name": "5449016a4bdc2d6f028b456f Name",
         "shortName": "5449016a4bdc2d6f028b456f ShortName",
-        "normalizedName": "roubles",
+        "normalizedName": "Synthetic 001",
         "description": "5449016a4bdc2d6f028b456f Description",
         "updated": "2025-11-14T10:07:17.000Z",
         "width": 1,
@@ -34,14 +34,14 @@
         "types": [
           "noFlea"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Roubles",
-        "link": "https://tarkov.dev/item/roubles",
-        "iconLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5449016a4bdc2d6f028b456f-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/eba52935de51",
+        "link": "https://example.invalid/synthetic/80e567e5c611",
+        "iconLink": "https://example.invalid/synthetic/1c7eb7857c74",
+        "gridImageLink": "https://example.invalid/synthetic/88d7d2ba6c33",
+        "baseImageLink": "https://example.invalid/synthetic/1203500bf192",
+        "inspectImageLink": "https://example.invalid/synthetic/f1bc786588c1",
+        "image512pxLink": "https://example.invalid/synthetic/9cbee91d3774",
+        "image8xLink": "https://example.invalid/synthetic/de5e3b6b4ee3",
         "containsItems": [],
         "discardLimit": 100000,
         "basePrice": 1,
@@ -74,7 +74,7 @@
         "id": "55801eed4bdc2d89578b4588",
         "name": "55801eed4bdc2d89578b4588 Name",
         "shortName": "55801eed4bdc2d89578b4588 ShortName",
-        "normalizedName": "sv-98-762x54r-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 126",
         "description": "55801eed4bdc2d89578b4588 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 4,
@@ -85,14 +85,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/SV-98_7.62x54R_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/sv-98-762x54r-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/55801eed4bdc2d89578b4588-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/f13760f396a3",
+        "link": "https://example.invalid/synthetic/0946ca988629",
+        "iconLink": "https://example.invalid/synthetic/c0fe3490d235",
+        "gridImageLink": "https://example.invalid/synthetic/318c393c3ef2",
+        "baseImageLink": "https://example.invalid/synthetic/156075cb5366",
+        "inspectImageLink": "https://example.invalid/synthetic/31174922f112",
+        "image512pxLink": "https://example.invalid/synthetic/ce5fdb185ce7",
+        "image8xLink": "https://example.invalid/synthetic/cd08edb39e0d",
         "containsItems": [
           {
             "item": "559ba5b34bdc2d1f1a8b4582",
@@ -185,7 +185,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "560bfc1d4bdc2d8b418b4573",
@@ -276,7 +276,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SCOPE"
+              "name": "Synthetic 128"
             },
             {
               "id": "560d38ae4bdc2d25448b4570",
@@ -290,7 +290,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SIGHT_REAR"
+              "name": "Synthetic 129"
             },
             {
               "id": "560d40654bdc2d20478b457e",
@@ -304,7 +304,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_TACTICAL"
+              "name": "Synthetic 130"
             },
             {
               "id": "560e68f94bdc2dd7328b456c",
@@ -320,7 +320,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MUZZLE"
+              "name": "Synthetic 131"
             },
             {
               "id": "61faab2aa35fe5242f3d6ca0",
@@ -335,7 +335,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             }
           ],
           "defaultPreset": "58414a16245977599247970a",
@@ -421,7 +421,7 @@
         "id": "588892092459774ac91d4b11",
         "name": "588892092459774ac91d4b11 Name",
         "shortName": "588892092459774ac91d4b11 ShortName",
-        "normalizedName": "lobaev-arms-dvl-10-762x51-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 133",
         "description": "588892092459774ac91d4b11 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 2,
@@ -432,14 +432,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Lobaev_Arms_DVL-10_7.62x51_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/lobaev-arms-dvl-10-762x51-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/588892092459774ac91d4b11-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/51b4605277b4",
+        "link": "https://example.invalid/synthetic/4eb5f623bb65",
+        "iconLink": "https://example.invalid/synthetic/fc547348eec7",
+        "gridImageLink": "https://example.invalid/synthetic/34ca94f4854d",
+        "baseImageLink": "https://example.invalid/synthetic/4575b36709eb",
+        "inspectImageLink": "https://example.invalid/synthetic/1cf1c36faafc",
+        "image512pxLink": "https://example.invalid/synthetic/c0e9641a4713",
+        "image8xLink": "https://example.invalid/synthetic/4af74065a51b",
         "containsItems": [
           {
             "item": "5888988e24597752fe43a6fa",
@@ -531,7 +531,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "588892092459774ac91d4b13",
@@ -622,7 +622,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SCOPE"
+              "name": "Synthetic 128"
             },
             {
               "id": "58889e2d245977567641f459",
@@ -637,7 +637,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "58889e5d24597759817d5dd3",
@@ -670,7 +670,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_PISTOL_GRIP"
+              "name": "Synthetic 135"
             },
             {
               "id": "58889ea42459775bc215d983",
@@ -684,7 +684,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             }
           ],
           "defaultPreset": "58dffc5d86f77407c744a847",
@@ -772,7 +772,7 @@
         "id": "590c2e1186f77425357b6124",
         "name": "590c2e1186f77425357b6124 Name",
         "shortName": "590c2e1186f77425357b6124 ShortName",
-        "normalizedName": "toolset",
+        "normalizedName": "Synthetic 136",
         "description": "590c2e1186f77425357b6124 Description",
         "updated": "2026-09-22T19:28:09.000Z",
         "width": 2,
@@ -782,14 +782,14 @@
         "types": [
           "barter"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Toolset",
-        "link": "https://tarkov.dev/item/toolset",
-        "iconLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/590c2e1186f77425357b6124-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/b294c5674a66",
+        "link": "https://example.invalid/synthetic/585bc31dfef9",
+        "iconLink": "https://example.invalid/synthetic/33ae3e1779d8",
+        "gridImageLink": "https://example.invalid/synthetic/2c1127b508aa",
+        "baseImageLink": "https://example.invalid/synthetic/6585abfb8a51",
+        "inspectImageLink": "https://example.invalid/synthetic/c3c30816d250",
+        "image512pxLink": "https://example.invalid/synthetic/24c6040bce84",
+        "image8xLink": "https://example.invalid/synthetic/b88e58fb6473",
         "containsItems": [],
         "discardLimit": 2,
         "basePrice": 31000,
@@ -853,7 +853,7 @@
         "id": "5aafbde786f774389d0cbc0f",
         "name": "5aafbde786f774389d0cbc0f Name",
         "shortName": "5aafbde786f774389d0cbc0f ShortName",
-        "normalizedName": "ammunition-case",
+        "normalizedName": "Synthetic 004",
         "description": "5aafbde786f774389d0cbc0f Description",
         "updated": "2026-09-22T18:48:09.000Z",
         "width": 2,
@@ -865,14 +865,14 @@
           "container",
           "markedOnly"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Ammunition_case",
-        "link": "https://tarkov.dev/item/ammunition-case",
-        "iconLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/f04081fb9ca3",
+        "link": "https://example.invalid/synthetic/b47a189ab606",
+        "iconLink": "https://example.invalid/synthetic/1e8fb803ba64",
+        "gridImageLink": "https://example.invalid/synthetic/d7fe9ded4920",
+        "baseImageLink": "https://example.invalid/synthetic/97bd996bc2b6",
+        "inspectImageLink": "https://example.invalid/synthetic/9cdc23601774",
+        "image512pxLink": "https://example.invalid/synthetic/055786a4c446",
+        "image8xLink": "https://example.invalid/synthetic/8ba13e54de32",
         "containsItems": [],
         "discardLimit": 0,
         "basePrice": 162552,
@@ -966,7 +966,7 @@
         "id": "5ae08f0a5acfc408fb1398a1",
         "name": "5ae08f0a5acfc408fb1398a1 Name",
         "shortName": "5ae08f0a5acfc408fb1398a1 ShortName",
-        "normalizedName": "mosin-762x54r-bolt-action-rifle-sniper",
+        "normalizedName": "Synthetic 137",
         "description": "5ae08f0a5acfc408fb1398a1 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -977,14 +977,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Mosin_7.62x54R_bolt-action_rifle_(Sniper)",
-        "link": "https://tarkov.dev/item/mosin-762x54r-bolt-action-rifle-sniper",
-        "iconLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5ae08f0a5acfc408fb1398a1-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/20e3114e045e",
+        "link": "https://example.invalid/synthetic/90b9ac8ad6a3",
+        "iconLink": "https://example.invalid/synthetic/576e12150802",
+        "gridImageLink": "https://example.invalid/synthetic/3ed0a5d1fe5f",
+        "baseImageLink": "https://example.invalid/synthetic/515a2e2f41e9",
+        "inspectImageLink": "https://example.invalid/synthetic/a861171abc06",
+        "image512pxLink": "https://example.invalid/synthetic/b635c60fe539",
+        "image8xLink": "https://example.invalid/synthetic/3afeee158605",
         "containsItems": [
           {
             "item": "5ae0973a5acfc4001562206c",
@@ -1073,7 +1073,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "5ae09d425acfc400185c2d1a",
@@ -1094,7 +1094,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "5ae09ed25acfc4001669f722",
@@ -1111,7 +1111,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "5b3f7e0d5acfc4704b4a1deb",
@@ -1125,7 +1125,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             }
           ],
           "defaultPreset": "5b8683a486f77467f2423114",
@@ -1215,7 +1215,7 @@
         "id": "5b2388675acfc4771e1be0be",
         "name": "5b2388675acfc4771e1be0be Name",
         "shortName": "5b2388675acfc4771e1be0be ShortName",
-        "normalizedName": "burris-fullfield-tac30-1-4x24-30mm-riflescope",
+        "normalizedName": "Synthetic 139",
         "description": "5b2388675acfc4771e1be0be Description",
         "updated": "2026-09-22T19:58:07.000Z",
         "width": 2,
@@ -1225,14 +1225,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Burris_FullField_TAC30_1-4x24_30mm_riflescope",
-        "link": "https://tarkov.dev/item/burris-fullfield-tac30-1-4x24-30mm-riflescope",
-        "iconLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5b2388675acfc4771e1be0be-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/c3fb768bfd74",
+        "link": "https://example.invalid/synthetic/bf5e1a66f1de",
+        "iconLink": "https://example.invalid/synthetic/4fab61ccc209",
+        "gridImageLink": "https://example.invalid/synthetic/554e3fd8b82d",
+        "baseImageLink": "https://example.invalid/synthetic/64e65230e28e",
+        "inspectImageLink": "https://example.invalid/synthetic/e39b02dc117f",
+        "image512pxLink": "https://example.invalid/synthetic/256c81447b20",
+        "image8xLink": "https://example.invalid/synthetic/a05b0916e998",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 31468,
@@ -1372,7 +1372,7 @@
         "id": "5bfd297f0db834001a669119",
         "name": "5bfd297f0db834001a669119 Name",
         "shortName": "5bfd297f0db834001a669119 ShortName",
-        "normalizedName": "mosin-762x54r-bolt-action-rifle-infantry",
+        "normalizedName": "Synthetic 140",
         "description": "5bfd297f0db834001a669119 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -1383,14 +1383,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Mosin_7.62x54R_bolt-action_rifle_(Infantry)",
-        "link": "https://tarkov.dev/item/mosin-762x54r-bolt-action-rifle-infantry",
-        "iconLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5bfd297f0db834001a669119-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/aa7fb0b4817e",
+        "link": "https://example.invalid/synthetic/9316e7e352a9",
+        "iconLink": "https://example.invalid/synthetic/f42710a93274",
+        "gridImageLink": "https://example.invalid/synthetic/0da17343dfc2",
+        "baseImageLink": "https://example.invalid/synthetic/032c84d9f6e6",
+        "inspectImageLink": "https://example.invalid/synthetic/6df48ab1fd31",
+        "image512pxLink": "https://example.invalid/synthetic/3f3885c681b6",
+        "image8xLink": "https://example.invalid/synthetic/6961f524ee32",
         "containsItems": [
           {
             "item": "5ae0973a5acfc4001562206c",
@@ -1479,7 +1479,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "5bfd297f0db834001a66911c",
@@ -1500,7 +1500,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "5bfd297f0db834001a66911d",
@@ -1517,7 +1517,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             }
           ],
           "defaultPreset": "5c0c1e7486f7744dba7a289b",
@@ -1604,7 +1604,7 @@
         "id": "5bfea6e90db834001b7347f3",
         "name": "5bfea6e90db834001b7347f3 Name",
         "shortName": "5bfea6e90db834001b7347f3 ShortName",
-        "normalizedName": "remington-model-700-762x51-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 141",
         "description": "5bfea6e90db834001b7347f3 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -1615,14 +1615,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Remington_Model_700_7.62x51_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/remington-model-700-762x51-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5bfea6e90db834001b7347f3-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/02f156060bf3",
+        "link": "https://example.invalid/synthetic/557bd45e1ef3",
+        "iconLink": "https://example.invalid/synthetic/be1a4a586e03",
+        "gridImageLink": "https://example.invalid/synthetic/939e92d4e4e5",
+        "baseImageLink": "https://example.invalid/synthetic/4eacacf8d5bc",
+        "inspectImageLink": "https://example.invalid/synthetic/e82a0a7fe5fd",
+        "image512pxLink": "https://example.invalid/synthetic/94c6e5634e5d",
+        "image8xLink": "https://example.invalid/synthetic/e029a2e4363b",
         "containsItems": [
           {
             "item": "5bfea7ad0db834001c38f1ee",
@@ -1712,7 +1712,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "5bfea6e90db834001b7347f6",
@@ -1730,7 +1730,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "5bfea6e90db834001b7347f7",
@@ -1747,7 +1747,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "5bfebf0e0db834001808a2b7",
@@ -1764,7 +1764,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             }
           ],
           "defaultPreset": "5c0c1d6586f7743e5335d264",
@@ -1856,7 +1856,7 @@
         "id": "5de652c31b7e3716273428be",
         "name": "5de652c31b7e3716273428be Name",
         "shortName": "5de652c31b7e3716273428be ShortName",
-        "normalizedName": "molot-arms-vpo-215-gornostay-366-tkm-bolt-action-rifle",
+        "normalizedName": "Synthetic 142",
         "description": "5de652c31b7e3716273428be Description",
         "updated": "2026-09-22T18:58:06.000Z",
         "width": 1,
@@ -1867,14 +1867,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Molot_Arms_VPO-215_Gornostay_.366_TKM_bolt-action_rifle",
-        "link": "https://tarkov.dev/item/molot-arms-vpo-215-gornostay-366-tkm-bolt-action-rifle",
-        "iconLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5de652c31b7e3716273428be-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/1ae89adc0754",
+        "link": "https://example.invalid/synthetic/e7fe7126c662",
+        "iconLink": "https://example.invalid/synthetic/1503362b9af5",
+        "gridImageLink": "https://example.invalid/synthetic/f64df18c5f25",
+        "baseImageLink": "https://example.invalid/synthetic/e5bac1881ba2",
+        "inspectImageLink": "https://example.invalid/synthetic/142c79723557",
+        "image512pxLink": "https://example.invalid/synthetic/7bf68a2592c4",
+        "image8xLink": "https://example.invalid/synthetic/b0a3daaf30f8",
         "containsItems": [
           {
             "item": "5de653abf76fdc1ce94a5a2a",
@@ -1957,7 +1957,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "5de652c31b7e3716273428c1",
@@ -1972,7 +1972,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "5de652c31b7e3716273428c2",
@@ -1987,7 +1987,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "5de652c31b7e3716273428c3",
@@ -2001,7 +2001,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             }
           ],
           "defaultPreset": "5e0359bd86f7746b243db876",
@@ -2086,7 +2086,7 @@
         "id": "5df24cf80dee1b22f862e9bc",
         "name": "5df24cf80dee1b22f862e9bc Name",
         "shortName": "5df24cf80dee1b22f862e9bc ShortName",
-        "normalizedName": "orsis-t-5000m-762x51-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 143",
         "description": "5df24cf80dee1b22f862e9bc Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -2097,14 +2097,14 @@
           "gun",
           "wearable"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/ORSIS_T-5000M_7.62x51_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/orsis-t-5000m-762x51-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5df24cf80dee1b22f862e9bc-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/c8350a6b231d",
+        "link": "https://example.invalid/synthetic/8c918339ceb0",
+        "iconLink": "https://example.invalid/synthetic/592a92e49a31",
+        "gridImageLink": "https://example.invalid/synthetic/64d818080bfc",
+        "baseImageLink": "https://example.invalid/synthetic/f418f9a5f15b",
+        "inspectImageLink": "https://example.invalid/synthetic/ca40d8189e0c",
+        "image512pxLink": "https://example.invalid/synthetic/a5dfbd6e6a71",
+        "image8xLink": "https://example.invalid/synthetic/56a60c737864",
         "containsItems": [
           {
             "item": "5df25b6c0b92095fd441e4cf",
@@ -2221,7 +2221,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "5df24cf80dee1b22f862e9c0",
@@ -2235,7 +2235,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "5df24cf80dee1b22f862e9c2",
@@ -2249,7 +2249,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "5df38776b11454561e3923ea",
@@ -2263,7 +2263,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             }
           ],
           "defaultPreset": "5e0354f786f77425b53eb6c5",
@@ -2348,7 +2348,7 @@
         "id": "5fc275cf85fd526b824a571a",
         "name": "5fc275cf85fd526b824a571a Name",
         "shortName": "5fc275cf85fd526b824a571a ShortName",
-        "normalizedName": "338-lapua-magnum-fmj",
+        "normalizedName": "Synthetic 070",
         "description": "5fc275cf85fd526b824a571a Description",
         "updated": "2025-12-03T12:34:06.000Z",
         "width": 1,
@@ -2359,14 +2359,14 @@
           "ammo",
           "noFlea"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/.338_Lapua_Magnum_FMJ",
-        "link": "https://tarkov.dev/item/338-lapua-magnum-fmj",
-        "iconLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/5fc275cf85fd526b824a571a-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/2d66e78fecab",
+        "link": "https://example.invalid/synthetic/cce72debd8a7",
+        "iconLink": "https://example.invalid/synthetic/68759ab1e1e7",
+        "gridImageLink": "https://example.invalid/synthetic/e658768a0828",
+        "baseImageLink": "https://example.invalid/synthetic/1be05845effe",
+        "inspectImageLink": "https://example.invalid/synthetic/78b003f3b361",
+        "image512pxLink": "https://example.invalid/synthetic/8ca158cf802e",
+        "image8xLink": "https://example.invalid/synthetic/5a19c2e390a6",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 1800,
@@ -2493,7 +2493,7 @@
         "id": "61bf7b6302b3924be92fa8c3",
         "name": "61bf7b6302b3924be92fa8c3 Name",
         "shortName": "61bf7b6302b3924be92fa8c3 ShortName",
-        "normalizedName": "metal-spare-parts",
+        "normalizedName": "Synthetic 144",
         "description": "61bf7b6302b3924be92fa8c3 Description",
         "updated": "2026-09-22T19:28:08.000Z",
         "width": 1,
@@ -2503,14 +2503,14 @@
         "types": [
           "barter"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Metal_spare_parts",
-        "link": "https://tarkov.dev/item/metal-spare-parts",
-        "iconLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/61bf7b6302b3924be92fa8c3-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/307d5c7b1b63",
+        "link": "https://example.invalid/synthetic/8a9f903f9a0e",
+        "iconLink": "https://example.invalid/synthetic/a9b80d3cab88",
+        "gridImageLink": "https://example.invalid/synthetic/e414a4637003",
+        "baseImageLink": "https://example.invalid/synthetic/fd14cfcb9597",
+        "inspectImageLink": "https://example.invalid/synthetic/99304ed7696b",
+        "image512pxLink": "https://example.invalid/synthetic/3707e27d5b94",
+        "image8xLink": "https://example.invalid/synthetic/027b9e997d04",
         "containsItems": [],
         "discardLimit": 1,
         "basePrice": 5000,
@@ -2574,7 +2574,7 @@
         "id": "627e14b21713922ded6f2c15",
         "name": "627e14b21713922ded6f2c15 Name",
         "shortName": "627e14b21713922ded6f2c15 ShortName",
-        "normalizedName": "accuracy-international-axmc-338-lm-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 145",
         "description": "627e14b21713922ded6f2c15 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -2584,14 +2584,14 @@
         "types": [
           "gun"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Accuracy_International_AXMC_.338_LM_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/accuracy-international-axmc-338-lm-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/627e14b21713922ded6f2c15-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/17159b73bdc2",
+        "link": "https://example.invalid/synthetic/cdb43eeb4679",
+        "iconLink": "https://example.invalid/synthetic/242b4d3354a5",
+        "gridImageLink": "https://example.invalid/synthetic/506bfccec9e9",
+        "baseImageLink": "https://example.invalid/synthetic/6da8211e5ee3",
+        "inspectImageLink": "https://example.invalid/synthetic/8dacaceec1cb",
+        "image512pxLink": "https://example.invalid/synthetic/bdffd752c6d6",
+        "image8xLink": "https://example.invalid/synthetic/e237451b7ea5",
         "containsItems": [
           {
             "item": "628120fd5631d45211793c9f",
@@ -2719,7 +2719,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "6281330b10e26c1f344e655b",
@@ -2734,7 +2734,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_PISTOL_GRIP"
+              "name": "Synthetic 135"
             },
             {
               "id": "62813313d23f207deb0ab21a",
@@ -2748,7 +2748,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_CHARGE"
+              "name": "Synthetic 146"
             }
           ],
           "defaultPreset": "62973e474bb5ab23071c2a70",
@@ -2834,7 +2834,7 @@
         "id": "62811cd7308cb521f87a8f99",
         "name": "62811cd7308cb521f87a8f99 Name",
         "shortName": "62811cd7308cb521f87a8f99 ShortName",
-        "normalizedName": "ai-axmc-338-lm-bolt-assembly",
+        "normalizedName": "Synthetic 147",
         "description": "62811cd7308cb521f87a8f99 Description",
         "updated": "2026-09-22T19:58:06.000Z",
         "width": 1,
@@ -2844,14 +2844,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_.338_LM_bolt_assembly",
-        "link": "https://tarkov.dev/item/ai-axmc-338-lm-bolt-assembly",
-        "iconLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62811cd7308cb521f87a8f99-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/eb42911cfb44",
+        "link": "https://example.invalid/synthetic/67f39d434c1f",
+        "iconLink": "https://example.invalid/synthetic/30a6f472788c",
+        "gridImageLink": "https://example.invalid/synthetic/f338cb6e75c4",
+        "baseImageLink": "https://example.invalid/synthetic/c8a1f9e4ef37",
+        "inspectImageLink": "https://example.invalid/synthetic/faceee50ee58",
+        "image512pxLink": "https://example.invalid/synthetic/3e7a6215fb4f",
+        "image8xLink": "https://example.invalid/synthetic/8395a80ce49c",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 13000,
@@ -2961,7 +2961,7 @@
         "id": "62811e2510e26c1f344e6554",
         "name": "62811e2510e26c1f344e6554 Name",
         "shortName": "62811e2510e26c1f344e6554 ShortName",
-        "normalizedName": "ai-axmc-pistol-grip",
+        "normalizedName": "Synthetic 148",
         "description": "62811e2510e26c1f344e6554 Description",
         "updated": "2026-09-22T20:28:14.000Z",
         "width": 1,
@@ -2971,14 +2971,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_pistol_grip",
-        "link": "https://tarkov.dev/item/ai-axmc-pistol-grip",
-        "iconLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62811e2510e26c1f344e6554-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/2378a4042015",
+        "link": "https://example.invalid/synthetic/a6e4334b1afa",
+        "iconLink": "https://example.invalid/synthetic/b968e17ad7af",
+        "gridImageLink": "https://example.invalid/synthetic/2073d7f847fa",
+        "baseImageLink": "https://example.invalid/synthetic/c5797e959cac",
+        "inspectImageLink": "https://example.invalid/synthetic/fef55a946c5f",
+        "image512pxLink": "https://example.invalid/synthetic/562f662c62c2",
+        "image8xLink": "https://example.invalid/synthetic/b82e6593ecca",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 3000,
@@ -3017,7 +3017,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "62815b5f308cb521f87a8faf",
@@ -3031,7 +3031,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             }
           ],
           "increaseSizeForced": false,
@@ -3120,7 +3120,7 @@
         "id": "62811f828193841aca4a45c3",
         "name": "62811f828193841aca4a45c3 Name",
         "shortName": "62811f828193841aca4a45c3 ShortName",
-        "normalizedName": "ai-axmc-ax-buttstock",
+        "normalizedName": "Synthetic 150",
         "description": "62811f828193841aca4a45c3 Description",
         "updated": "2026-09-22T20:28:14.000Z",
         "width": 2,
@@ -3130,14 +3130,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_AX_buttstock",
-        "link": "https://tarkov.dev/item/ai-axmc-ax-buttstock",
-        "iconLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62811f828193841aca4a45c3-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/cb9c1b5ebbe6",
+        "link": "https://example.invalid/synthetic/fd0ce109780a",
+        "iconLink": "https://example.invalid/synthetic/34346a144594",
+        "gridImageLink": "https://example.invalid/synthetic/c43e7ee94622",
+        "baseImageLink": "https://example.invalid/synthetic/8ab70e1159c5",
+        "inspectImageLink": "https://example.invalid/synthetic/69c4cdb66b4d",
+        "image512pxLink": "https://example.invalid/synthetic/fd4a8460a35a",
+        "image8xLink": "https://example.invalid/synthetic/7f8a5af125ad",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 3119,
@@ -3250,7 +3250,7 @@
         "id": "62811fbf09427b40ab14e767",
         "name": "62811fbf09427b40ab14e767 Name",
         "shortName": "62811fbf09427b40ab14e767 ShortName",
-        "normalizedName": "ai-axmc-upper-receiver",
+        "normalizedName": "Synthetic 151",
         "description": "62811fbf09427b40ab14e767 Description",
         "updated": "2026-09-22T20:28:02.000Z",
         "width": 2,
@@ -3260,14 +3260,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_upper_receiver",
-        "link": "https://tarkov.dev/item/ai-axmc-upper-receiver",
-        "iconLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62811fbf09427b40ab14e767-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/f68563f8fe2a",
+        "link": "https://example.invalid/synthetic/8972ae4518f3",
+        "iconLink": "https://example.invalid/synthetic/3972b8f2e7e7",
+        "gridImageLink": "https://example.invalid/synthetic/1565cec41d1f",
+        "baseImageLink": "https://example.invalid/synthetic/ca9b610c3540",
+        "inspectImageLink": "https://example.invalid/synthetic/af641d9970a9",
+        "image512pxLink": "https://example.invalid/synthetic/09e3d94a7e2c",
+        "image8xLink": "https://example.invalid/synthetic/21a47c169f69",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 7000,
@@ -3383,7 +3383,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SCOPE"
+              "name": "Synthetic 128"
             },
             {
               "id": "62811fbf09427b40ab14e769",
@@ -3397,7 +3397,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "62811fbf09427b40ab14e76b",
@@ -3426,7 +3426,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SIGHT_REAR"
+              "name": "Synthetic 129"
             }
           ],
           "heatFactor": 0.989,
@@ -3506,7 +3506,7 @@
         "id": "6281204f308cb521f87a8f9b",
         "name": "6281204f308cb521f87a8f9b Name",
         "shortName": "6281204f308cb521f87a8f9b ShortName",
-        "normalizedName": "ai-axmc-338-lm-chassis",
+        "normalizedName": "Synthetic 152",
         "description": "6281204f308cb521f87a8f9b Description",
         "updated": "2026-09-22T20:28:02.000Z",
         "width": 2,
@@ -3516,14 +3516,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_.338_LM_chassis",
-        "link": "https://tarkov.dev/item/ai-axmc-338-lm-chassis",
-        "iconLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/6281204f308cb521f87a8f9b-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/3d449374e2c6",
+        "link": "https://example.invalid/synthetic/cfb23c42eb5c",
+        "iconLink": "https://example.invalid/synthetic/cd1df526d96e",
+        "gridImageLink": "https://example.invalid/synthetic/06497a3530d2",
+        "baseImageLink": "https://example.invalid/synthetic/22cdcfc62b67",
+        "inspectImageLink": "https://example.invalid/synthetic/828f00f7b116",
+        "image512pxLink": "https://example.invalid/synthetic/208ba11b920a",
+        "image8xLink": "https://example.invalid/synthetic/1d5f73d13c67",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 5500,
@@ -3562,7 +3562,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_HANDGUARD"
+              "name": "Synthetic 153"
             },
             {
               "id": "628157d3308cb521f87a8fab",
@@ -3576,7 +3576,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_FOREGRIP"
+              "name": "Synthetic 154"
             },
             {
               "id": "628157d3308cb521f87a8fac",
@@ -3590,7 +3590,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             }
           ],
           "heatFactor": 0.989,
@@ -3674,7 +3674,7 @@
         "id": "628120621d5df4475f46a335",
         "name": "628120621d5df4475f46a335 Name",
         "shortName": "628120621d5df4475f46a335 ShortName",
-        "normalizedName": "ai-axmc-thread-protector",
+        "normalizedName": "Synthetic 155",
         "description": "628120621d5df4475f46a335 Description",
         "updated": "2026-09-22T19:48:06.000Z",
         "width": 1,
@@ -3684,14 +3684,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_thread_protector",
-        "link": "https://tarkov.dev/item/ai-axmc-thread-protector",
-        "iconLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628120621d5df4475f46a335-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/f0a75058e183",
+        "link": "https://example.invalid/synthetic/2cd9ce9c7553",
+        "iconLink": "https://example.invalid/synthetic/bc3a89cd3053",
+        "gridImageLink": "https://example.invalid/synthetic/3149f9f8ce05",
+        "baseImageLink": "https://example.invalid/synthetic/a2cdaa7e55c1",
+        "inspectImageLink": "https://example.invalid/synthetic/c100611ef3b6",
+        "image512pxLink": "https://example.invalid/synthetic/2ca9f4ae1d15",
+        "image8xLink": "https://example.invalid/synthetic/df5c65974f37",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 800,
@@ -3796,7 +3796,7 @@
         "id": "62812081d23f207deb0ab216",
         "name": "62812081d23f207deb0ab216 Name",
         "shortName": "62812081d23f207deb0ab216 ShortName",
-        "normalizedName": "ai-338-lm-tactical-muzzle-brake",
+        "normalizedName": "Synthetic 156",
         "description": "62812081d23f207deb0ab216 Description",
         "updated": "2026-09-22T19:48:06.000Z",
         "width": 1,
@@ -3806,14 +3806,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_.338_LM_Tactical_Muzzle_Brake",
-        "link": "https://tarkov.dev/item/ai-338-lm-tactical-muzzle-brake",
-        "iconLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62812081d23f207deb0ab216-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/93e8c9b86ed9",
+        "link": "https://example.invalid/synthetic/492b933c7aa6",
+        "iconLink": "https://example.invalid/synthetic/cd1492dfc1ba",
+        "gridImageLink": "https://example.invalid/synthetic/33163edae600",
+        "baseImageLink": "https://example.invalid/synthetic/1b0b513c434f",
+        "inspectImageLink": "https://example.invalid/synthetic/d7efcd0b9110",
+        "image512pxLink": "https://example.invalid/synthetic/6f07fdcc204d",
+        "image8xLink": "https://example.invalid/synthetic/cd2ebaf54ac1",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 12500,
@@ -3857,7 +3857,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MUZZLE"
+              "name": "Synthetic 131"
             }
           ],
           "heatFactor": 0.987
@@ -3936,7 +3936,7 @@
         "id": "6281209662cba23f6c4d7a19",
         "name": "6281209662cba23f6c4d7a19 Name",
         "shortName": "6281209662cba23f6c4d7a19 ShortName",
-        "normalizedName": "ai-axmc-ax-keyslot-16-inch-handguard",
+        "normalizedName": "Synthetic 157",
         "description": "6281209662cba23f6c4d7a19 Description",
         "updated": "2026-09-22T20:28:06.000Z",
         "width": 3,
@@ -3946,14 +3946,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_AX_KeySlot_16_inch_handguard",
-        "link": "https://tarkov.dev/item/ai-axmc-ax-keyslot-16-inch-handguard",
-        "iconLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/6281209662cba23f6c4d7a19-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/e81dff0c5d22",
+        "link": "https://example.invalid/synthetic/0f56d2291421",
+        "iconLink": "https://example.invalid/synthetic/da3169b43d99",
+        "gridImageLink": "https://example.invalid/synthetic/c43909c61d7c",
+        "baseImageLink": "https://example.invalid/synthetic/d242b0c966b5",
+        "inspectImageLink": "https://example.invalid/synthetic/01aee86c71b2",
+        "image512pxLink": "https://example.invalid/synthetic/738644479afb",
+        "image8xLink": "https://example.invalid/synthetic/45407eb92289",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 16000,
@@ -3992,7 +3992,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             },
             {
               "id": "6281209662cba23f6c4d7a1b",
@@ -4007,7 +4007,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             },
             {
               "id": "6281209662cba23f6c4d7a1c",
@@ -4022,7 +4022,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             },
             {
               "id": "6281209662cba23f6c4d7a1d",
@@ -4038,7 +4038,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             }
           ],
           "heatFactor": 0.92,
@@ -4122,7 +4122,7 @@
         "id": "628120c21d5df4475f46a337",
         "name": "628120c21d5df4475f46a337 Name",
         "shortName": "628120c21d5df4475f46a337 ShortName",
-        "normalizedName": "ai-axmc-at-x-top-rail",
+        "normalizedName": "Synthetic 158",
         "description": "628120c21d5df4475f46a337 Description",
         "updated": "2026-09-22T20:18:07.000Z",
         "width": 3,
@@ -4132,14 +4132,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_AT_X_Top_Rail",
-        "link": "https://tarkov.dev/item/ai-axmc-at-x-top-rail",
-        "iconLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628120c21d5df4475f46a337-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/fc64e8750ecf",
+        "link": "https://example.invalid/synthetic/831bfcd1185a",
+        "iconLink": "https://example.invalid/synthetic/183dbac2e648",
+        "gridImageLink": "https://example.invalid/synthetic/f85a855d81c5",
+        "baseImageLink": "https://example.invalid/synthetic/1808bdc21186",
+        "inspectImageLink": "https://example.invalid/synthetic/55f67f097e11",
+        "image512pxLink": "https://example.invalid/synthetic/5743103641f9",
+        "image8xLink": "https://example.invalid/synthetic/5432d9b3a9b5",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 1531,
@@ -4187,7 +4187,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_SIGHT_FRONT"
+              "name": "Synthetic 159"
             },
             {
               "id": "62820f043e69a0418a7cb5f8",
@@ -4209,7 +4209,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_TACTICAL"
+              "name": "Synthetic 130"
             }
           ]
         },
@@ -4294,7 +4294,7 @@
         "id": "628120d309427b40ab14e76d",
         "name": "628120d309427b40ab14e76d Name",
         "shortName": "628120d309427b40ab14e76d ShortName",
-        "normalizedName": "ai-axmc-adapter-kit-short-length-rail",
+        "normalizedName": "Synthetic 160",
         "description": "628120d309427b40ab14e76d Description",
         "updated": "2026-09-22T20:18:07.000Z",
         "width": 1,
@@ -4304,14 +4304,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_Adapter_Kit_short_length_rail",
-        "link": "https://tarkov.dev/item/ai-axmc-adapter-kit-short-length-rail",
-        "iconLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628120d309427b40ab14e76d-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/4f94d1d24db1",
+        "link": "https://example.invalid/synthetic/242e49e1b903",
+        "iconLink": "https://example.invalid/synthetic/fdb167dff893",
+        "gridImageLink": "https://example.invalid/synthetic/2ba0918f750a",
+        "baseImageLink": "https://example.invalid/synthetic/19a1a0b6d3f9",
+        "inspectImageLink": "https://example.invalid/synthetic/c3090894f58a",
+        "image512pxLink": "https://example.invalid/synthetic/caa2b35a98e6",
+        "image8xLink": "https://example.invalid/synthetic/013f9657828a",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 1750,
@@ -4375,7 +4375,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_TACTICAL"
+              "name": "Synthetic 130"
             }
           ]
         },
@@ -4460,7 +4460,7 @@
         "id": "628120dd308cb521f87a8fa1",
         "name": "628120dd308cb521f87a8fa1 Name",
         "shortName": "628120dd308cb521f87a8fa1 ShortName",
-        "normalizedName": "ai-axmc-adapter-kit-medium-length-rail",
+        "normalizedName": "Synthetic 161",
         "description": "628120dd308cb521f87a8fa1 Description",
         "updated": "2026-09-22T20:18:07.000Z",
         "width": 1,
@@ -4470,14 +4470,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_Adapter_Kit_medium_length_rail",
-        "link": "https://tarkov.dev/item/ai-axmc-adapter-kit-medium-length-rail",
-        "iconLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628120dd308cb521f87a8fa1-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/d1803b123379",
+        "link": "https://example.invalid/synthetic/67ca9a56fc4d",
+        "iconLink": "https://example.invalid/synthetic/cf283f84c9e8",
+        "gridImageLink": "https://example.invalid/synthetic/dcd2ac743c4e",
+        "baseImageLink": "https://example.invalid/synthetic/1038a0105aa4",
+        "inspectImageLink": "https://example.invalid/synthetic/962fe9708d96",
+        "image512pxLink": "https://example.invalid/synthetic/f43e52dad083",
+        "image8xLink": "https://example.invalid/synthetic/95bb3f63872c",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 1900,
@@ -4539,7 +4539,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_TACTICAL"
+              "name": "Synthetic 130"
             }
           ]
         },
@@ -4624,7 +4624,7 @@
         "id": "628120fd5631d45211793c9f",
         "name": "628120fd5631d45211793c9f Name",
         "shortName": "628120fd5631d45211793c9f ShortName",
-        "normalizedName": "ai-axmc-338-lm-10-round-magazine",
+        "normalizedName": "Synthetic 162",
         "description": "628120fd5631d45211793c9f Description",
         "updated": "2026-09-22T20:08:06.000Z",
         "width": 1,
@@ -4634,14 +4634,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_.338_LM_10-round_magazine",
-        "link": "https://tarkov.dev/item/ai-axmc-338-lm-10-round-magazine",
-        "iconLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628120fd5631d45211793c9f-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/07b91727adea",
+        "link": "https://example.invalid/synthetic/85117fe75ec2",
+        "iconLink": "https://example.invalid/synthetic/b6cf3f498be5",
+        "gridImageLink": "https://example.invalid/synthetic/eb78ae8a79b1",
+        "baseImageLink": "https://example.invalid/synthetic/e76aaa4eb9ef",
+        "inspectImageLink": "https://example.invalid/synthetic/6a3efd4df2b5",
+        "image512pxLink": "https://example.invalid/synthetic/9ec8fe537bcc",
+        "image8xLink": "https://example.invalid/synthetic/d509ce646994",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 9700,
@@ -4763,7 +4763,7 @@
         "id": "6281212a09427b40ab14e770",
         "name": "6281212a09427b40ab14e770 Name",
         "shortName": "6281212a09427b40ab14e770 ShortName",
-        "normalizedName": "ai-axmc-padded-handguard-grip",
+        "normalizedName": "Synthetic 163",
         "description": "6281212a09427b40ab14e770 Description",
         "updated": "2026-09-22T19:48:06.000Z",
         "width": 1,
@@ -4773,14 +4773,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_padded_handguard_grip",
-        "link": "https://tarkov.dev/item/ai-axmc-padded-handguard-grip",
-        "iconLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/6281212a09427b40ab14e770-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/12dbf3ac7329",
+        "link": "https://example.invalid/synthetic/1ce9547c182f",
+        "iconLink": "https://example.invalid/synthetic/b9ef0ec5617e",
+        "gridImageLink": "https://example.invalid/synthetic/e6c5154357b8",
+        "baseImageLink": "https://example.invalid/synthetic/ca38d5576e44",
+        "inspectImageLink": "https://example.invalid/synthetic/da27eaaf57d6",
+        "image512pxLink": "https://example.invalid/synthetic/77a188244bdd",
+        "image8xLink": "https://example.invalid/synthetic/1df8630eee2f",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 2600,
@@ -4882,7 +4882,7 @@
         "id": "628121434fa03b6b6c35dc6a",
         "name": "628121434fa03b6b6c35dc6a Name",
         "shortName": "628121434fa03b6b6c35dc6a ShortName",
-        "normalizedName": "ai-axmc-338-lm-28-inch-barrel",
+        "normalizedName": "Synthetic 164",
         "description": "628121434fa03b6b6c35dc6a Description",
         "updated": "2026-09-22T20:28:17.000Z",
         "width": 4,
@@ -4892,14 +4892,14 @@
         "types": [
           "mods"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/AI_AXMC_.338_LM_28_inch_barrel",
-        "link": "https://tarkov.dev/item/ai-axmc-338-lm-28-inch-barrel",
-        "iconLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/628121434fa03b6b6c35dc6a-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/21344ad5edfa",
+        "link": "https://example.invalid/synthetic/041ba63773fa",
+        "iconLink": "https://example.invalid/synthetic/88d1c92cefe0",
+        "gridImageLink": "https://example.invalid/synthetic/b6938ed942e3",
+        "baseImageLink": "https://example.invalid/synthetic/a03cbae5b928",
+        "inspectImageLink": "https://example.invalid/synthetic/94e361686ad5",
+        "image512pxLink": "https://example.invalid/synthetic/b88999d9d733",
+        "image8xLink": "https://example.invalid/synthetic/a8dd42f538d1",
         "containsItems": [],
         "discardLimit": -1,
         "basePrice": 58000,
@@ -4942,7 +4942,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MUZZLE"
+              "name": "Synthetic 131"
             }
           ],
           "centerOfImpact": 0.011,
@@ -5044,7 +5044,7 @@
         "id": "62973e474bb5ab23071c2a70",
         "name": "62973e474bb5ab23071c2a70 Name",
         "shortName": "62973e474bb5ab23071c2a70 ShortName",
-        "normalizedName": "accuracy-international-axmc-338-lm-bolt-action-sniper-rifle-default",
+        "normalizedName": "Synthetic 165",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 6,
         "height": 2,
@@ -5053,14 +5053,14 @@
         "types": [
           "preset"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Accuracy_International_AXMC_.338_LM_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/accuracy-international-axmc-338-lm-bolt-action-sniper-rifle-default",
-        "iconLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/62973e474bb5ab23071c2a70-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/17159b73bdc2",
+        "link": "https://example.invalid/synthetic/0e52c43c4478",
+        "iconLink": "https://example.invalid/synthetic/6bebcf4c8af7",
+        "gridImageLink": "https://example.invalid/synthetic/71957c19ada5",
+        "baseImageLink": "https://example.invalid/synthetic/69d0b871fde9",
+        "inspectImageLink": "https://example.invalid/synthetic/10c68bc22d8a",
+        "image512pxLink": "https://example.invalid/synthetic/b36045583108",
+        "image8xLink": "https://example.invalid/synthetic/5ac1130246a3",
         "containsItems": [
           {
             "item": "627e14b21713922ded6f2c15",
@@ -5240,7 +5240,7 @@
         "id": "673cab3e03c6a20581028bc1",
         "name": "673cab3e03c6a20581028bc1 Name",
         "shortName": "673cab3e03c6a20581028bc1 ShortName",
-        "normalizedName": "sako-trg-m10-338-lm-bolt-action-sniper-rifle",
+        "normalizedName": "Synthetic 166",
         "description": "673cab3e03c6a20581028bc1 Description",
         "updated": "2025-12-03T12:33:38.000Z",
         "width": 1,
@@ -5251,14 +5251,14 @@
           "gun",
           "noFlea"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Sako_TRG_M10_.338_LM_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/sako-trg-m10-338-lm-bolt-action-sniper-rifle",
-        "iconLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/673cab3e03c6a20581028bc1-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/12a53231072f",
+        "link": "https://example.invalid/synthetic/2015c2bf077d",
+        "iconLink": "https://example.invalid/synthetic/37132695a959",
+        "gridImageLink": "https://example.invalid/synthetic/8a563c648a79",
+        "baseImageLink": "https://example.invalid/synthetic/3a8b1d87c555",
+        "inspectImageLink": "https://example.invalid/synthetic/9081e36ddef7",
+        "image512pxLink": "https://example.invalid/synthetic/54c8b90dde49",
+        "image8xLink": "https://example.invalid/synthetic/f01bfdc0bd5e",
         "containsItems": [
           {
             "item": "673cbdfad0453ba50c0f76d6",
@@ -5365,7 +5365,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "673cab3e03c6a20581028bc5",
@@ -5379,7 +5379,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_CHARGE"
+              "name": "Synthetic 146"
             },
             {
               "id": "673cab8d4ff4aa8f86076f46",
@@ -5393,7 +5393,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "673cab8d4ff4aa8f86076f47",
@@ -5407,7 +5407,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_RECIEVER"
+              "name": "Synthetic 149"
             }
           ],
           "defaultPreset": "67618651ac5e57c15709a417",
@@ -5494,7 +5494,7 @@
         "id": "67c6de3ce39861860909e8e5",
         "name": "67c6de3ce39861860909e8e5 Name",
         "shortName": "67c6de3ce39861860909e8e5 ShortName",
-        "normalizedName": "marlin-mxlr-308-me-lever-action-rifle",
+        "normalizedName": "Synthetic 167",
         "description": "67c6de3ce39861860909e8e5 Description",
         "updated": "2026-09-22T18:58:07.000Z",
         "width": 1,
@@ -5504,14 +5504,14 @@
         "types": [
           "gun"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Marlin_MXLR_.308_ME_lever-action_rifle",
-        "link": "https://tarkov.dev/item/marlin-mxlr-308-me-lever-action-rifle",
-        "iconLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/67c6de3ce39861860909e8e5-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/23964c4c620b",
+        "link": "https://example.invalid/synthetic/02dc3c6cc9be",
+        "iconLink": "https://example.invalid/synthetic/e3a6d0beedbf",
+        "gridImageLink": "https://example.invalid/synthetic/53546e7d6342",
+        "baseImageLink": "https://example.invalid/synthetic/bee41378208b",
+        "inspectImageLink": "https://example.invalid/synthetic/989af9f2f67d",
+        "image512pxLink": "https://example.invalid/synthetic/9b75151a2e1f",
+        "image8xLink": "https://example.invalid/synthetic/61d7586825fb",
         "containsItems": [
           {
             "item": "67c5424826265106dd0697a4",
@@ -5617,7 +5617,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MAGAZINE"
+              "name": "Synthetic 127"
             },
             {
               "id": "67c6de3ce39861860909e8e8",
@@ -5636,7 +5636,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_STOCK"
+              "name": "Synthetic 132"
             },
             {
               "id": "67c6de3ce39861860909e8e9",
@@ -5650,7 +5650,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_BARREL"
+              "name": "Synthetic 134"
             },
             {
               "id": "67c6de3ce39861860909e8ea",
@@ -5665,7 +5665,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_MOUNT"
+              "name": "Synthetic 138"
             },
             {
               "id": "67c6e2a6dfae10466b011826",
@@ -5682,7 +5682,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_TRIGGER"
+              "name": "Synthetic 168"
             },
             {
               "id": "67c6e37c4734b551ef09e4c6",
@@ -5696,7 +5696,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_HAMMER"
+              "name": "Synthetic 169"
             },
             {
               "id": "67caf11f7aefe5249203f52a",
@@ -5711,7 +5711,7 @@
                 "excludedCategories": [],
                 "excludedItems": []
               },
-              "name": "MOD_CHARGE"
+              "name": "Synthetic 146"
             }
           ],
           "defaultPreset": "68d67d0affacb2bc8b07e468",
@@ -5796,7 +5796,7 @@
         "id": "70726573657400000000007d",
         "name": "70726573657400000000007d Name",
         "shortName": "70726573657400000000007d ShortName",
-        "normalizedName": "sako-trg-m10-338-lm-bolt-action-sniper-rifle-mark-5hd-5-25",
+        "normalizedName": "Synthetic 170",
         "updated": "2026-08-04T09:21:50.000Z",
         "width": 8,
         "height": 2,
@@ -5806,14 +5806,14 @@
           "noFlea",
           "preset"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Sako_TRG_M10_.338_LM_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/sako-trg-m10-338-lm-bolt-action-sniper-rifle-mark-5hd-5-25",
-        "iconLink": "https://assets.tarkov.dev/70726573657400000000007d-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/70726573657400000000007d-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/70726573657400000000007d-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/70726573657400000000007d-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/70726573657400000000007d-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/70726573657400000000007d-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/12a53231072f",
+        "link": "https://example.invalid/synthetic/86205f09ee7b",
+        "iconLink": "https://example.invalid/synthetic/bc3122a6c252",
+        "gridImageLink": "https://example.invalid/synthetic/30588e5872a3",
+        "baseImageLink": "https://example.invalid/synthetic/390e5909907a",
+        "inspectImageLink": "https://example.invalid/synthetic/b38b7dbc8368",
+        "image512pxLink": "https://example.invalid/synthetic/95295ad10a6e",
+        "image8xLink": "https://example.invalid/synthetic/a415ea1c7304",
         "containsItems": [
           {
             "item": "673cab3e03c6a20581028bc1",
@@ -5980,7 +5980,7 @@
         "id": "70726573657400000000007e",
         "name": "70726573657400000000007e Name",
         "shortName": "70726573657400000000007e ShortName",
-        "normalizedName": "accuracy-international-axmc-338-lm-bolt-action-sniper-rifle-pm-ii-5-25",
+        "normalizedName": "Synthetic 171",
         "updated": "2026-08-04T09:21:50.000Z",
         "width": 7,
         "height": 2,
@@ -5989,14 +5989,14 @@
         "types": [
           "preset"
         ],
-        "wikiLink": "https://escapefromtarkov.fandom.com/wiki/Accuracy_International_AXMC_.338_LM_bolt-action_sniper_rifle",
-        "link": "https://tarkov.dev/item/accuracy-international-axmc-338-lm-bolt-action-sniper-rifle-pm-ii-5-25",
-        "iconLink": "https://assets.tarkov.dev/70726573657400000000007e-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/70726573657400000000007e-grid-image.webp",
-        "baseImageLink": "https://assets.tarkov.dev/70726573657400000000007e-base-image.webp",
-        "inspectImageLink": "https://assets.tarkov.dev/70726573657400000000007e-image.webp",
-        "image512pxLink": "https://assets.tarkov.dev/70726573657400000000007e-512.webp",
-        "image8xLink": "https://assets.tarkov.dev/70726573657400000000007e-8x.webp",
+        "wikiLink": "https://example.invalid/synthetic/17159b73bdc2",
+        "link": "https://example.invalid/synthetic/6cec645b0f76",
+        "iconLink": "https://example.invalid/synthetic/c054130ebc29",
+        "gridImageLink": "https://example.invalid/synthetic/0cd0e998e772",
+        "baseImageLink": "https://example.invalid/synthetic/4fef633d3dfc",
+        "inspectImageLink": "https://example.invalid/synthetic/101b4d0492f8",
+        "image512pxLink": "https://example.invalid/synthetic/3759b066a9b4",
+        "image8xLink": "https://example.invalid/synthetic/aef3b8bfa8e0",
         "containsItems": [
           {
             "item": "627e14b21713922ded6f2c15",

@@ -1,14 +1,14 @@
 {
-  "purpose": "Redesign Phase 0 acquisition-source spike; reduced projections from one current regular-mode capture, with no inferred relationships",
-  "captureDateLocal": "2026-09-21",
+  "purpose": "Synthetic deterministic fixtures for parser, mapping, and persistence regression tests.",
+  "captureDateLocal": "2026-01-01",
   "timezone": "Europe/Istanbul",
   "fixtures": [
     {
       "file": "trader-sale-no-quest.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/items",
-      "capturedAtUtc": "2026-09-21T10:51:13.020Z",
-      "sourceSha256": "4d709867329e9bf7dc6cbfbf44245c7cdc8b7c103b515531316a1e172ba237f1",
-      "fixtureSha256": "aafccc80673e48528c1cacd079de6fe3b39b19eecce2330c7ffcdb9cc97f74ca",
+      "sourceUrl": "https://example.invalid/synthetic/39e708cf58fc",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "601c668bb3c8f08ae09ed80ff9016876f28b9bee857d2db74b5e228f050212a1",
+      "fixtureSha256": "601c668bb3c8f08ae09ed80ff9016876f28b9bee857d2db74b5e228f050212a1",
       "relevantUpstreamIds": {
         "items": [
           "67d3ed3271c17ff82e0a5b0b"
@@ -23,10 +23,10 @@
     },
     {
       "file": "trader-sale-quest-gated.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/items",
-      "capturedAtUtc": "2026-09-21T10:51:13.020Z",
-      "sourceSha256": "4d709867329e9bf7dc6cbfbf44245c7cdc8b7c103b515531316a1e172ba237f1",
-      "fixtureSha256": "eb9415636562898ad7242b56e4cd426f7013256ec3497783ad517956a1a80e16",
+      "sourceUrl": "https://example.invalid/synthetic/6bc644fcde25",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "bdc0205aca253ab10fd8042733e358af970b51887fd7df8e4f9e98c2f173da9d",
+      "fixtureSha256": "bdc0205aca253ab10fd8042733e358af970b51887fd7df8e4f9e98c2f173da9d",
       "relevantUpstreamIds": {
         "items": [
           "5aafbde786f774389d0cbc0f"
@@ -44,10 +44,10 @@
     },
     {
       "file": "multi-acquisition-item.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/items",
-      "capturedAtUtc": "2026-09-21T10:51:13.020Z",
-      "sourceSha256": "4d709867329e9bf7dc6cbfbf44245c7cdc8b7c103b515531316a1e172ba237f1",
-      "fixtureSha256": "f6b5ec4ae2d70fbcbf2440ccc14554fdc7d1eaa6259de5d7c7b2b943628e8198",
+      "sourceUrl": "https://example.invalid/synthetic/b3e831d9b23a",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "5d11c5fd2d8c6bdb25addc8ee9e2c0160f830645299f4d1316228e5c00c2bc5c",
+      "fixtureSha256": "5d11c5fd2d8c6bdb25addc8ee9e2c0160f830645299f4d1316228e5c00c2bc5c",
       "relevantUpstreamIds": {
         "items": [
           "5fc275cf85fd526b824a571a"
@@ -59,9 +59,9 @@
     },
     {
       "file": "barter-no-quest.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/barters",
-      "capturedAtUtc": "2026-09-21T10:51:15.407Z",
-      "sourceSha256": "927ed40f3b3bdaed70d6dd626e824c7e791594a6b44dd4d1e1c3ca9d0b6080a6",
+      "sourceUrl": "https://example.invalid/synthetic/0fb815c00126",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "dce716a0427c5cf18fd91a00621f105e5cd6dae0c9e29572c5126f7875cfc0b3",
       "fixtureSha256": "dce716a0427c5cf18fd91a00621f105e5cd6dae0c9e29572c5126f7875cfc0b3",
       "relevantUpstreamIds": {
         "barters": [
@@ -78,9 +78,9 @@
     },
     {
       "file": "barter-quest-gated.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/barters",
-      "capturedAtUtc": "2026-09-21T10:51:15.407Z",
-      "sourceSha256": "927ed40f3b3bdaed70d6dd626e824c7e791594a6b44dd4d1e1c3ca9d0b6080a6",
+      "sourceUrl": "https://example.invalid/synthetic/8b53fc3e83e3",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3f23946b044931ba2077728f6dc1b60eabf1e949ab8e607f2067f85eb4093487",
       "fixtureSha256": "3f23946b044931ba2077728f6dc1b60eabf1e949ab8e607f2067f85eb4093487",
       "relevantUpstreamIds": {
         "barters": [
@@ -101,9 +101,9 @@
     },
     {
       "file": "craft-no-quest.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/crafts",
-      "capturedAtUtc": "2026-09-21T10:51:15.850Z",
-      "sourceSha256": "3085cacadfce88f837052ef4abe473427b0e246eafe05986cca3b9d9b93fc528",
+      "sourceUrl": "https://example.invalid/synthetic/3f8c10d7401e",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "54e5e1d7d64a82357242429e4d00da3ea7a73880f10817c5117d32861f0b3abf",
       "fixtureSha256": "54e5e1d7d64a82357242429e4d00da3ea7a73880f10817c5117d32861f0b3abf",
       "relevantUpstreamIds": {
         "crafts": [
@@ -122,9 +122,9 @@
     },
     {
       "file": "craft-quest-gated.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/crafts",
-      "capturedAtUtc": "2026-09-21T10:51:15.850Z",
-      "sourceSha256": "3085cacadfce88f837052ef4abe473427b0e246eafe05986cca3b9d9b93fc528",
+      "sourceUrl": "https://example.invalid/synthetic/061d062bd74c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "b04c49fdd4ec20ea67c0bc3a95c704568d50ca13c210d6d029fc07c1b8cb61cc",
       "fixtureSha256": "b04c49fdd4ec20ea67c0bc3a95c704568d50ca13c210d6d029fc07c1b8cb61cc",
       "relevantUpstreamIds": {
         "crafts": [
@@ -146,10 +146,10 @@
     },
     {
       "file": "quest-reward.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks",
-      "capturedAtUtc": "2026-09-21T10:51:08.606Z",
-      "sourceSha256": "83f3b27deb0c9b53dc89e5e1e4981ad77d0dd2484bc42b356f43e517842f8f6b",
-      "fixtureSha256": "b9b0e8a3b08d2bb5f59f43c94cc03f40ee5a23d046ad5331609ea465edf5c2df",
+      "sourceUrl": "https://example.invalid/synthetic/8396fa230eab",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "5dc1af777edbbf91439f489cf4253e332ffc47525f0b69030a37c7ac00928eab",
+      "fixtureSha256": "5dc1af777edbbf91439f489cf4253e332ffc47525f0b69030a37c7ac00928eab",
       "relevantUpstreamIds": {
         "tasks": [
           "63ab180c87413d64ae0ac20a"
@@ -163,10 +163,10 @@
     },
     {
       "file": "quest-provided-item.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks",
-      "capturedAtUtc": "2026-09-21T10:51:08.606Z",
-      "sourceSha256": "83f3b27deb0c9b53dc89e5e1e4981ad77d0dd2484bc42b356f43e517842f8f6b",
-      "fixtureSha256": "56e948133149179c114841446fb89f3792d82ff1fd105e951e8c7d4d311c24a8",
+      "sourceUrl": "https://example.invalid/synthetic/ba9b591d19df",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "95f05032c6b78f345a2b5bb2fa13638653a5bffb490bf11c93913318acc8d645",
+      "fixtureSha256": "95f05032c6b78f345a2b5bb2fa13638653a5bffb490bf11c93913318acc8d645",
       "relevantUpstreamIds": {
         "tasks": [
           "625d7005a4eb80027c4f2e09",
@@ -182,10 +182,10 @@
     },
     {
       "file": "craft-unlock-task.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks",
-      "capturedAtUtc": "2026-09-21T10:51:08.606Z",
-      "sourceSha256": "83f3b27deb0c9b53dc89e5e1e4981ad77d0dd2484bc42b356f43e517842f8f6b",
-      "fixtureSha256": "b1a3f3bbf4f488fb7c7c074299c5232044e38b4e087958fea98881ad4c1d4df3",
+      "sourceUrl": "https://example.invalid/synthetic/332f91d14fc9",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "362a136365194d8a83bc084150d438589db55ae03f7c89a7864ec4863348f8f7",
+      "fixtureSha256": "362a136365194d8a83bc084150d438589db55ae03f7c89a7864ec4863348f8f7",
       "relevantUpstreamIds": {
         "tasks": [
           "63a9b229813bba58a50c9ee5"
@@ -200,10 +200,10 @@
     },
     {
       "file": "trader-unlock-tasks.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks",
-      "capturedAtUtc": "2026-09-21T10:51:08.606Z",
-      "sourceSha256": "83f3b27deb0c9b53dc89e5e1e4981ad77d0dd2484bc42b356f43e517842f8f6b",
-      "fixtureSha256": "907bcd225da65ad1b629b82d410894b96b59de73b1436427848d4591df19e8d1",
+      "sourceUrl": "https://example.invalid/synthetic/6fab13b1d5f5",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3ab34d00c481a0d42d658da4a68bd2382bdf8e0a6db5fcdcaa12b326be160e49",
+      "fixtureSha256": "3ab34d00c481a0d42d658da4a68bd2382bdf8e0a6db5fcdcaa12b326be160e49",
       "relevantUpstreamIds": {
         "tasks": [
           "5ac345dc86f774288030817f",
@@ -213,9 +213,9 @@
     },
     {
       "file": "task-objectives.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks",
-      "capturedAtUtc": "2026-09-21T10:51:08.606Z",
-      "sourceSha256": "83f3b27deb0c9b53dc89e5e1e4981ad77d0dd2484bc42b356f43e517842f8f6b",
+      "sourceUrl": "https://example.invalid/synthetic/bc0b07532c1c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "425199134dcaab1cbe2dc8a3ddcd57e5c9c1a267b6572a01d712f96bbb781509",
       "fixtureSha256": "425199134dcaab1cbe2dc8a3ddcd57e5c9c1a267b6572a01d712f96bbb781509",
       "relevantUpstreamIds": {
         "tasks": [
@@ -246,10 +246,10 @@
     },
     {
       "file": "items-en.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/items_en",
-      "capturedAtUtc": "2026-09-21T10:51:13.759Z",
-      "sourceSha256": "374d97748f66d4e9f505013a2897925daf0c3ac03131d744bbf208af92fafd9a",
-      "fixtureSha256": "507639f137f3eac70090dcbb29168b225c073e0b57bb6a8b272627f782be680f",
+      "sourceUrl": "https://example.invalid/synthetic/d53f4a34748b",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "885f9c5c42c2f175c6c72310b23d10c2696f12b0fac777af5d6e5e24a7d16fc7",
+      "fixtureSha256": "885f9c5c42c2f175c6c72310b23d10c2696f12b0fac777af5d6e5e24a7d16fc7",
       "relevantUpstreamIds": {
         "items": [
           "67d3ed3271c17ff82e0a5b0b",
@@ -272,10 +272,10 @@
     },
     {
       "file": "tasks-en.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/tasks_en",
-      "capturedAtUtc": "2026-09-21T10:51:09.048Z",
-      "sourceSha256": "87f08a3c3e258e35f0e1b6c93921e2aa571fea3df751fe48833ae053babbf961",
-      "fixtureSha256": "1fcb5dcc1d7d1825fa5776f673948b9e98b075514c076dedce56dc5933d4e853",
+      "sourceUrl": "https://example.invalid/synthetic/1f734810b56c",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "4e1119323a071f598371983ac1d64b0ef1547eb4cc388876629ad9558c400b4e",
+      "fixtureSha256": "4e1119323a071f598371983ac1d64b0ef1547eb4cc388876629ad9558c400b4e",
       "relevantUpstreamIds": {
         "tasks": [
           "5ac345dc86f774288030817f",
@@ -297,10 +297,10 @@
     },
     {
       "file": "traders.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/traders",
-      "capturedAtUtc": "2026-09-21T10:51:14.429Z",
-      "sourceSha256": "d35cc5092eea13708b41c92db2a011d499dda5be29e0876855554128f9901d61",
-      "fixtureSha256": "49b5683e46243dc8e9fd84bc476a7ac8d7e61330e5376fa1304f4a4bd426784a",
+      "sourceUrl": "https://example.invalid/synthetic/4b0ca3c13426",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "495b862be0f9ad157fce68286a45c5b51e2c69bb827ca89c054e5d897923bb79",
+      "fixtureSha256": "495b862be0f9ad157fce68286a45c5b51e2c69bb827ca89c054e5d897923bb79",
       "relevantUpstreamIds": {
         "traders": [
           "54cb57776803fa99248b456e",
@@ -313,10 +313,10 @@
     },
     {
       "file": "traders-en.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/traders_en",
-      "capturedAtUtc": "2026-09-21T10:51:14.929Z",
-      "sourceSha256": "1d837a5d33dbde4b8860ba49488b3f885af8adbb13c5c52bcecd26637a6568c7",
-      "fixtureSha256": "5f186173dd081318876a3778e7d84737966cc1a0f1163fb955be9cd842b1fad0",
+      "sourceUrl": "https://example.invalid/synthetic/c4f31aa83eed",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "f927391bcc12e14bf17f5c6a489b73951520ce90f6f4bb3c3f1117e7480f0857",
+      "fixtureSha256": "f927391bcc12e14bf17f5c6a489b73951520ce90f6f4bb3c3f1117e7480f0857",
       "relevantUpstreamIds": {
         "traders": [
           "54cb57776803fa99248b456e",
@@ -329,9 +329,9 @@
     },
     {
       "file": "hideout-stations.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/hideout",
-      "capturedAtUtc": "2026-09-21T10:51:16.285Z",
-      "sourceSha256": "882180dfc433ca4d54c8d148f225a891994ee28a9beac14799ea02819ebac161",
+      "sourceUrl": "https://example.invalid/synthetic/035c5c07216e",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "cce28fa792b8f12860020ef291e1c73d421a48152d34de2b2c4b9b994c16bda6",
       "fixtureSha256": "cce28fa792b8f12860020ef291e1c73d421a48152d34de2b2c4b9b994c16bda6",
       "relevantUpstreamIds": {
         "stations": [
@@ -341,10 +341,10 @@
     },
     {
       "file": "hideout-en.json",
-      "sourceUrl": "https://json.tarkov.dev/regular/hideout_en",
-      "capturedAtUtc": "2026-09-21T10:51:16.681Z",
-      "sourceSha256": "0265f9169aec0719c6685884c95a8981356320ae6e55b607085bffe6aa19b22d",
-      "fixtureSha256": "86b4aada0e82636272757a24bb62295ff7905f6b29ae4dc852d96c603c37d9b6",
+      "sourceUrl": "https://example.invalid/synthetic/28d78331dc08",
+      "capturedAtUtc": "2026-01-01T00:00:00.000Z",
+      "sourceSha256": "3db2c738bde815216c51e9f34a7c5b952fab9bab6b8b04db1916374be8a114a3",
+      "fixtureSha256": "3db2c738bde815216c51e9f34a7c5b952fab9bab6b8b04db1916374be8a114a3",
       "relevantUpstreamIds": {
         "stations": [
           "5d484fda654e7600681d9315"

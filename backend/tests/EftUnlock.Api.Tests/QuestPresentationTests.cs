@@ -70,7 +70,7 @@ public sealed class QuestPresentationTests
             var normalized = QuestPresentation.Objective(objective.ObjectiveType, Json(objective.RawPayload), Items(data));
             Assert.Equal("Plant items", normalized.Label);
             Assert.Equal(1, normalized.Count);
-            Assert.Equal("Toolset", Assert.Single(normalized.Items!).Name);
+            Assert.Equal("Synthetic translation 0078", Assert.Single(normalized.Items!).Name);
             Assert.All(normalized.Maps!, x => { Assert.False(x.Resolved); Assert.Null(x.Name); });
             Assert.NotEmpty(normalized.ZoneIds!);
         }
@@ -97,8 +97,8 @@ public sealed class QuestPresentationTests
         Assert.Equal(20, normalized.Count); Assert.Equal("kill", normalized.ShotType);
         Assert.Equal(new ObjectiveComparison(">=", 40), normalized.Distance);
         Assert.Empty(normalized.BodyParts!); // Live source does not require a headshot.
-        Assert.Equal("Woods", Assert.Single(normalized.Maps!).Name);
-        Assert.Contains(normalized.Targets!, x => x.SourceId == "bossKojaniy" && x.Name == "Shturman");
+        Assert.Equal("Synthetic translation 0280", Assert.Single(normalized.Maps!).Name);
+        Assert.Contains(normalized.Targets!, x => x.SourceId == "bossKojaniy" && x.Name == "Synthetic translation 0281");
         Assert.True(normalized.Targets!.Count > 1); // Do not narrow the source's boss alternatives.
         Assert.True(normalized.Weapons!.Count > 1);
         Assert.All(normalized.Weapons!, x => Assert.True(x.Resolved));
@@ -247,9 +247,9 @@ public sealed class QuestPresentationTests
             .FirstAsync(x => x.Endpoint.EndsWith("/regular/maps_en"))).Payload);
         foreach (var (id, name) in new[]
         {
-            ("55f2d3fd4bdc2d5f408b4567", "Factory"),
-            ("59fc81d786f774390775787e", "Night Factory"),
-            ("5704e3c2d2720bac5b8b4567", "Woods")
+            ("55f2d3fd4bdc2d5f408b4567", "Synthetic translation 0173"),
+            ("59fc81d786f774390775787e", "Synthetic translation 0253"),
+            ("5704e3c2d2720bac5b8b4567", "Synthetic translation 0280")
         })
         {
             var entry = mapSnapshot.GetProperty("data").GetProperty("maps").GetProperty(id);
@@ -258,7 +258,7 @@ public sealed class QuestPresentationTests
         }
         var boss = mapSnapshot.GetProperty("data").GetProperty("mobs").GetProperty("bossKojaniy");
         Assert.Equal("bossKojaniy", boss.GetProperty("id").GetString());
-        Assert.Equal("Shturman", localeSnapshot.GetProperty("data").GetProperty(boss.GetProperty("name").GetString()!).GetString());
+        Assert.Equal("Synthetic translation 0281", localeSnapshot.GetProperty("data").GetProperty(boss.GetProperty("name").GetString()!).GetString());
         var start = await db.TaskItemRewards.SingleAsync(x => x.Task.TarkovId == Hunting && x.Item.TarkovId == Fmj && x.RewardState == TaskItemRewardState.Start);
         var service = new AcquisitionGraphQueryService(db, NullLogger<AcquisitionGraphQueryService>.Instance,
             new ObjectiveReferenceCache(), new ObjectiveMetadataCache(NullLogger<ObjectiveMetadataCache>.Instance));
@@ -278,8 +278,8 @@ public sealed class QuestPresentationTests
             .GetProperty("objectives")[0].GetProperty("description").GetString()!;
         Assert.Equal(tasksLocaleSnapshot.GetProperty("data").GetProperty(instructionKey).GetString(),
             huntingPresentation.Instruction);
-        Assert.Equal("Woods", Assert.Single(huntingPresentation.Maps!).Name);
-        Assert.Equal("Shturman", Assert.Single(huntingPresentation.Targets!, x => x.SourceId == "bossKojaniy").Name);
+        Assert.Equal("Synthetic translation 0280", Assert.Single(huntingPresentation.Maps!).Name);
+        Assert.Equal("Synthetic translation 0281", Assert.Single(huntingPresentation.Targets!, x => x.SourceId == "bossKojaniy").Name);
         var sale = await db.TraderOffers.FirstAsync(x => x.TaskUnlock!.TarkovId == Market && x.SourceType == OfferSourceType.MoneySale);
         var market = (await service.GetAsync(sale.OfferedItemId, "sale:" + sale.Id, default)).Response!;
         var marketQuest = Assert.Single(market.Nodes.OfType<AcquisitionQuestGraphNode>());
@@ -287,7 +287,7 @@ public sealed class QuestPresentationTests
         Assert.Empty(marketQuest.Requirements!.TraderRequirements);
         Assert.Null(Assert.Single(marketQuest.Requirements.AdditionalGates).Label);
         Assert.All(marketQuest.Objectives.SelectMany(x => x.Presentation!.Maps!), map => Assert.True(map.Resolved));
-        Assert.Equal(new[] { "Factory", "Night Factory" }, marketQuest.Objectives.SelectMany(x => x.Presentation!.Maps!)
+        Assert.Equal(new[] { "Synthetic translation 0173", "Synthetic translation 0253" }, marketQuest.Objectives.SelectMany(x => x.Presentation!.Maps!)
             .Select(x => x.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray());
 
         // Repeated graph requests reuse the parsed reference snapshot; a new committed locale
@@ -297,8 +297,8 @@ public sealed class QuestPresentationTests
             .UseNpgsql(db.Database.GetConnectionString()).AddInterceptors(counter).Options);
         var observedCache = new ObjectiveReferenceCache();
         var woodsId = "5704e3c2d2720bac5b8b4567";
-        Assert.Equal("Woods", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
-        Assert.Equal("Woods", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
+        Assert.Equal("Synthetic translation 0280", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
+        Assert.Equal("Synthetic translation 0280", (await observedCache.LoadAsync(observedDb, "regular", [woodsId], default))["maps"][woodsId]);
         Assert.Equal(1, counter.ReferenceLoads);
 
         var currentLocale = await db.SourceSnapshots.OrderByDescending(x => x.Id)

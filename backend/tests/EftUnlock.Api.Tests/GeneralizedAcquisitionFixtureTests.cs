@@ -251,7 +251,7 @@ public sealed class GeneralizedAcquisitionFixtureTests
         var normalCraft = Assert.Single(data.Crafts, x => x.ExternalCraftId == "6558d7894626375d6735670c");
         Assert.Null(normalCraft.TaskUnlockId); Assert.Equal(30m, normalCraft.OutputQuantity); Assert.Contains(normalCraft.Inputs, x => x.IsTool);
         Assert.Equal("63a9b229813bba58a50c9ee5", Assert.Single(data.Crafts, x => x.ExternalCraftId == "655b4669b71eeb7c4168c625").TaskUnlockId);
-        Assert.Equal("Workbench", Assert.Single(data.HideoutStations).Name);
+        Assert.Equal("Synthetic translation 0057", Assert.Single(data.HideoutStations).Name);
         Assert.Contains(data.TaskItemRewards, x => x.RewardState == ImportTaskItemRewardState.Finish);
         Assert.Single(data.TaskItemRewards, x => x.RewardState == ImportTaskItemRewardState.Start && x.ItemId == "5fc275cf85fd526b824a571a");
         Assert.Contains(result.Diagnostics, x => x.Code == "DuplicateTaskItemReward");

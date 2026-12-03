@@ -128,7 +128,7 @@ describe('generalized acquisition flow', () => {
       expect(screen.getByTestId('seasonal-graph').textContent).toBe('1 seasonal quests')
       expect(screen.getByRole('button', { name: 'Open Kord Breach seasonal questline' })).toBeDefined()
       expect(seasonalButton.classList.contains('kord-breach-button')).toBe(true)
-      expect(seasonalButton.getAttribute('style')).toContain('kord_breach.png')
+      expect(seasonalButton.getAttribute('style')).toContain('seasonal-questline.svg')
       expect(screen.queryByRole('button', { name: 'Item acquisition' })).toBeNull()
       expect(getSeasonalQuestline).toHaveBeenCalledTimes(1)
     })

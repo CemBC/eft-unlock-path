@@ -5,7 +5,7 @@ EFT Unlock Path is an unofficial web tool for finding how an item can be acquire
 The project is not affiliated with, endorsed by, or sponsored by Battlestate Games. *Escape from Tarkov* and related names, trademarks, and game content belong to their respective owners.
 
 > [!IMPORTANT]
-> This repository is a release candidate, not a public-distribution release. No code license has been selected, and redistribution rights for the included game-derived fixtures and image assets have not yet been established. The repository must remain private until those questions are resolved and the owner separately approves public visibility.
+> This repository is a release candidate, not yet a public-distribution release. Original project source code and owner-controlled original assets are licensed under MIT. Historical sanitization and repository governance remain separate approval gates before public visibility.
 
 ## What it does
 
@@ -41,9 +41,9 @@ Synchronization is transactional and mode-scoped. A PostgreSQL session advisory 
 
 ## Data sources and freshness
 
-The main game-data source is [`json.tarkov.dev`](https://json.tarkov.dev/). Reduced source fixtures under `fixtures/` are used for offline mapping and regression tests. The optional Seasonal PvP questline tooling can import explicitly reviewed Escape from Tarkov Wiki pages through a protected admin workflow.
+The main game-data source is [`json.tarkov.dev`](https://json.tarkov.dev/). Repository fixtures under `fixtures/` are deterministic synthetic records: they preserve schemas, relationships, edge cases, and mode topology without bundling captured upstream names, descriptions, artwork, or response payloads. The optional Seasonal PvP questline tooling can import explicitly reviewed Escape from Tarkov Wiki pages through a protected admin workflow.
 
-Upstream availability does not imply permission to redistribute third-party content. The repository's code, reduced fixtures, game-derived images, trademarks, and external data each have separate rights considerations; see [Licensing and attribution](#licensing-and-attribution).
+Upstream availability does not imply permission to redistribute third-party content. The repository's code, synthetic fixtures, trademarks, and external data each have separate rights considerations; see [Licensing and attribution](#licensing-and-attribution).
 
 Dataset freshness depends on successful synchronization. Scheduling is configuration-driven and must be verified in the target environment; this README does not claim that any production scheduler is currently enabled. The readiness endpoint reports whether PostgreSQL is reachable and a successful dataset exists, but does not contact upstream services.
 
@@ -52,7 +52,7 @@ Dataset freshness depends on successful synchronization. Scheduling is configura
 ```text
 backend/                 ASP.NET Core API, EF Core model, migrations and tests
 frontend/                React/Vite application, static Caddy runtime and tests
-fixtures/                Reduced upstream fixtures used by offline tests
+fixtures/                Synthetic deterministic fixtures used by offline tests
 .github/workflows/       Dependency checks and manual deployment workflows
 .github/dependabot.yml   Scheduled dependency update configuration
 ```
@@ -236,14 +236,16 @@ Merging code, deploying the API, deploying the frontend, and making this reposit
 
 ## Licensing and attribution
 
-No code license has been selected. Until the owner adds an approved `LICENSE`, the source is visible only under ordinary copyright law and no open-source reuse permission is granted. A permissive license such as MIT is short and simple; Apache-2.0 adds an express patent grant and notice obligations. The owner must make that choice and provide the correct copyright identity.
+Original project source code and owner-controlled original assets are licensed under the [MIT License](LICENSE), Copyright (c) 2026 Cem Başar Ceylani. The MIT grant does not apply to Escape from Tarkov data or text, Battlestate Games branding or trademarks, third-party artwork or screenshots, upstream API content, Wiki content, or external services.
 
-The primary data service is [tarkov.dev](https://tarkov.dev/api), whose API is described as freely available for tools and services. That statement does not itself grant rights to redistribute every upstream record, game image, trademark, Wiki excerpt, or derived fixture in a public Git repository. Battlestate Games' published terms state that its content is protected and describe a limited, revocable fansite-use framework for specifically designated content. The legal review conducted on 2026-12-02 did not establish that the bundled fixtures and game-derived images were specifically authorized for repository redistribution.
+The primary data service is [tarkov.dev](https://tarkov.dev/api). Public API availability does not itself grant rights to redistribute upstream records, trademarks, Wiki excerpts, or captured responses in a public Git repository. The committed regression fixtures therefore use original synthetic labels and narratives; runtime imports remain subject to the upstream service's current terms and the operator's compliance responsibilities.
 
-Before public release, the owner must either document applicable permissions and attribution requirements, remove or replace material whose rights are unclear, or obtain qualified legal guidance. The code license must not be represented as licensing third-party game data or artwork.
+The seasonal banner and loyalty badges are repository-native SVGs. The social preview card was generated specifically for this project from an original abstract graph prompt; it does not intentionally reproduce EFT artwork. Those provenance statements do not grant rights in third-party names, data, or trademarks.
+
+The code license must not be represented as licensing third-party game data or artwork. If future contributors add screenshots, upstream samples, or other third-party material, they must document a compatible redistribution right and attribution requirement before the material is accepted.
 
 ## Contributing
 
-Contributions cannot be accepted under a clear open-source policy until a code license and contribution terms are selected. Once those are established, use focused issues and pull requests, preserve API/domain behavior, add regression coverage, and run the backend and frontend gates above.
+Use focused issues and pull requests, preserve API/domain behavior, add regression coverage, and run the backend and frontend gates above.
 
 Do not submit production credentials, copied proprietary assets, full upstream dumps, or private vulnerability details.

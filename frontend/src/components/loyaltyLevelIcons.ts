@@ -1,7 +1,7 @@
-import loyalty1 from '../assets/loyalty/loyalty-1.png'
-import loyalty2 from '../assets/loyalty/loyalty-2.png'
-import loyalty3 from '../assets/loyalty/loyalty-3.png'
-import loyalty4 from '../assets/loyalty/loyalty-4.png'
+import loyalty1 from '../assets/loyalty/loyalty-1.svg?no-inline'
+import loyalty2 from '../assets/loyalty/loyalty-2.svg?no-inline'
+import loyalty3 from '../assets/loyalty/loyalty-3.svg?no-inline'
+import loyalty4 from '../assets/loyalty/loyalty-4.svg?no-inline'
 
 export const loyaltyLevelIcons: Readonly<Record<number, string>> = {
   1: loyalty1,
