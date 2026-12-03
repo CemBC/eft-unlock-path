@@ -1,251 +1,107 @@
 # EFT Unlock Path
 
-EFT Unlock Path is an unofficial web tool for finding how an item can be acquired in *Escape from Tarkov* and visualizing the prerequisite quest graph behind quest-linked acquisition methods.
+**Find out how to obtain an item in Escape from Tarkov — and see which quests stand between you and it.**
 
-The project is not affiliated with, endorsed by, or sponsored by Battlestate Games. *Escape from Tarkov* and related names, trademarks, and game content belong to their respective owners.
+EFT Unlock Path is an unofficial interactive reference for exploring item acquisition methods and the quest prerequisites connected to them. Search for an item, compare the ways to obtain it, and follow the quest chain behind a trader unlock, barter, or craft.
 
-> [!IMPORTANT]
-> This repository is a release candidate, not yet a public-distribution release. Original project source code and owner-controlled original assets are licensed under MIT. Historical sanitization and repository governance remain separate approval gates before public visibility.
+This project is not affiliated with, endorsed by, or sponsored by Battlestate Games. Escape from Tarkov and its related names, trademarks, and game content belong to their respective owners.
 
-## What it does
+## What you can do
 
-- Searches synchronized item data and provides a paginated item browser.
-- Separates trader sales, barters, crafts, task-completion rewards, task-start items, and weapon presets into distinct acquisition methods.
-- Shows the optional source or unlock task for a method and its complete prerequisite DAG.
-- Deduplicates shared quest ancestors, detects cycles, and defines depth as the longest prerequisite path from the target task.
-- Displays player-level, trader loyalty, reputation, objective, and prerequisite-status metadata without turning those attributes into graph edges.
-- Supports Regular PvP (`regular`), Seasonal PvP (`pvp-season`), and PvE (`pve`) datasets.
-- Provides a protected single-operator admin console for manual synchronization. It has no end-user accounts or progress tracking.
+- Search for items and inspect the supported ways to obtain them.
+- See whether an item can be bought from a trader, bartered, crafted, received as a quest reward, or provided when a quest starts.
+- Follow quest prerequisite relationships in an interactive graph.
+- Open a quest to inspect its trader, level and trader requirements, objectives, rewards, and initial equipment when that information is available.
+- Browse and compare item information across categories such as ammunition, armor, weapons, medical supplies, food, keys, backpacks, and barter items.
+- Switch between the available PvP, Seasonal PvP, and PvE datasets.
 
-The core domain path is:
+## How to use EFT Unlock Path
 
-```text
-Item <- Acquisition Method <- optional source/unlock Task <- TaskPrerequisite DAG
-```
+### 1. Choose a game mode
 
-This is not a flea-market tracker, generic quest guide, hideout dashboard, or full player-progress system.
+Use the mode selector in the top bar to choose **PvP**, **Seasonal PvP**, or **PvE**. Each mode uses its own dataset. A mode is selectable only when its data is available in the current deployment; unavailable modes are disabled.
 
-## Architecture
+### 2. Find an item
 
-| Component | Technology | Responsibility |
-|---|---|---|
-| Frontend | React 19, TypeScript, Vite, `@xyflow/react` | Search, item browser, acquisition selection, graph and admin UI |
-| API | ASP.NET Core on .NET 10 | Public reads, protected admin operations, health and OpenAPI |
-| Data access | EF Core 10 and Npgsql 10 | PostgreSQL mapping, transactions and migrations |
-| Database | PostgreSQL 17 | Normalized operational data, sync metadata and raw JSONB snapshots |
-| Runtime images | ASP.NET Core and static Caddy | Containerized API and static frontend |
+You can find an item in either of two ways:
 
-The browser calls only this project's API. The backend imports upstream static data into PostgreSQL; ordinary public requests never fetch from upstream. Public reads continue to use the last-known-good dataset if an upstream source is unavailable.
+- **Search:** Start typing an item name in the search field. Use the category filters above the field to narrow the results.
+- **Item Browser:** Select **Item Browser** to browse the full item catalogue by category. Search within a category, sort results, and use the available filters to narrow the list.
 
-Synchronization is transactional and mode-scoped. A PostgreSQL session advisory lock prevents overlapping imports, and failed imports do not replace the last-known-good data. Raw source envelopes may be retained as JSONB snapshots, while operational relations remain normalized.
+Select an item from the search results to open its acquisition information. In Item Browser, select an item to inspect its details. Where acquisition data exists, choose **Open node graph** to view its acquisition paths.
 
-## Data sources and freshness
+### 3. Choose an acquisition method
 
-The main game-data source is [`json.tarkov.dev`](https://json.tarkov.dev/). Repository fixtures under `fixtures/` are deterministic synthetic records: they preserve schemas, relationships, edge cases, and mode topology without bundling captured upstream names, descriptions, artwork, or response payloads. The optional Seasonal PvP questline tooling can import explicitly reviewed Escape from Tarkov Wiki pages through a protected admin workflow.
+After selecting an item, review the available methods under **Acquisition method**. Select a method to see its requirements and details.
 
-Upstream availability does not imply permission to redistribute third-party content. The repository's code, synthetic fixtures, trademarks, and external data each have separate rights considerations; see [Licensing and attribution](#licensing-and-attribution).
+| Method | What it means |
+|---|---|
+| **Trader sale** | Buy the item from a trader. The details may include price, trader loyalty level, buy limit, restock amount, and a quest that unlocks the sale. |
+| **Trader barter** | Exchange the listed items with a trader. The details show the barter cost, trader loyalty level, and any quest unlock. |
+| **Craft** | Produce the item at a Hideout station. The details may include station level, required inputs, crafting duration, and any quest unlock. |
+| **Quest completion reward** | Receive the item by completing the listed quest. |
+| **Quest start item** | Receive the item when starting the listed quest. |
 
-Dataset freshness depends on successful synchronization. Scheduling is configuration-driven and must be verified in the target environment; this README does not claim that any production scheduler is currently enabled. The readiness endpoint reports whether PostgreSQL is reachable and a successful dataset exists, but does not contact upstream services.
+A **Quest-linked path** label means the selected method has a quest path to explore. **No quest required** means the method does not depend on a quest prerequisite path.
 
-## Repository layout
+### 4. Read the quest graph
 
-```text
-backend/                 ASP.NET Core API, EF Core model, migrations and tests
-frontend/                React/Vite application, static Caddy runtime and tests
-fixtures/                Synthetic deterministic fixtures used by offline tests
-.github/workflows/       Dependency checks and manual deployment workflows
-.github/dependabot.yml   Scheduled dependency update configuration
-```
+The graph shows the selected item and the quests connected to the chosen acquisition method.
 
-## Prerequisites
+- **Follow the connecting arrows** to understand the prerequisite relationships between quests and the selected acquisition.
+- **Hover over or keyboard-focus a quest** to see a short preview.
+- **Select a quest node** to pin its details in the quest panel.
+- The quest panel can show the quest giver, minimum player level, trader requirements, prerequisite quests, objectives, rewards, and initial equipment. A Wiki link is shown when one is available.
+- Use the graph controls to zoom and fit the graph in view. You can also hold **Shift** while scrolling to zoom.
 
-- .NET 10 SDK (the repository selects the supported 10.0 feature band through `global.json`)
-- Node.js 24 and npm
-- PostgreSQL 17 for persistence and integration tests
-- Docker, optionally, for the production-style images
+Some quests have additional game-state requirements beyond their visible prerequisite quests. When the source data identifies an additional gate, the interface flags it separately. It does not turn that requirement into a quest-graph connection.
 
-## Local development
+### 5. Browse and compare items
 
-### Backend
+The **Item Browser** is useful when you are comparing items rather than looking for one specific acquisition path.
 
-Set a local PostgreSQL connection through ASP.NET Core configuration. Use only local development credentials and never commit the value:
+Available categories include ammunition, armor plates, wearable armor, helmets, headphones, weapons, weapon modifications, medical items, food and drinks, keys, backpacks, containers, barter items, and other items.
 
-```sh
-export ConnectionStrings__Postgres='Host=127.0.0.1;Port=5432;Database=eft_unlock;Username=LOCAL_USER;Password=LOCAL_PASSWORD'
-dotnet restore backend/EftUnlock.slnx --locked-mode
-dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj
-```
+Depending on the category, you can:
+- compare item statistics in a table or inspect item cards;
+- search and sort the results;
+- filter by relevant values such as caliber, damage, penetration, armor class, item type, or backpack capacity;
+- open an item's details and continue to its acquisition graph when acquisition data is available.
 
-The API listens on `http://localhost:5080` in the repository's development configuration. Useful local endpoints are:
+## Seasonal Questline
 
-- `GET /health/live` — process liveness only
-- `GET /health/ready?gameMode=regular` — database and dataset readiness
-- `GET /openapi/v1.json` — generated OpenAPI document
-- `GET /api/items` and `GET /api/items/browser` — item search and browser
-- `GET /api/items/{itemId}/acquisition-methods` — supported acquisition methods
-- `GET /api/items/{itemId}/acquisition-path` — selected method and prerequisite graph
+When the Seasonal Questline feature is enabled in the current deployment, a separate questline shortcut appears in the app header. Open it to explore the seasonal quest chain as its own interactive graph.
 
-The compatibility unlock routes remain available. Admin routes require production-grade authentication and must not be exposed with placeholder settings.
+Select a quest to view its trader, related quests, objectives, requirements, and rewards. Relationships marked **CHOICE** indicate choice branches in the imported questline data. A source link is provided when available. This feature uses separately reviewed WikiManual data and may not be available in every deployment.
 
-ASP.NET Core does not load `.env` files automatically. `backend/.env.example` lists safe placeholder names. Common configuration names include:
+## Data and accuracy
 
-```text
-ConnectionStrings__Postgres
-AllowedHosts
-AdminAuth__Username
-AdminAuth__PasswordHash
-AdminAuth__SigningKey
-AdminSync__Enabled
-AdminSync__Token
-SyncSchedule__Enabled
-SyncSchedule__Interval
-Cors__AllowedOrigins__0
-Proxy__Enabled
-Proxy__KnownProxies__0
-TarkovJson__BaseUrl
-TarkovJson__Timeout
-```
+EFT Unlock Path primarily uses structured game data provided through [tarkov.dev](https://tarkov.dev/). The Escape from Tarkov Wiki can be linked as an additional reference for quests, and reviewed Wiki content may be used by the optional Seasonal Questline feature; it is not the application's primary production data source.
 
-Treat passwords, hashes, signing keys, sync tokens, connection strings, and deployment credentials as secrets. Supply them with the target platform's secret store, not source control.
+Game data can be incomplete, ambiguous, or out of date, especially after patches and wipes. Missing or unreliable values may be omitted rather than guessed. If a quest, requirement, or acquisition method is not shown, that does not necessarily prove it does not exist in the game.
 
-### Database migrations
+Some values also depend on your in-game situation. Trader prices and crafting durations may vary with seasonal modifiers, trader loyalty, Hideout Management, and Crafting skill. Treat displayed values as reference information, not a live calculation for your character.
 
-The API does not apply migrations at startup. Review migration SQL before changing a database:
+You can open **Data information (?)** in the app for a short explanation of the data source and its limitations. The context-sensitive values button explains why some prices and durations may differ from your own game.
 
-```sh
-dotnet tool restore
-dotnet ef migrations list --no-connect --project backend/src/EftUnlock.Infrastructure
-dotnet ef migrations script --project backend/src/EftUnlock.Infrastructure
-dotnet ef migrations has-pending-model-changes --project backend/src/EftUnlock.Infrastructure
-```
+## What EFT Unlock Path does not do
 
-Apply a reviewed migration only to an explicitly selected local database:
+- It does not connect to your Escape from Tarkov account.
+- It does not track your personal quest progress, trader levels, inventory, or unlock status.
+- It does not complete quests or perform actions in the game.
+- It is not a flea-market listing or price tracker.
+- It does not guarantee that every item, quest, or game-state requirement is represented.
 
-```sh
-dotnet ef database update --project backend/src/EftUnlock.Infrastructure
-```
+Use it as an acquisition and prerequisite reference, and verify time-sensitive requirements in-game when needed.
 
-Never reuse this command against production without a separately reviewed migration and rollback plan.
+## Found an issue?
 
-### Frontend
-
-```sh
-cd frontend
-npm ci
-cp .env.example .env.local
-npm run dev
-```
-
-`VITE_API_BASE_URL` is public build-time configuration. Use `http://localhost:5080` for separate local frontend/API processes, or leave it empty when a same-origin proxy serves `/api` and `/health`. Never place a secret in any `VITE_*` variable.
-
-The frontend development server listens on `http://localhost:5173`. Development permits that origin by default; configure additional API origins explicitly rather than using wildcard CORS.
-
-## Tests and quality gates
-
-Run the backend gates from the repository root:
-
-```sh
-dotnet restore backend/EftUnlock.slnx --locked-mode
-dotnet build backend/EftUnlock.slnx --configuration Release --no-restore
-dotnet test backend/EftUnlock.slnx --configuration Release --no-build
-dotnet package list --project backend/EftUnlock.slnx --vulnerable --include-transitive --format console --no-restore
-```
-
-PostgreSQL-backed tests are enabled only when `EFT_SYNC_TEST_POSTGRES` is supplied to the test process. The value must identify a loopback host (`localhost`, `127.0.0.1`, or `::1`) and a dedicated local role with `CREATEDB`; tests reject non-loopback hosts and create/drop only unique `eft_sync_test_*` databases. Do not place this connection string in the repository.
-
-The optional full-size repeat-sync memory test also requires `EFT_SYNC_TEST_FULL_FIXTURE_DIR`; without it, that test is intentionally skipped.
-
-Run the frontend gates:
-
-```sh
-cd frontend
-npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm audit
-npm audit --omit=dev
-```
-
-The production bundle is written to `frontend/dist/`. The final Caddy image copies only this directory; Node, npm, Vite, Vitest, source files, and `node_modules` remain in the discarded build stage.
-
-## Containers
-
-Build the production-style images for Cloud Run's architecture from the repository root:
-
-```sh
-docker build --platform linux/amd64 --file backend/Dockerfile --tag eft-unlock-api:local .
-docker build --platform linux/amd64 --file frontend/Dockerfile --tag eft-unlock-web:local frontend
-```
-
-Both Dockerfiles use reviewed digest-pinned multi-architecture bases. Rebuild and scan the complete final images whenever a base digest or dependency changes; an upstream base-image scan is not a substitute for scanning the application image.
-
-## Synchronization lifecycle
-
-The backend retrieves supported datasets from the configured Tarkov JSON origin, maps external IDs into normalized import records, and reconciles one game mode in a repeatable-read transaction. Only prerequisite relations become graph edges. Offers, costs, ingredients, objectives, trader requirements, and other availability gates remain typed metadata.
-
-Synchronization may be started by the disabled-by-default application schedule or by the protected admin endpoint. Do not enable both application scheduling and an external scheduler without deliberately accepting duplicate trigger attempts. The advisory lock protects consistency, but duplicate triggers still waste capacity.
-
-Production synchronization requires:
-
-- exact upstream HTTPS configuration;
-- bounded timeouts, retries, and response sizes;
-- a working PostgreSQL session connection (not transaction-only pooling for the lock);
-- configured admin authentication and rate limits;
-- monitoring of mode-specific sync status and dataset freshness.
-
-## CI, security and supply chain
-
-Pull requests that change dependency manifests run locked npm/NuGet restores and vulnerability checks. Dependabot watches npm, NuGet, Docker, and GitHub Actions weekly. GitHub Actions are pinned to reviewed immutable commit SHAs and use least-privilege workflow permissions.
-
-Production deployment workflows are **manual only**. A merge to `main` does not deploy. Each deployment requires a manual workflow dispatch, an explicit `DEPLOY` confirmation, access to the `production` environment, and valid GitHub/GCP configuration. Making the GitHub repository public is also independent of deployment.
-
-Repository-side workflows cannot enable GitHub's dependency graph, Dependabot alerts, code scanning, secret scanning, private vulnerability reporting, branch protection, or production-environment approval rules. The owner must configure those controls in GitHub before public release and should require a reviewer for the `production` environment before any deployment.
-
-### Open Caddy runtime findings
-
-The current static frontend runtime is Caddy 2.11.9. A final-image scan on 2026-12-02 found two open High-severity Go dependency advisories:
-
-| Advisory | Embedded dependency | Assessment for the current Caddyfile | Remaining uncertainty |
-|---|---|---|---|
-| CVE-2026-116587 | `github.com/go-jose/go-jose/v3` 3.0.5 | The static-only configuration accepts no JWKs, performs no application authentication, and does not terminate public TLS, so the affected JWK parser is not expected to be request-reachable. No patched v3 release was available at review time. | The package remains compiled into Caddy; scanner reachability is unknown and future module/config changes could expose it. |
-| CVE-2026-78661 | `golang.org/x/net` 0.60.0; fixed in 0.62.0 | The static-only configuration enables no templates or HTML-parsing handler, so request content is not expected to reach the affected parser. | The vulnerable package remains compiled into Caddy and cannot be fixed by an Alpine `apk upgrade`. |
-
-These are configuration-specific mitigations, not proof that vulnerable code is absent. The owner's earlier acceptance covered only committing the findings to a private review branch; it was not production-deployment acceptance or a permanent exception. Keep both findings open, monitor Caddy for rebuilt releases, rescan replacements, and require a separate production risk decision while either High finding remains.
-
-### Reporting security issues
-
-Do not disclose a suspected vulnerability in a public issue. Use GitHub private vulnerability reporting if the repository owner has enabled it. If that channel is unavailable, the repository must publish a private security contact before becoming public. Ordinary bugs and non-sensitive feature discussions may use [GitHub Issues](https://github.com/CemBC/eft-unlock-path/issues).
-
-## Deployment and rollback principles
-
-The tracked workflows target containerized Google Cloud Run services, but local development does not require GCP. Production configuration and secrets must remain in the deployment platform; never copy live credentials into repository files or command history.
-
-A production release should be a separate, approved operation:
-
-1. Review the commit, dependency audits, final-image scans and SBOMs.
-2. Review and apply database migrations as an independent step with a backup and rollback plan.
-3. Build an immutable image for the intended platform and verify its digest.
-4. Create a new revision without immediately assuming that build success proves application readiness.
-5. Check liveness, database readiness, API contracts and a small read-only smoke path.
-6. Shift traffic deliberately and observe error, latency, connection and sync metrics.
-7. Roll traffic back to the recorded prior revision if any gate fails; do not delete the prior database or revision during the confidence period.
-
-Merging code, deploying the API, deploying the frontend, and making this repository public are distinct approval decisions.
+Use the **Report an issue** button in the app header, or [open an issue on GitHub](https://github.com/CemBC/eft-unlock-path/issues/new). Include the item, game mode, acquisition method, and quest involved, along with a description of what appears incorrect. Do not include passwords, account credentials, or other private information.
 
 ## Licensing and attribution
 
-Original project source code and owner-controlled original assets are licensed under the [MIT License](LICENSE), Copyright (c) 2026 Cem Başar Ceylani. The MIT grant does not apply to Escape from Tarkov data or text, Battlestate Games branding or trademarks, third-party artwork or screenshots, upstream API content, Wiki content, or external services.
+The original project source code and owner-controlled original assets are licensed under the [MIT License](LICENSE), Copyright (c) 2026 Cem Başar Ceylani.
 
-The primary data service is [tarkov.dev](https://tarkov.dev/api). Public API availability does not itself grant rights to redistribute upstream records, trademarks, Wiki excerpts, or captured responses in a public Git repository. The committed regression fixtures therefore use original synthetic labels and narratives; runtime imports remain subject to the upstream service's current terms and the operator's compliance responsibilities.
+The MIT License does **not** grant rights to Escape from Tarkov game data or text, Battlestate Games names or trademarks, Wiki content, third-party artwork, or external services. Those materials remain subject to the terms and rights of their respective owners. Public availability of an upstream API does not, by itself, grant permission to redistribute all of its content.
 
-The seasonal banner and loyalty badges are repository-native SVGs. The social preview card was generated specifically for this project from an original abstract graph prompt; it does not intentionally reproduce EFT artwork. Those provenance statements do not grant rights in third-party names, data, or trademarks.
-
-The code license must not be represented as licensing third-party game data or artwork. If future contributors add screenshots, upstream samples, or other third-party material, they must document a compatible redistribution right and attribution requirement before the material is accepted.
-
-## Contributing
-
-Use focused issues and pull requests, preserve API/domain behavior, add regression coverage, and run the backend and frontend gates above.
-
-Do not submit production credentials, copied proprietary assets, full upstream dumps, or private vulnerability details.
+EFT Unlock Path is an independent fan-made project. All game-related trademarks and content belong to their respective owners.
