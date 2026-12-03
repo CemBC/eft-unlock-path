@@ -19,7 +19,7 @@ RUN dotnet publish backend/src/EftUnlock.Api/EftUnlock.Api.csproj \
     /p:UseAppHost=false
 
 # ASP.NET Core Runtime 10.0.15 multi-architecture digest, reviewed 2026-12-01.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.15@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0.0@sha256:529e320c926237e4e65460db697c580d8f83c0c573bb340e6846a7e8d46cb8bf AS final
 WORKDIR /app
 ENV ASPNETCORE_ENVIRONMENT=Production \
     DOTNET_EnableDiagnostics=0 \
