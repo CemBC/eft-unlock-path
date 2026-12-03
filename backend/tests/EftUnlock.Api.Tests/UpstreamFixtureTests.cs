@@ -54,9 +54,9 @@ public sealed class UpstreamFixtureTests
         Assert.Equal(6, data.TraderOffers.Count);
         Assert.Equal(4, data.TraderOffers.Count(x => x.SourceType == ImportOfferType.MoneySale));
         Assert.Equal(2, data.TraderOffers.Count(x => x.SourceType == ImportOfferType.Barter));
-        Assert.Equal("Ammunition case", data.Items.Single(x => x.TarkovId == Ammo).Name);
-        Assert.Equal("Mechanic", data.Traders.Single(x => x.TarkovId == Mechanic).Name);
-        Assert.Equal("Playing the Market", data.Tasks.Single(x => x.TarkovId == Market).Name);
+        Assert.Equal("Synthetic translation 0010", data.Items.Single(x => x.TarkovId == Ammo).Name);
+        Assert.Equal("Synthetic translation 0051", data.Traders.Single(x => x.TarkovId == Mechanic).Name);
+        Assert.Equal("Synthetic translation 0032", data.Tasks.Single(x => x.TarkovId == Market).Name);
         Assert.Contains(data.TraderOffers, x => x.ExternalOfferId == "6aacf0b6321213603307d89b5" && x.TaskUnlockId is null);
         Assert.Contains(data.TraderOffers, x => x.OfferedItemId == "5696686a4bdc2da3298b456a" && x.TaskUnlockId is null && x.Price == 170m);
     }

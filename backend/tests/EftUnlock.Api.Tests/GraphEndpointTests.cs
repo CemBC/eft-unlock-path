@@ -56,13 +56,13 @@ public sealed class GraphEndpointTests
         Assert.Equal(new[] { 2, 1, 0 }, result.Graph.Nodes.Select(x => x.DependencyDepth));
         var ancestor = Assert.Single(result.Graph.Nodes, x => x.TarkovId == "graph-A");
         Assert.Equal("Localized ancestor", ancestor.Name); Assert.Equal(17, ancestor.MinPlayerLevel);
-        Assert.Equal("Mechanic", ancestor.Trader!.Name); Assert.Equal("https://example.invalid/quest", ancestor.WikiUrl);
+        Assert.Equal("Synthetic translation 0051", ancestor.Trader!.Name); Assert.Equal("https://example.invalid/quest", ancestor.WikiUrl);
         Assert.False(ancestor.IsUnlockTask); Assert.True(ancestor.HasTraderRequirements);
         var requirement = Assert.Single(ancestor.TraderRequirements);
         Assert.Equal("reputation", requirement.Type); Assert.Equal("<", requirement.CompareMethod); Assert.Equal(-1m, requirement.Value);
         var global = Assert.Single(ancestor.AdditionalRequirements.GlobalVariableRequirements);
         Assert.Equal("graph-unrelated", global.VariableId); Assert.Equal(1.25m, global.Value); Assert.Equal("<", global.CompareMethod);
-        Assert.Equal("Mechanic", Assert.Single(Assert.Single(ancestor.AdditionalRequirements.DialogueRequirements).Traders).Name);
+        Assert.Equal("Synthetic translation 0051", Assert.Single(Assert.Single(ancestor.AdditionalRequirements.DialogueRequirements).Traders).Name);
         Assert.True(result.Graph.Metadata.HasAdditionalGates); Assert.True(result.Graph.Metadata.IsPartial);
         Assert.Equal(0, result.Graph.Metadata.SkippedCycleEdgeCount); Assert.Empty(log.Messages);
         Assert.Equal(new[] { "complete", "active" }, Assert.Single(result.Graph.Edges, x => x.FromTaskId == ancestor.Id && x.ToTaskId == targetId.ToString()).RequiredStatuses);

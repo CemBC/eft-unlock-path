@@ -5,9 +5,9 @@
         "id": "5aafbde786f774389d0cbc0f",
         "name": "5aafbde786f774389d0cbc0f Name",
         "shortName": "5aafbde786f774389d0cbc0f ShortName",
-        "normalizedName": "ammunition-case",
-        "iconLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-icon.webp",
-        "gridImageLink": "https://assets.tarkov.dev/5aafbde786f774389d0cbc0f-grid-image.webp",
+        "normalizedName": "Synthetic 004",
+        "iconLink": "https://example.invalid/synthetic/1e8fb803ba64",
+        "gridImageLink": "https://example.invalid/synthetic/d7fe9ded4920",
         "types": [
           "barter",
           "container",

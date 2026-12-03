@@ -2,63 +2,63 @@
   "data": {
     "endpoints": [
       {
-        "name": "barters",
+        "name": "Synthetic 085",
         "path": "/{{gameMode}}/barters",
-        "description": "trader barter offers",
+        "description": "Synthetic fixture description 033. This original test narrative validates parsing without redistributing game text.",
         "translations": false
       },
       {
-        "name": "crafts",
+        "name": "Synthetic 086",
         "path": "/{{gameMode}}/crafts",
-        "description": "hideout crafts",
+        "description": "Synthetic fixture description 034. This original test narrative validates parsing without redistributing game text.",
         "translations": false
       },
       {
-        "name": "hideout",
+        "name": "Synthetic 087",
         "path": "/{{gameMode}}/hideout",
-        "description": "hideout stations",
+        "description": "Synthetic fixture description 035. This original test narrative validates parsing without redistributing game text.",
         "translations": true
       },
       {
-        "name": "items",
+        "name": "Synthetic 088",
         "path": "/{{gameMode}}/items",
-        "description": "items, categories, flea market, armor materials, player levels, mastering, skills",
+        "description": "Synthetic fixture description 036. This original test narrative validates parsing without redistributing game text.",
         "translations": true
       },
       {
-        "name": "maps",
+        "name": "Synthetic 089",
         "path": "/{{gameMode}}/maps",
-        "description": "maps, goon reports, mobs (bosses), loot containers, stationary weapons",
+        "description": "Synthetic fixture description 037. This original test narrative validates parsing without redistributing game text.",
         "translations": true
       },
       {
-        "name": "price history",
+        "name": "Synthetic 090",
         "path": "/{{gameMode}}/prices/{{itemId}}",
-        "description": "all flea market price history for an item",
+        "description": "Synthetic fixture description 038. This original test narrative validates parsing without redistributing game text.",
         "translations": false
       },
       {
-        "name": "status",
+        "name": "Synthetic 091",
         "path": "/status",
-        "description": "EFT server status",
+        "description": "Synthetic fixture description 039. This original test narrative validates parsing without redistributing game text.",
         "translations": false
       },
       {
-        "name": "tasks",
+        "name": "Synthetic 092",
         "path": "/{{gameMode}}/tasks",
-        "description": "tasks, quest items, achievements, prestige",
+        "description": "Synthetic fixture description 040. This original test narrative validates parsing without redistributing game text.",
         "translations": true
       },
       {
-        "name": "traders",
+        "name": "Synthetic 093",
         "path": "/{{gameMode}}/traders",
-        "description": "traders",
+        "description": "Synthetic 093",
         "translations": true
       },
       {
-        "name": "traders",
+        "name": "Synthetic 093",
         "path": "/pvp-season/info",
-        "description": "info on current season",
+        "description": "Synthetic fixture description 041. This original test narrative validates parsing without redistributing game text.",
         "translations": true
       }
     ],

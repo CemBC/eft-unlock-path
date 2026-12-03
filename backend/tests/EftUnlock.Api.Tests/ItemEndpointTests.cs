@@ -324,12 +324,12 @@ public sealed class ItemEndpointTests
         using var outage = new OutageHandler();
         await using var app = database.App(outage);
         using var http = app.CreateClient();
-        var exact = await Search(http, "Ammunition case");
+        var exact = await Search(http, "Synthetic translation 0010");
         var ammo = exact.Items[0];
         Assert.Equal("5aafbde786f774389d0cbc0f", ammo.TarkovId);
         Assert.Equal(2, ammo.QuestGatedUnlockCount);
-        Assert.Contains((await Search(http, "aMMuNiTiON")).Items, x => x == ammo);
-        Assert.Equal(ammo, (await Search(http, "  Ammunition case  ")).Items[0]);
+        Assert.Contains((await Search(http, "tRaNsLaTiOn 0010")).Items, x => x == ammo);
+        Assert.Equal(ammo, (await Search(http, "  Synthetic translation 0010  ")).Items[0]);
         var sig = await Search(http, "  sIg   spear  ");
         Assert.Equal(new[] { "sig-exact", "sig-phrase", "sig-separated" },
             sig.Items.Take(3).Select(x => x.TarkovId));
@@ -416,7 +416,7 @@ public sealed class ItemEndpointTests
         await using var app = database.App(outage, commands, connections);
         using var http = app.CreateClient();
 
-        var response = await Search(http, "Ammunition case");
+        var response = await Search(http, "Synthetic translation 0010");
 
         Assert.NotEmpty(response.Items);
         Assert.InRange(connections.OpenDurations.Count, 1, 2);
@@ -438,7 +438,7 @@ public sealed class ItemEndpointTests
             Assert.Equal("Failed", (await scope.ServiceProvider.GetRequiredService<SyncService>().RunAsync()).Status);
         var upstreamCalls = outage.Calls;
         Assert.True(upstreamCalls > 0);
-        var ammo = (await Search(http, "Ammunition case")).Items[0];
+        var ammo = (await Search(http, "Synthetic translation 0010")).Items[0];
         var url = $"/api/items/{ammo.Id}/unlock-options";
         commands.Sql.Clear();
         var options = (await http.GetFromJsonAsync<UnlockOptionsResponse>(url))!;
@@ -451,7 +451,7 @@ public sealed class ItemEndpointTests
         var money = Assert.Single(options.UnlockOptions, x => x.SourceType == "MoneySale");
         Assert.Null(money.ExternalOfferId);
         Assert.Equal("5449016a4bdc2d6f028b456f", money.CurrencyItem!.TarkovId);
-        Assert.Equal("Mechanic", money.Trader.Name);
+        Assert.Equal("Synthetic translation 0051", money.Trader.Name);
         Assert.Equal(2, money.LoyaltyLevel);
         Assert.Equal("5ac345dc86f774288030817f", money.UnlockTask.TarkovId);
         var gates = money.UnlockTask.AdditionalRequirements;
@@ -463,7 +463,7 @@ public sealed class ItemEndpointTests
         Assert.Equal(5m, global.Value);
         var dialogue = Assert.Single(gates.DialogueRequirements);
         Assert.Equal("68dfd6d220b777b168d7ef72", dialogue.SourceConditionId);
-        Assert.Equal("Therapist", Assert.Single(dialogue.Traders).Name);
+        Assert.Equal("Synthetic translation 0043", Assert.Single(dialogue.Traders).Name);
         var barter = Assert.Single(options.UnlockOptions, x => x.SourceType == "Barter");
         Assert.Equal("6aacf114321213603308074b5", barter.ExternalOfferId);
         Assert.Null(barter.CurrencyItem);
@@ -475,7 +475,7 @@ public sealed class ItemEndpointTests
         var json = JsonNode.Parse(await http.GetStringAsync(url))!;
         Assert.Null(json["graph"]);
         Assert.Null(json["unlockOptions"]![0]!["unlockTask"]!["dependencyDepth"]);
-        var all = await Search(http, "Roubles");
+        var all = await Search(http, "0001");
         var currency = Assert.Single(all.Items);
         Assert.Equal(0, currency.QuestGatedUnlockCount);
         Assert.Empty((await http.GetFromJsonAsync<UnlockOptionsResponse>($"/api/items/{currency.Id}/unlock-options"))!.UnlockOptions);

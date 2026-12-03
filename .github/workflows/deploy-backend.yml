@@ -1,15 +1,16 @@
 name: Deploy backend
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - backend/**
-      - global.json
-      - .dockerignore
-      - .github/workflows/deploy-backend.yml
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: Select DEPLOY to confirm an intentional production deployment
+        required: true
+        default: DO_NOT_DEPLOY
+        type: choice
+        options:
+          - DO_NOT_DEPLOY
+          - DEPLOY
 
 permissions:
   contents: read
@@ -22,6 +23,7 @@ concurrency:
 jobs:
   validate-build-deploy:
     name: Validate, build, and deploy
+    if: ${{ inputs.confirm_production == 'DEPLOY' }}
     runs-on: ubuntu-latest
     environment:
       name: production

@@ -77,7 +77,7 @@ describe('AcquisitionGraph', () => {
     expect(panel.queryByText('opaque')).toBeNull()
     expect(panel.queryByText('condition')).toBeNull()
     expect(panel.queryByText('dialogue')).toBeNull()
-    expect(panel.getByRole('img', { name: 'Loyalty level 2' }).getAttribute('src')).toContain('loyalty-2.png')
+    expect(panel.getByRole('img', { name: 'Loyalty level 2' }).getAttribute('src')).toContain('loyalty-2.svg')
     expect(panel.getByText(/Reputation >= 0.3/)).toBeDefined()
     expect(panel.queryByRole('heading', { name: 'Additional availability requirements' })).toBeNull()
     expect(panel.getByRole('link', { name: /Open quest wiki/ }).getAttribute('rel')).toContain('noopener')

@@ -1,235 +1,251 @@
 # EFT Unlock Path
 
-A focused Escape from Tarkov utility:
+EFT Unlock Path is an unofficial web tool for finding how an item can be acquired in *Escape from Tarkov* and visualizing the prerequisite quest graph behind quest-linked acquisition methods.
 
-> Search for an item, compare its supported acquisition methods, and visualize the quest line behind any quest-linked method.
+The project is not affiliated with, endorsed by, or sponsored by Battlestate Games. *Escape from Tarkov* and related names, trademarks, and game content belong to their respective owners.
 
-This is **not** a general Tarkov tracker, market tool, quest guide, or item database.
+> [!IMPORTANT]
+> This repository is a release candidate, not yet a public-distribution release. Original project source code and owner-controlled original assets are licensed under MIT. Historical sanitization and repository governance remain separate approval gates before public visibility.
 
-## Product goal
+## What it does
 
-The user should be able to:
+- Searches synchronized item data and provides a paginated item browser.
+- Separates trader sales, barters, crafts, task-completion rewards, task-start items, and weapon presets into distinct acquisition methods.
+- Shows the optional source or unlock task for a method and its complete prerequisite DAG.
+- Deduplicates shared quest ancestors, detects cycles, and defines depth as the longest prerequisite path from the target task.
+- Displays player-level, trader loyalty, reputation, objective, and prerequisite-status metadata without turning those attributes into graph edges.
+- Supports Regular PvP (`regular`), Seasonal PvP (`pvp-season`), and PvE (`pve`) datasets.
+- Provides a protected single-operator admin console for manual synchronization. It has no end-user accounts or progress tracking.
 
-1. Search for an item from the locally synchronized data.
-2. Compare trader sales, barters, crafts, completion rewards, and explicit quest-start items.
-3. Select one acquisition method without re-searching the item.
-4. See that method flow toward one target item, including its prerequisite quest DAG when it has a quest root.
-5. Inspect each quest's:
-   - minimum player level,
-   - trader,
-   - trader loyalty/reputation requirements,
-   - prerequisite quests,
-   - wiki link.
-6. Understand the path without manually opening many wiki pages.
+The core domain path is:
 
-## MVP stack
+```text
+Item <- Acquisition Method <- optional source/unlock Task <- TaskPrerequisite DAG
+```
 
-### Backend
-- .NET 10
-- ASP.NET Core Web API
-- EF Core
-- PostgreSQL
-- `IHostedService` / `BackgroundService` for static-data synchronization
+This is not a flea-market tracker, generic quest guide, hideout dashboard, or full player-progress system.
 
-### Frontend
-- React
-- TypeScript
-- Vite
-- `@xyflow/react` for the acquisition and quest dependency graph
+## Architecture
 
-## Upstream data
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | React 19, TypeScript, Vite, `@xyflow/react` | Search, item browser, acquisition selection, graph and admin UI |
+| API | ASP.NET Core on .NET 10 | Public reads, protected admin operations, health and OpenAPI |
+| Data access | EF Core 10 and Npgsql 10 | PostgreSQL mapping, transactions and migrations |
+| Database | PostgreSQL 17 | Normalized operational data, sync metadata and raw JSONB snapshots |
+| Runtime images | ASP.NET Core and static Caddy | Containerized API and static frontend |
 
-Primary source:
+The browser calls only this project's API. The backend imports upstream static data into PostgreSQL; ordinary public requests never fetch from upstream. Public reads continue to use the last-known-good dataset if an upstream source is unavailable.
 
-- `https://json.tarkov.dev`
+Synchronization is transactional and mode-scoped. A PostgreSQL session advisory lock prevents overlapping imports, and failed imports do not replace the last-known-good data. Raw source envelopes may be retained as JSONB snapshots, while operational relations remain normalized.
 
-The browser must **never** depend directly on the upstream API.
-The backend synchronizes static game data into our own database.
+## Data sources and freshness
 
-Supported datasets are isolated by canonical mode key:
+The main game-data source is [`json.tarkov.dev`](https://json.tarkov.dev/). Repository fixtures under `fixtures/` are deterministic synthetic records: they preserve schemas, relationships, edge cases, and mode topology without bundling captured upstream names, descriptions, artwork, or response payloads. The optional Seasonal PvP questline tooling can import explicitly reviewed Escape from Tarkov Wiki pages through a protected admin workflow.
 
-- `regular` — Regular PvP (the backward-compatible default)
-- `pvp-season` — Seasonal PvP
-- `pve` — PvE
+Upstream availability does not imply permission to redistribute third-party content. The repository's code, synthetic fixtures, trademarks, and external data each have separate rights considerations; see [Licensing and attribution](#licensing-and-attribution).
 
-Public item/acquisition routes accept optional `gameMode`; omitting it selects
-`regular`. The protected sync route uses the same values. See
-`docs/MULTI_MODE_AUDIT.md` for live endpoint/schema/identity evidence.
+Dataset freshness depends on successful synchronization. Scheduling is configuration-driven and must be verified in the target environment; this README does not claim that any production scheduler is currently enabled. The readiness endpoint reports whether PostgreSQL is reachable and a successful dataset exists, but does not contact upstream services.
 
-See:
+## Repository layout
 
-- `docs/DATA_SOURCES.md`
-- `docs/ARCHITECTURE.md`
-- `docs/DATABASE.md`
-- `docs/GRAPH_SPEC.md`
-- `docs/UI_SPEC.md`
+```text
+backend/                 ASP.NET Core API, EF Core model, migrations and tests
+frontend/                React/Vite application, static Caddy runtime and tests
+fixtures/                Synthetic deterministic fixtures used by offline tests
+.github/workflows/       Dependency checks and manual deployment workflows
+.github/dependabot.yml   Scheduled dependency update configuration
+```
 
-## Important domain rule
+## Prerequisites
 
-The generalized product path is:
-
-`Item <- Acquisition Method <- optional source/unlock Task <- TaskPrerequisite DAG`
-
-Trader sales, trader barters, crafts, quest completion rewards, and explicit quest
-start items remain distinct acquisition methods. Only `TaskPrerequisite` records are
-quest-graph edges; costs, ingredients, objectives, trader requirements, and other
-availability gates remain metadata. The legacy trader-offer endpoints remain available
-for compatibility.
-
-## Start here for implementation
-
-1. Read `AGENTS.md`.
-2. Read `docs/PRODUCT.md`.
-3. Read `docs/DATA_SOURCES.md`.
-4. Execute Phase 0 in `TASKS.md` before designing upstream DTOs.
-5. Capture real API fixtures under `fixtures/`.
-6. Continue milestone by milestone.
-
-Do not ask Codex to implement the whole project in one task.
+- .NET 10 SDK (the repository selects the supported 10.0 feature band through `global.json`)
+- Node.js 24 and npm
+- PostgreSQL 17 for persistence and integration tests
+- Docker, optionally, for the production-style images
 
 ## Local development
 
-Prerequisites: .NET SDK 10 and Node.js 24. PostgreSQL is needed for database
-operations; build, model tests, migration generation, and liveness work offline.
-The backend exposes item search, generalized acquisition methods, compatibility
-unlock options, prerequisite graphs, process liveness, and the generated OpenAPI
-document. Public reads use the local database. Generalized methods are available
-at `GET /api/items/{itemId}/acquisition-methods`.
+### Backend
 
-Start the backend from the repository root:
+Set a local PostgreSQL connection through ASP.NET Core configuration. Use only local development credentials and never commit the value:
 
-```powershell
+```sh
+export ConnectionStrings__Postgres='Host=127.0.0.1;Port=5432;Database=eft_unlock;Username=LOCAL_USER;Password=LOCAL_PASSWORD'
+dotnet restore backend/EftUnlock.slnx --locked-mode
 dotnet run --project backend/src/EftUnlock.Api/EftUnlock.Api.csproj
 ```
 
-The backend listens at `http://localhost:5080`; check liveness at
-`http://localhost:5080/health/live`.
+The API listens on `http://localhost:5080` in the repository's development configuration. Useful local endpoints are:
 
-OpenAPI is available at `http://localhost:5080/openapi/v1.json` in all environments,
-without a database connection. This is the generated JSON document; no Swagger UI
-is bundled. Import it into an OpenAPI-compatible client to explore the API.
-See `docs/API_CONTRACTS.md` for parameters, response fields, and error codes.
+- `GET /health/live` — process liveness only
+- `GET /health/ready?gameMode=regular` — database and dataset readiness
+- `GET /openapi/v1.json` — generated OpenAPI document
+- `GET /api/items` and `GET /api/items/browser` — item search and browser
+- `GET /api/items/{itemId}/acquisition-methods` — supported acquisition methods
+- `GET /api/items/{itemId}/acquisition-path` — selected method and prerequisite graph
 
-Development automatically allows the local frontend at `http://localhost:5173`.
-Additional explicit origins can be configured before starting:
+The compatibility unlock routes remain available. Admin routes require production-grade authentication and must not be exposed with placeholder settings.
 
-```powershell
-$env:Cors__AllowedOrigins__0 = 'http://localhost:5173'
+ASP.NET Core does not load `.env` files automatically. `backend/.env.example` lists safe placeholder names. Common configuration names include:
+
+```text
+ConnectionStrings__Postgres
+AllowedHosts
+AdminAuth__Username
+AdminAuth__PasswordHash
+AdminAuth__SigningKey
+AdminSync__Enabled
+AdminSync__Token
+SyncSchedule__Enabled
+SyncSchedule__Interval
+Cors__AllowedOrigins__0
+Proxy__Enabled
+Proxy__KnownProxies__0
+TarkovJson__BaseUrl
+TarkovJson__Timeout
 ```
 
-Outside Development, cross-origin access defaults to disabled. Only the
-configured origins and GET requests are permitted; credentials and wildcard
-origins are not enabled.
+Treat passwords, hashes, signing keys, sync tokens, connection strings, and deployment credentials as secrets. Supply them with the target platform's secret store, not source control.
 
-Configure PostgreSQL in the shell before using persistence (replace placeholders
-with your local credentials; do not commit them):
+### Database migrations
 
-```powershell
-$env:ConnectionStrings__Postgres = 'Host=localhost;Port=5432;Database=eft_unlock;Username=YOUR_LOCAL_USER;Password=YOUR_LOCAL_PASSWORD'
-```
+The API does not apply migrations at startup. Review migration SQL before changing a database:
 
-`backend/.env.example` documents this setting; `.env` files are not loaded
-automatically. The API reads `ConnectionStrings:Postgres` from ASP.NET Core
-configuration and registers a scoped `UnlockDbContext`. Missing configuration
-fails when persistence is resolved, while process liveness remains independent.
-Startup does not connect, migrate, or synchronize data.
-
-Restore the pinned EF tool and inspect the initial migration from the root:
-
-```powershell
+```sh
 dotnet tool restore
 dotnet ef migrations list --no-connect --project backend/src/EftUnlock.Infrastructure
 dotnet ef migrations script --project backend/src/EftUnlock.Infrastructure
 dotnet ef migrations has-pending-model-changes --project backend/src/EftUnlock.Infrastructure
 ```
 
-The design-time factory uses `ConnectionStrings__Postgres` when set, otherwise
-a credential-free localhost placeholder for offline schema generation. It does
-not read API appsettings. After reviewing the SQL, apply to your local development
-database explicitly:
+Apply a reviewed migration only to an explicitly selected local database:
 
-```powershell
+```sh
 dotnet ef database update --project backend/src/EftUnlock.Infrastructure
 ```
 
-Never point this development command at production. Model tests inspect Npgsql
-metadata and migration SQL offline. Integration tests use `EFT_SYNC_TEST_POSTGRES`
-for a local test role, creating and dropping only unique disposable databases.
-See `docs/TESTING.md`; never supply production credentials.
+Never reuse this command against production without a separately reviewed migration and rollback plan.
 
-The Phase 3 upstream client is registered but not invoked by startup or public
-requests. `TarkovJson` in appsettings (or `TarkovJson__*` environment variables)
-configures its base URL, timeout, bounded retries, and response-size limit.
-The pure mapper produces external-ID import records and diagnostics; any mapping
-error withholds the import candidate. Missing English translations retain the
-source text with a warning. See `docs/DATA_SOURCES.md` for the exact policy.
-Fixture and fake-HTTP tests require neither a live upstream nor PostgreSQL.
-The transactional sync service runs all supported modes sequentially on a
-configuration-driven 24-hour production schedule. Operators can sync one mode
-through `POST /api/admin/sync?gameMode=regular|pvp-season|pve`.
-Neither startup nor public reads wait for upstream availability. See
-[`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) for deployment
-configuration, migrations, initial synchronization, probes, and rollback.
+### Frontend
 
-Contract tests generate and inspect OpenAPI, writing a copy to
-`backend/tests/EftUnlock.Api.Tests/bin/Debug/net10.0/openapi-v1.json`:
-
-```powershell
-dotnet test backend/EftUnlock.slnx --filter FullyQualifiedName~ApiContractTests
-```
-
-Install and start the frontend in a second terminal:
-
-```powershell
-Set-Location frontend
-npm install
+```sh
+cd frontend
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-The frontend listens at `http://localhost:5173`. Copy `frontend/.env.example` to `frontend/.env.local` to configure `VITE_API_BASE_URL`. Leave it empty for same-origin requests; when Vite runs separately from the API, set it to `http://localhost:5080`. The API origin must also be allowed with `Cors__AllowedOrigins__0` as shown above. The browser uses only the local backend API.
+`VITE_API_BASE_URL` is public build-time configuration. Use `http://localhost:5080` for separate local frontend/API processes, or leave it empty when a same-origin proxy serves `/api` and `/health`. Never place a secret in any `VITE_*` variable.
 
-## Verification and production build
+The frontend development server listens on `http://localhost:5173`. Development permits that origin by default; configure additional API origins explicitly rather than using wildcard CORS.
 
-From the repository root, run the backend checks:
+## Tests and quality gates
 
-```powershell
-dotnet restore backend/EftUnlock.slnx
-dotnet build backend/EftUnlock.slnx
-dotnet test backend/EftUnlock.slnx
+Run the backend gates from the repository root:
+
+```sh
+dotnet restore backend/EftUnlock.slnx --locked-mode
+dotnet build backend/EftUnlock.slnx --configuration Release --no-restore
+dotnet test backend/EftUnlock.slnx --configuration Release --no-build
+dotnet package list --project backend/EftUnlock.slnx --vulnerable --include-transitive --format console --no-restore
 ```
 
-Run the frontend checks:
+PostgreSQL-backed tests are enabled only when `EFT_SYNC_TEST_POSTGRES` is supplied to the test process. The value must identify a loopback host (`localhost`, `127.0.0.1`, or `::1`) and a dedicated local role with `CREATEDB`; tests reject non-loopback hosts and create/drop only unique `eft_sync_test_*` databases. Do not place this connection string in the repository.
 
-```powershell
-Set-Location frontend
-npm install
+The optional full-size repeat-sync memory test also requires `EFT_SYNC_TEST_FULL_FIXTURE_DIR`; without it, that test is intentionally skipped.
+
+Run the frontend gates:
+
+```sh
+cd frontend
+npm ci
 npm run typecheck
 npm run lint
-npm run test
+npm test
 npm run build
+npm audit
+npm audit --omit=dev
 ```
 
-The frontend production output is written to `frontend/dist/`.
+The production bundle is written to `frontend/dist/`. The final Caddy image copies only this directory; Node, npm, Vite, Vitest, source files, and `node_modules` remain in the discarded build stage.
 
-## Production deployment preparation
+## Containers
 
-Production startup requires a PostgreSQL connection string, explicit allowed
-host names, and an enabled admin sync token of at least 32 characters. The API
-does not migrate the database automatically. Apply reviewed migrations as a
-separate deployment step, then let the non-blocking scheduler perform the first
-sync or trigger it with the protected operator endpoint. `GET /health/live` is
-process-only; `GET /health/ready` verifies PostgreSQL and the presence of a
-successful local dataset without contacting the Tarkov API.
+Build the production-style images for Cloud Run's architecture from the repository root:
 
-Use `frontend/.env.production.example` as the safe production frontend template.
-`VITE_API_BASE_URL` is public build-time configuration and must never contain a
-secret. Full environment variables, proxy/CORS settings, build commands, and the
-production-readiness checklist are documented in
-[`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md).
+```sh
+docker build --platform linux/amd64 --file backend/Dockerfile --tag eft-unlock-api:local .
+docker build --platform linux/amd64 --file frontend/Dockerfile --tag eft-unlock-web:local frontend
+```
 
-Placeholder-only preparation for a future Google Cloud staging environment is
-documented in
-[`docs/GCP_STAGING_DEPLOYMENT.md`](docs/GCP_STAGING_DEPLOYMENT.md). It covers the
-Cloud Run container, Cloud SQL socket connectivity, Secret Manager inventory,
-Firebase Hosting, explicit migrations, first sync, Cloud Scheduler, cost notes,
-and the Phase B checklist. No cloud access or deployment is part of this setup.
+Both Dockerfiles use reviewed digest-pinned multi-architecture bases. Rebuild and scan the complete final images whenever a base digest or dependency changes; an upstream base-image scan is not a substitute for scanning the application image.
+
+## Synchronization lifecycle
+
+The backend retrieves supported datasets from the configured Tarkov JSON origin, maps external IDs into normalized import records, and reconciles one game mode in a repeatable-read transaction. Only prerequisite relations become graph edges. Offers, costs, ingredients, objectives, trader requirements, and other availability gates remain typed metadata.
+
+Synchronization may be started by the disabled-by-default application schedule or by the protected admin endpoint. Do not enable both application scheduling and an external scheduler without deliberately accepting duplicate trigger attempts. The advisory lock protects consistency, but duplicate triggers still waste capacity.
+
+Production synchronization requires:
+
+- exact upstream HTTPS configuration;
+- bounded timeouts, retries, and response sizes;
+- a working PostgreSQL session connection (not transaction-only pooling for the lock);
+- configured admin authentication and rate limits;
+- monitoring of mode-specific sync status and dataset freshness.
+
+## CI, security and supply chain
+
+Pull requests that change dependency manifests run locked npm/NuGet restores and vulnerability checks. Dependabot watches npm, NuGet, Docker, and GitHub Actions weekly. GitHub Actions are pinned to reviewed immutable commit SHAs and use least-privilege workflow permissions.
+
+Production deployment workflows are **manual only**. A merge to `main` does not deploy. Each deployment requires a manual workflow dispatch, an explicit `DEPLOY` confirmation, access to the `production` environment, and valid GitHub/GCP configuration. Making the GitHub repository public is also independent of deployment.
+
+Repository-side workflows cannot enable GitHub's dependency graph, Dependabot alerts, code scanning, secret scanning, private vulnerability reporting, branch protection, or production-environment approval rules. The owner must configure those controls in GitHub before public release and should require a reviewer for the `production` environment before any deployment.
+
+### Open Caddy runtime findings
+
+The current static frontend runtime is Caddy 2.11.9. A final-image scan on 2026-12-02 found two open High-severity Go dependency advisories:
+
+| Advisory | Embedded dependency | Assessment for the current Caddyfile | Remaining uncertainty |
+|---|---|---|---|
+| CVE-2026-116587 | `github.com/go-jose/go-jose/v3` 3.0.5 | The static-only configuration accepts no JWKs, performs no application authentication, and does not terminate public TLS, so the affected JWK parser is not expected to be request-reachable. No patched v3 release was available at review time. | The package remains compiled into Caddy; scanner reachability is unknown and future module/config changes could expose it. |
+| CVE-2026-78661 | `golang.org/x/net` 0.60.0; fixed in 0.62.0 | The static-only configuration enables no templates or HTML-parsing handler, so request content is not expected to reach the affected parser. | The vulnerable package remains compiled into Caddy and cannot be fixed by an Alpine `apk upgrade`. |
+
+These are configuration-specific mitigations, not proof that vulnerable code is absent. The owner's earlier acceptance covered only committing the findings to a private review branch; it was not production-deployment acceptance or a permanent exception. Keep both findings open, monitor Caddy for rebuilt releases, rescan replacements, and require a separate production risk decision while either High finding remains.
+
+### Reporting security issues
+
+Do not disclose a suspected vulnerability in a public issue. Use GitHub private vulnerability reporting if the repository owner has enabled it. If that channel is unavailable, the repository must publish a private security contact before becoming public. Ordinary bugs and non-sensitive feature discussions may use [GitHub Issues](https://github.com/CemBC/eft-unlock-path/issues).
+
+## Deployment and rollback principles
+
+The tracked workflows target containerized Google Cloud Run services, but local development does not require GCP. Production configuration and secrets must remain in the deployment platform; never copy live credentials into repository files or command history.
+
+A production release should be a separate, approved operation:
+
+1. Review the commit, dependency audits, final-image scans and SBOMs.
+2. Review and apply database migrations as an independent step with a backup and rollback plan.
+3. Build an immutable image for the intended platform and verify its digest.
+4. Create a new revision without immediately assuming that build success proves application readiness.
+5. Check liveness, database readiness, API contracts and a small read-only smoke path.
+6. Shift traffic deliberately and observe error, latency, connection and sync metrics.
+7. Roll traffic back to the recorded prior revision if any gate fails; do not delete the prior database or revision during the confidence period.
+
+Merging code, deploying the API, deploying the frontend, and making this repository public are distinct approval decisions.
+
+## Licensing and attribution
+
+Original project source code and owner-controlled original assets are licensed under the [MIT License](LICENSE), Copyright (c) 2026 Cem Başar Ceylani. The MIT grant does not apply to Escape from Tarkov data or text, Battlestate Games branding or trademarks, third-party artwork or screenshots, upstream API content, Wiki content, or external services.
+
+The primary data service is [tarkov.dev](https://tarkov.dev/api). Public API availability does not itself grant rights to redistribute upstream records, trademarks, Wiki excerpts, or captured responses in a public Git repository. The committed regression fixtures therefore use original synthetic labels and narratives; runtime imports remain subject to the upstream service's current terms and the operator's compliance responsibilities.
+
+The seasonal banner and loyalty badges are repository-native SVGs. The social preview card was generated specifically for this project from an original abstract graph prompt; it does not intentionally reproduce EFT artwork. Those provenance statements do not grant rights in third-party names, data, or trademarks.
+
+The code license must not be represented as licensing third-party game data or artwork. If future contributors add screenshots, upstream samples, or other third-party material, they must document a compatible redistribution right and attribution requirement before the material is accepted.
+
+## Contributing
+
+Use focused issues and pull requests, preserve API/domain behavior, add regression coverage, and run the backend and frontend gates above.
+
+Do not submit production credentials, copied proprietary assets, full upstream dumps, or private vulnerability details.

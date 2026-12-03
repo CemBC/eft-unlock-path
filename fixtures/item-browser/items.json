@@ -6,8 +6,11 @@
         "name": "54527a984bdc2d4e668b4567 Name",
         "shortName": "54527a984bdc2d4e668b4567 ShortName",
         "description": "54527a984bdc2d4e668b4567 Description",
-        "iconLink": "https://assets.tarkov.dev/54527a984bdc2d4e668b4567-icon.webp",
-        "types": ["ammo", "noFlea"],
+        "iconLink": "https://example.invalid/synthetic/e3e3e00fe204",
+        "types": [
+          "ammo",
+          "noFlea"
+        ],
         "weight": 0.012,
         "width": 1,
         "height": 1,
@@ -31,8 +34,12 @@
         "name": "64afc71497cf3a403c01ff38 Name",
         "shortName": "64afc71497cf3a403c01ff38 ShortName",
         "description": "64afc71497cf3a403c01ff38 Description",
-        "iconLink": "https://assets.tarkov.dev/64afc71497cf3a403c01ff38-icon.webp",
-        "types": ["armorPlate", "noFlea", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/7debe54f11da",
+        "types": [
+          "armorPlate",
+          "noFlea",
+          "wearable"
+        ],
         "weight": 3.3,
         "width": 2,
         "height": 2,
@@ -52,7 +59,10 @@
           "ricochetX": 0,
           "ricochetY": 0,
           "ricochetZ": 80,
-          "zones": ["Armor Zone Plate_Granit_SAPI_chest", "Armor Zone Plate_Granit_SAPI_back"]
+          "zones": [
+            "Armor Zone Plate_Granit_SAPI_chest",
+            "Armor Zone Plate_Granit_SAPI_back"
+          ]
         }
       },
       "545cdb794bdc2d3a198b456a": {
@@ -60,8 +70,12 @@
         "name": "545cdb794bdc2d3a198b456a Name",
         "shortName": "545cdb794bdc2d3a198b456a ShortName",
         "description": "545cdb794bdc2d3a198b456a Description",
-        "iconLink": "https://assets.tarkov.dev/545cdb794bdc2d3a198b456a-icon.webp",
-        "types": ["armor", "noFlea", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/cd22e0cc58ba",
+        "types": [
+          "armor",
+          "noFlea",
+          "wearable"
+        ],
         "weight": 10.8,
         "width": 4,
         "height": 4,
@@ -78,7 +92,10 @@
           "speedPenalty": -0.09,
           "turnPenalty": -0.055,
           "ergoPenalty": -0.07,
-          "zones": ["Collider Type RibcageUp", "Collider Type LeftUpperArm"]
+          "zones": [
+            "Collider Type RibcageUp",
+            "Collider Type LeftUpperArm"
+          ]
         }
       },
       "544a5caa4bdc2d1a388b4568": {
@@ -86,8 +103,12 @@
         "name": "544a5caa4bdc2d1a388b4568 Name",
         "shortName": "544a5caa4bdc2d1a388b4568 ShortName",
         "description": "544a5caa4bdc2d1a388b4568 Description",
-        "iconLink": "https://assets.tarkov.dev/544a5caa4bdc2d1a388b4568-icon.webp",
-        "types": ["armor", "rig", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/5472103218be",
+        "types": [
+          "armor",
+          "rig",
+          "wearable"
+        ],
         "weight": 2.88,
         "width": 3,
         "height": 4,
@@ -104,9 +125,21 @@
           "speedPenalty": -0.02,
           "turnPenalty": 0,
           "ergoPenalty": 0,
-          "zones": ["Collider Type RibcageUp", "Collider Type Pelvis"],
+          "zones": [
+            "Collider Type RibcageUp",
+            "Collider Type Pelvis"
+          ],
           "capacity": 23,
-          "grids": [{"width": 1, "height": 2}, {"width": 2, "height": 2}]
+          "grids": [
+            {
+              "width": 1,
+              "height": 2
+            },
+            {
+              "width": 2,
+              "height": 2
+            }
+          ]
         }
       },
       "5645bc214bdc2d363b8b4571": {
@@ -114,8 +147,11 @@
         "name": "5645bc214bdc2d363b8b4571 Name",
         "shortName": "5645bc214bdc2d363b8b4571 ShortName",
         "description": "5645bc214bdc2d363b8b4571 Description",
-        "iconLink": "https://assets.tarkov.dev/5645bc214bdc2d363b8b4571-icon.webp",
-        "types": ["helmet", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/68fb971d029d",
+        "types": [
+          "helmet",
+          "wearable"
+        ],
         "weight": 1.2,
         "width": 2,
         "height": 2,
@@ -136,7 +172,11 @@
           "ricochetY": 0.7,
           "ricochetZ": 85,
           "blocksHeadset": false,
-          "zones": ["Collider Type ParietalHead", "Collider Type BackHead", "Collider Type Ears"]
+          "zones": [
+            "Collider Type ParietalHead",
+            "Collider Type BackHead",
+            "Collider Type Ears"
+          ]
         }
       },
       "5645bcc04bdc2d363b8b4572": {
@@ -144,8 +184,11 @@
         "name": "5645bcc04bdc2d363b8b4572 Name",
         "shortName": "5645bcc04bdc2d363b8b4572 ShortName",
         "description": "5645bcc04bdc2d363b8b4572 Description",
-        "iconLink": "https://assets.tarkov.dev/5645bcc04bdc2d363b8b4572-icon.webp",
-        "types": ["headphones", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/9ea8a070b938",
+        "types": [
+          "headphones",
+          "wearable"
+        ],
         "weight": 0.7,
         "width": 2,
         "height": 2,
@@ -163,8 +206,11 @@
         "name": "5447a9cd4bdc2dbd208b4567 Name",
         "shortName": "5447a9cd4bdc2dbd208b4567 ShortName",
         "description": "5447a9cd4bdc2dbd208b4567 Description",
-        "iconLink": "https://assets.tarkov.dev/5447a9cd4bdc2dbd208b4567-icon.webp",
-        "types": ["gun", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/b77ce0e88385",
+        "types": [
+          "gun",
+          "wearable"
+        ],
         "weight": 0.75,
         "width": 1,
         "height": 1,
@@ -187,8 +233,11 @@
         "name": "544fb25a4bdc2dfb738b4567 Name",
         "shortName": "544fb25a4bdc2dfb738b4567 ShortName",
         "description": "544fb25a4bdc2dfb738b4567 Description",
-        "iconLink": "https://assets.tarkov.dev/544fb25a4bdc2dfb738b4567-icon.webp",
-        "types": ["meds", "provisions"],
+        "iconLink": "https://example.invalid/synthetic/bc81422efc51",
+        "types": [
+          "meds",
+          "provisions"
+        ],
         "weight": 0.04,
         "width": 1,
         "height": 1,
@@ -199,7 +248,9 @@
           "propertiesType": "ItemPropertiesMedicalItem",
           "uses": 1,
           "useTime": 2,
-          "cures": ["LightBleeding"]
+          "cures": [
+            "LightBleeding"
+          ]
         }
       },
       "5c0e530286f7747fa1419862": {
@@ -207,8 +258,12 @@
         "name": "5c0e530286f7747fa1419862 Name",
         "shortName": "5c0e530286f7747fa1419862 ShortName",
         "description": "5c0e530286f7747fa1419862 Description",
-        "iconLink": "https://assets.tarkov.dev/5c0e530286f7747fa1419862-icon.webp",
-        "types": ["injectors", "meds", "provisions"],
+        "iconLink": "https://example.invalid/synthetic/a8da13f21225",
+        "types": [
+          "injectors",
+          "meds",
+          "provisions"
+        ],
         "weight": 0.05,
         "width": 1,
         "height": 1,
@@ -218,11 +273,36 @@
         "properties": {
           "propertiesType": "ItemPropertiesStim",
           "useTime": 2,
-          "cures": ["Pain", "Contusion"],
+          "cures": [
+            "Pain",
+            "Contusion"
+          ],
           "stimEffects": [
-            {"chance": 1, "delay": 1, "duration": 300, "value": 1, "percent": false, "type": "HealthRate"},
-            {"chance": 1, "delay": 1, "duration": 300, "value": 20, "percent": false, "type": "Skill", "skill": "Metabolism"},
-            {"chance": 1, "delay": 270, "duration": 30, "value": 0, "percent": false, "type": "HandsTremor"}
+            {
+              "chance": 1,
+              "delay": 1,
+              "duration": 300,
+              "value": 1,
+              "percent": false,
+              "type": "HealthRate"
+            },
+            {
+              "chance": 1,
+              "delay": 1,
+              "duration": 300,
+              "value": 20,
+              "percent": false,
+              "type": "Skill",
+              "skill": "Metabolism"
+            },
+            {
+              "chance": 1,
+              "delay": 270,
+              "duration": 30,
+              "value": 0,
+              "percent": false,
+              "type": "HandsTremor"
+            }
           ]
         }
       },
@@ -231,8 +311,11 @@
         "name": "544a5cde4bdc2d39388b456b Name",
         "shortName": "544a5cde4bdc2d39388b456b ShortName",
         "description": "544a5cde4bdc2d39388b456b Description",
-        "iconLink": "https://assets.tarkov.dev/544a5cde4bdc2d39388b456b-icon.webp",
-        "types": ["backpack", "wearable"],
+        "iconLink": "https://example.invalid/synthetic/e7641539f6d1",
+        "types": [
+          "backpack",
+          "wearable"
+        ],
         "weight": 1.1,
         "width": 4,
         "height": 4,
@@ -245,7 +328,12 @@
           "turnPenalty": 0,
           "ergoPenalty": -0.01,
           "capacity": 16,
-          "grids": [{"width": 4, "height": 4}]
+          "grids": [
+            {
+              "width": 4,
+              "height": 4
+            }
+          ]
         }
       },
       "544a11ac4bdc2d470e8b456a": {
@@ -253,8 +341,10 @@
         "name": "544a11ac4bdc2d470e8b456a Name",
         "shortName": "544a11ac4bdc2d470e8b456a ShortName",
         "description": "544a11ac4bdc2d470e8b456a Description",
-        "iconLink": "https://assets.tarkov.dev/544a11ac4bdc2d470e8b456a-icon.webp",
-        "types": ["noFlea"],
+        "iconLink": "https://example.invalid/synthetic/bf8b4d848f65",
+        "types": [
+          "noFlea"
+        ],
         "weight": 0.6,
         "width": 2,
         "height": 2,
@@ -264,7 +354,12 @@
         "properties": {
           "propertiesType": "ItemPropertiesContainer",
           "capacity": 4,
-          "grids": [{"width": 2, "height": 2}]
+          "grids": [
+            {
+              "width": 2,
+              "height": 2
+            }
+          ]
         }
       }
     }
