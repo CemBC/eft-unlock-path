@@ -13,15 +13,18 @@ ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
-# Caddy 2.11.9 multi-architecture digest, reviewed 2026-12-01.
-FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-# Refresh fixable Alpine security packages until the upstream Caddy image is rebuilt.
+# The official Caddy image currently embeds two unresolved Go-module findings
+# (go-jose/v3 and x/net). Use the official NGINX static-server image as an
+# isolated, behavior-equivalent fallback until Caddy publishes a supported
+# release containing both fixes.
+FROM nginx:stable-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 RUN apk upgrade --no-cache \
-    && addgroup -S -g 10001 caddy-runtime \
-    && adduser -S -D -H -u 10001 -G caddy-runtime caddy-runtime \
-    && chown -R 10001:10001 /config /data
+    && mkdir -p /srv /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp \
+    && chown -R 101:101 /tmp/nginx /srv
 ENV PORT=8080
-COPY --chown=10001:10001 Caddyfile /etc/caddy/Caddyfile
-COPY --chown=10001:10001 --from=build /app/dist /srv
+COPY nginx.conf /etc/nginx/nginx.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
+COPY --from=build /app/dist /srv
 EXPOSE 8080
-USER 10001:10001
+USER 101:101
+CMD ["nginx", "-g", "daemon off;"]
