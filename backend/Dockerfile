@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # .NET SDK 10.0.404 multi-architecture digest, reviewed 2026-12-01.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.404@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d AS build
 WORKDIR /src
 
 COPY global.json ./
