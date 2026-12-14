@@ -17,7 +17,7 @@ RUN npm run build
 # (go-jose/v3 and x/net). Use the official NGINX static-server image as an
 # isolated, behavior-equivalent fallback until Caddy publishes a supported
 # release containing both fixes.
-FROM nginx:stable-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+FROM nginx:stable-alpine3.24@sha256:f0727776f9401cbf050049551a438f4a5343b007220b14c9432af54a0bb9a849
 RUN apk upgrade --no-cache \
     && mkdir -p /srv /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp \
     && chown -R 101:101 /tmp/nginx /srv
