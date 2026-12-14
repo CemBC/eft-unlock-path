@@ -1,5 +1,5 @@
 # Multi-architecture digest reviewed 2026-12-01. Dependabot keeps the tag/digest current.
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 RUN apk upgrade --no-cache
 WORKDIR /app
 
