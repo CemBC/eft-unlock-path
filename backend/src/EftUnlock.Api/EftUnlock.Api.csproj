@@ -7,6 +7,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <!-- Pin the transitive cryptography package to the current patched .NET 10 release. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Google.Apis.Auth" Version="1.76.0" />
     <ProjectReference Include="../EftUnlock.Infrastructure/EftUnlock.Infrastructure.csproj" />
   </ItemGroup>

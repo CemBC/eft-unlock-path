@@ -1,0 +1,75 @@
+name: eft-unlock-path
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-eft_unlock}
+      POSTGRES_USER: ${POSTGRES_USER:-eft_unlock_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-change-me}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - eft_unlock_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    networks:
+      - eft_unlock_internal
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-eft_unlock};Username=${POSTGRES_USER:-eft_unlock_app};Password=${POSTGRES_PASSWORD:-local-only-change-me};Pooling=true;Timeout=15;GSS Encryption Mode=Disable
+      Database__ApplyMigrations: "true"
+      Database__CommandTimeoutSeconds: ${DATABASE_COMMAND_TIMEOUT_SECONDS:-30}
+      SyncSchedule__Enabled: "false"
+      AdminSync__Enabled: "false"
+      AdminAuth__Enabled: "false"
+      Proxy__Enabled: "false"
+      Cors__AllowedOrigins__0: http://localhost:3000
+      AllowedHosts: localhost;127.0.0.1
+      TarkovJson__BaseUrl: ${TARKOV_JSON_BASE_URL:-https://json.tarkov.dev/}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8080"
+    networks:
+      - eft_unlock_internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:8080"
+    volumes:
+      - ./frontend/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    networks:
+      - eft_unlock_internal
+
+volumes:
+  eft_unlock_pgdata:
+    name: eft_unlock_pgdata
+
+networks:
+  eft_unlock_internal:
+    name: eft_unlock_internal

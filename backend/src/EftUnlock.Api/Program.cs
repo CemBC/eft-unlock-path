@@ -74,6 +74,13 @@ builder.Services.AddScoped<AcquisitionGraphQueryService>();
 builder.Services.AddScoped<GraphQueryService>();
 
 var app = builder.Build();
+if (builder.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+{
+    if (app.Environment.IsProduction())
+        throw new InvalidOperationException("Database:ApplyMigrations is only allowed outside Production.");
+    await using var migrationScope = app.Services.CreateAsyncScope();
+    await migrationScope.ServiceProvider.GetRequiredService<UnlockDbContext>().Database.MigrateAsync();
+}
 ProductionConfiguration.Validate(app);
 app.Logger.LogInformation("Starting EFT Unlock Path in {Environment}; scheduled sync {ScheduledSyncEnabled}", app.Environment.EnvironmentName,
     app.Configuration.GetValue<bool>("SyncSchedule:Enabled"));

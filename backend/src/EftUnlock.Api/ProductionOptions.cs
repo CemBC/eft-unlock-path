@@ -7,6 +7,7 @@ namespace EftUnlock.Api;
 public sealed class DatabaseOptions
 {
     public int CommandTimeoutSeconds { get; set; } = 30;
+    public bool ApplyMigrations { get; set; }
     public bool IsValid() => CommandTimeoutSeconds is >= 5 and <= 120;
 }
 
